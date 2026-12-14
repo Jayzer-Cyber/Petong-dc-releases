@@ -809,25 +809,6 @@ async function simpanHB(){let r=await api('/api/simpan_hb',{min_p:document.getEl
 async function simpanAutofix(){let r=await api('/api/simpan_autofix',{max_baris:document.getElementById('fixMaxB').value,pemisah:document.getElementById('fixPem').value,simpan_file:document.getElementById('chkFixFile').checked});alert(r.msg);}
 async function setDefaultAman(){let ok=await tanyaPopupModern('Reset Default Aman', 'Terapkan setelan Prioritas Keamanan Akun (Delay 45d, Jeda Nemo +75m, Human Break 8-12 pesan)?', '🛡️ Terapkan Aman', '🛡️');if(!ok)return;let r=await api('/api/default_aman');tampilPopupModern(r.ok, 'Default Aman', r.msg);firstLoad=true;refresh();}
 async function toggleRun(){
-  let btn = document.getElementById("btnRun");
-  let isStop = btn && btn.innerText.includes("HENTIKAN");
-  if(!isStop){
-    let srvSel = (document.getElementById("srvFilter") || {}).value || "";
-    let nemoOn = (document.getElementById("btnSrvNemo") || {}).innerText.includes("ON");
-    let ihemoOn = (document.getElementById("btnSrvIhemo") || {}).innerText.includes("ON");
-    if(srvSel === "01_" && !nemoOn){
-      alert("⚠️ Saklar Server Nemo sedang OFF!\nSilakan aktifkan tombol 'Nemo' terlebih dahulu.");
-      return;
-    }
-    if(srvSel === "02_" && !ihemoOn){
-      alert("⚠️ Saklar Server iHemo sedang OFF!\nSilakan aktifkan tombol 'iHemo' terlebih dahulu.");
-      return;
-    }
-    if(!srvSel && !nemoOn && !ihemoOn){
-      alert("⚠️ Semua server (Nemo & iHemo) sedang OFF!\nNyalakan minimal satu server sebelum memulai.");
-      return;
-    }
-  }
   let br=document.getElementById('btnRun');
   let sedangJalan=br && br.classList.contains('btn-stop');
   let srvEl=document.getElementById('srvFilter');
