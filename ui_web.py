@@ -266,10 +266,10 @@ html:not(.lock-scroll) body {
 }
 </style>
 </head><body>
-<div class="hdr"><b>⚡ PETONG DC v7.0.49</b><span class="badge" id="sewaBadge">Memuat...</span></div>
+<div class="hdr"><b>⚡ PETONG DC v7.0.50</b><span class="badge" id="sewaBadge">Memuat...</span></div>
 <div id="layarLoading" style="position:fixed;inset:0;background:#080d18;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center">
   <div style="font-size:36px;animation:pulseLoad 1.2s infinite ease-in-out;margin-bottom:8px">⚡</div>
-  <div style="font-size:16px;font-weight:800;color:#f8fafc;letter-spacing:.5px">PETONG DC v7.0.49</div>
+  <div style="font-size:16px;font-weight:800;color:#f8fafc;letter-spacing:.5px">PETONG DC v7.0.50</div>
   <div id="ldPct" style="font-size:20px;font-weight:800;color:#38bdf8;margin-top:14px;font-family:monospace">0%</div>
   <div style="width:82%;max-width:290px;height:8px;background:#1e293b;border-radius:99px;overflow:hidden;margin:8px 0 10px;border:1px solid #334155">
     <div id="ldBar" style="width:0%;height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8,#10b981);transition:width .25s ease"></div>
