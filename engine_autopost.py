@@ -452,6 +452,7 @@ def _worker_autopost():
                         if terkirim_nyata:
                             cfg["status"] = "sukses"; cfg["last_st"] = "sukses"
                             cfg["percobaan_gagal"] = 0
+                            cfg["_fake_429_cnt"] = 0
                             cfg["last_message_id"] = msg_id
                             tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN)
                             slowmode_dc = cek_slowmode_channel(cfg.get("real_cid", str(ch_id).partition(":")[0]), headers)
@@ -523,6 +524,16 @@ def _worker_autopost():
                         _st_tk["limit"] += 1
                         err_data = r.json() if "application/json" in r.headers.get("Content-Type", "") else {}
                         sisa = float(err_data.get("retry_after", 15))
+                        is_global = bool(err_data.get("global", False))
+                        if not is_global and sisa > 300:
+                            _cek_429 = cfg.get("_fake_429_cnt", 0)
+                            if _cek_429 < 2:
+                                sm_asli = cek_slowmode_channel(_cid_murni, headers)
+                                if sm_asli < (sisa * 0.5):
+                                    sisa = max(float(sm_asli), 90.0)
+                                    cfg["_fake_429_cnt"] = _cek_429 + 1
+                            else:
+                                cfg["_fake_429_cnt"] = 0
                         sekarang_429 = time.time()
                         total_429 = int(sisa) + 3 + cfg["jeda_channel"]
                         cfg["waktu_limit_dc"] = sekarang_429 + sisa + 3
