@@ -63,8 +63,14 @@ def proses_api_submenu(path, body_str):
             rd_asli = globals()["_ambil_dir_kerja"]() if os.path.isdir(globals()["_ambil_dir_kerja"]()) else os.path.dirname(os.path.abspath(__file__))
             _cp_awal = os.path.join(rd_asli, "config.json")
             _jml_sebelum = len(json.load(open(_cp_awal, encoding="utf-8")).get("channels", {})) if os.path.exists(_cp_awal) else 0
-            sbx = os.path.join(tempfile.gettempdir(), "vcr_sandbox")
-            shutil.rmtree(sbx, ignore_errors=True)
+            sbx = os.path.join(rd_asli, ".vcr_sandbox_tmp")
+            def _hapus_paksa(func, p, exc_info):
+                try:
+                    os.chmod(p, 0o777)
+                    func(p)
+                except Exception:
+                    pass
+            shutil.rmtree(sbx, onerror=_hapus_paksa)
             sbx_pd = os.path.join(sbx, "post-dc")
             sbx_psn = os.path.join(sbx_pd, "pesan")
             os.makedirs(sbx_psn, exist_ok=True)
@@ -81,6 +87,33 @@ def proses_api_submenu(path, body_str):
                     shutil.copy2(_tfp, os.path.join(sbx_pd, "tokens.txt"))
                     shutil.copy2(_tfp, os.path.join(sbx_pd, "token.txt"))
                     break
+
+            # FIX CHID V3: Siapkan lokasi token yang diminta voucher
+            sbx_dc = os.path.join(sbx, "dc")
+            os.makedirs(sbx_dc, exist_ok=True)
+
+            _token_src = None
+            for _candidate in (
+                os.path.join(sbx_pd, "tokens.txt"),
+                os.path.join(sbx_pd, "token.txt"),
+                os.path.join(rd_asli, "tokens.txt"),
+                os.path.join(rd_asli, "token.txt")
+            ):
+                if os.path.isfile(_candidate) and os.path.getsize(_candidate) > 0:
+                    _token_src = _candidate
+                    break
+
+            if _token_src:
+                for _nama in ("tokens.txt", "token.txt"):
+                    _dst = os.path.join(sbx_dc, _nama)
+                    with open(_token_src, "rb") as _src:
+                        with open(_dst, "wb") as _out:
+                            shutil.copyfileobj(_src, _out)
+                    try:
+                        os.chmod(_dst, 0o666)
+                    except OSError:
+                        pass
+
             cwd_lama = os.getcwd()
             home_lama = os.environ.get("HOME", "")
             os.environ["HOME"] = sbx
