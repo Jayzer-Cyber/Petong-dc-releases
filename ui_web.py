@@ -496,9 +496,9 @@ async function isiDropdownTokenAktif(){
   try{
     let r=await api('/api/info_tokens');
     let aktif=(r.items||[]).filter(x=>x.aktif);
-    let bebasAuto=aktif.filter(x=>!x.dipakai_sniper);
+    let bebasAuto=aktif;
     let optsAuto=bebasAuto.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');
-    if(!optsAuto) optsAuto='<option value="0">-- Semua Token Dipakai Sniper / Kosong --</option>';
+    if(!optsAuto) optsAuto='<option value="0">-- Belum Ada Token Aktif --</option>';
     document.querySelectorAll('.sel-tk-aktif').forEach(el=>{let cur=el.value;el.innerHTML=optsAuto;if(cur && Array.from(el.options).some(o=>o.value===cur))el.value=cur;});
     let sn=document.getElementById('snToken');
     if(sn){
