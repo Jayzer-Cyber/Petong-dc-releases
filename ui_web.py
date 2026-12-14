@@ -516,21 +516,21 @@ async function isiDropdownTokenAktif(){
   }catch(e){}
 }
 async function muatStatusToken(){let el=document.getElementById('listTokenStatus');if(!el)return;el.innerHTML='⏳ Mengecek...';let r=await api('/api/info_tokens');if(!r.items||!r.items.length){el.innerHTML='Belum ada token.';return;}el.innerHTML=r.items.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #1e293b"><div><span style="color:#38bdf8">[#${x.no}]</span> ${x.mask} <b style="color:${x.aktif?'#4ade80':'#f87171'}">${x.aktif?'✔':'✖'} ${x.ket}</b></div><button onclick="hapusTokenKe(${i+1})" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px">🗑️</button></div>`).join('');}
-async function hapusTokenKe(no){let ok=await tanyaPopupModern("Hapus Token","Yakin ingin menghapus Token #"+no+"?","🗑️ Hapus Token");if(!ok)return;let r=await api('/api/hapus_token_ke',{idx:no});tampilPopupModern(r.ok,"Hapus Token",r.msg);firstLoad=true;refresh();muatStatusToken();}
+async function hapusTokenKe(no){let ok=await tanyaPopupModern("Hapus Token","Yakin ingin menghapus Token #"+no+"?","🗑️ Hapus Token");if(!ok)return;let r=await api('/api/hapus_token_ke',{idx:no});tampilPopupModern(r.ok,"Hapus Token",r.msg);firstLoad=true;await refresh();await muatStatusToken();await isiDropdownTokenAktif();}
 async function tambahTokenBaru(){
   let inp = document.getElementById('inputTambahTk');
   let val = (inp.value || '').trim().replace(/^["']|["']$/g, '');
-  if(!val){ alert('Masukkan token Discord terlebih dahulu!'); return; }
+  if(!val){ tampilPopupModern(false,'Token Kosong','Masukkan token Discord terlebih dahulu!'); return; }
   let area = document.getElementById('tokensArea');
   let list = (area.value || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-  if(list.includes(val)){ alert('⚠️ Token tersebut sudah ada di daftar!'); inp.value=''; return; }
+  if(list.includes(val)){ tampilPopupModern(false,'Duplikat','⚠️ Token tersebut sudah ada di daftar!'); inp.value=''; return; }
   list.push(val);
   area.value = list.join('\n');
   inp.value = '';
   await simpanTokens();
 }
-async function simpanTokens(){let r=await api('/api/simpan_token',{tokens:document.getElementById('tokensArea').value});alert(r.msg);refresh();muatStatusToken();}
-async function cekTokenMati(){let r=await api('/api/cek_token');alert(r.msg);firstLoad=true;refresh();muatStatusToken();}
+async function simpanTokens(){let r=await api('/api/simpan_token',{tokens:document.getElementById('tokensArea').value});tampilPopupModern(r.ok,'Simpan Token',r.msg);firstLoad=true;await refresh();await muatStatusToken();await isiDropdownTokenAktif();}
+async function cekTokenMati(){let r=await api('/api/cek_token');tampilPopupModern(r.ok,'Cek Status Token',r.msg);firstLoad=true;await refresh();await muatStatusToken();await isiDropdownTokenAktif();}
 let _allMapItems=[], _allFiles=[];
 function bersihNama(s){
   let raw = (s || "").replace(/\.txt$/i, "");
@@ -631,9 +631,9 @@ async function petakanTerpilih(){
     let dk=b.getAttribute('data-keys')||"";
     dk.split('||').forEach(k=>{if(k)keys.push(k);});
   });
-  if(!keys.length){alert("⚠️ Centang minimal 1 kategori atau sub-channel terlebih dahulu!");return;}
+  if(!keys.length){tampilPopupModern(false,"Pilih Target","⚠️ Centang minimal 1 kategori atau sub-channel terlebih dahulu!");return;}
   let r=await api('/api/petakan_terpilih',{keys:keys,token_ke:document.getElementById('selTkVal').value});
-  alert(r.msg);
+  tampilPopupModern(r.ok,'Pemetaan Token',r.msg);
   let srv=document.getElementById('mapSrv').value, kat=document.getElementById('mapKat').value;
   await muatPemetaan();
   document.getElementById('mapSrv').value=srv; filterMapSrv();
