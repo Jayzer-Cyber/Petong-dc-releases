@@ -516,7 +516,7 @@ async function isiDropdownTokenAktif(){
   }catch(e){}
 }
 async function muatStatusToken(){let el=document.getElementById('listTokenStatus');if(!el)return;el.innerHTML='⏳ Mengecek...';let r=await api('/api/info_tokens');if(!r.items||!r.items.length){el.innerHTML='Belum ada token.';return;}el.innerHTML=r.items.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #1e293b"><div><span style="color:#38bdf8">[#${x.no}]</span> ${x.mask} <b style="color:${x.aktif?'#4ade80':'#f87171'}">${x.aktif?'✔':'✖'} ${x.ket}</b></div><button onclick="hapusTokenKe(${i+1})" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 7px;font-size:11px">🗑️</button></div>`).join('');}
-async function hapusTokenKe(no){if(!confirm("Hapus Token #"+no+"?"))return;let r=await api('/api/hapus_token_ke',{idx:no});alert(r.msg);firstLoad=true;refresh();muatStatusToken();}
+async function hapusTokenKe(no){let ok=await tanyaPopupModern("Hapus Token","Yakin ingin menghapus Token #"+no+"?","🗑️ Hapus Token");if(!ok)return;let r=await api('/api/hapus_token_ke',{idx:no});tampilPopupModern(r.ok,"Hapus Token",r.msg);firstLoad=true;refresh();muatStatusToken();}
 async function tambahTokenBaru(){
   let inp = document.getElementById('inputTambahTk');
   let val = (inp.value || '').trim().replace(/^["']|["']$/g, '');
