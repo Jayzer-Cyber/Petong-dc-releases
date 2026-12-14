@@ -452,7 +452,6 @@ def _worker_autopost():
                         if terkirim_nyata:
                             cfg["status"] = "sukses"; cfg["last_st"] = "sukses"
                             cfg["percobaan_gagal"] = 0
-                            cfg["_fake_429_cnt"] = 0
                             cfg["last_message_id"] = msg_id
                             tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN)
                             slowmode_dc = cek_slowmode_channel(cfg.get("real_cid", str(ch_id).partition(":")[0]), headers)
@@ -524,20 +523,21 @@ def _worker_autopost():
                         _st_tk["limit"] += 1
                         err_data = r.json() if "application/json" in r.headers.get("Content-Type", "") else {}
                         sisa = float(err_data.get("retry_after", 15))
-                        is_global = bool(err_data.get("global", False))
-                        if not is_global and sisa > 300:
-                            _cek_429 = cfg.get("_fake_429_cnt", 0)
-                            if _cek_429 < 2:
-                                sm_asli = cek_slowmode_channel(_cid_murni, headers)
-                                if sm_asli < (sisa * 0.5):
-                                    sisa = max(float(sm_asli), 90.0)
-                                    cfg["_fake_429_cnt"] = _cek_429 + 1
-                            else:
-                                cfg["_fake_429_cnt"] = 0
                         sekarang_429 = time.time()
                         total_429 = int(sisa) + 3 + cfg["jeda_channel"]
                         cfg["waktu_limit_dc"] = sekarang_429 + sisa + 3
                         cfg["waktu_kirim_berikutnya"] = sekarang_429 + total_429
+                        if sisa > 300:
+                            _srv_prefix = str(ch_id).partition(":")[2][:3]
+                            for _c_other_id, _c_other in channel_configs.items():
+                                if int(_c_other.get("nomor_token", 0)) == int(cfg["nomor_token"]) and not _c_other.get("token_mati"):
+                                    if not _srv_prefix or str(_c_other_id).partition(":")[2].startswith(_srv_prefix):
+                                        if _c_other.get("waktu_kirim_berikutnya", 0) <= sekarang_429:
+                                            _c_other["status"] = "limit"
+                                            _c_other["last_st"] = "limit"
+                                            _c_other["percobaan_gagal"] = 0
+                                            _c_other["waktu_limit_dc"] = sekarang_429 + sisa + 3
+                                            _c_other["waktu_kirim_berikutnya"] = sekarang_429 + int(sisa) + 3 + _c_other.get("jeda_channel", 0)
                         if sisa > 10:
                             cfg["status"] = "limit"; cfg["last_st"] = "limit"
                             cfg["percobaan_gagal"] = 0
