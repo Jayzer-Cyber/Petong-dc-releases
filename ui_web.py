@@ -503,9 +503,9 @@ async function isiDropdownTokenAktif(){
     let sn=document.getElementById('snToken');
     if(sn){
       let curSn=sn.value;
-      let bebasSniper=aktif.filter(x=>!x.dipakai_autopost);
+      let bebasSniper=aktif;
       if(bebasSniper.length===0){
-        sn.innerHTML='<option value="-">[-] Tidak ada token tersedia (Semua token terpakai)</option>';
+        sn.innerHTML='<option value="-">[-] Lepas / Kosongkan Token (Semua token terpakai)</option>';
         sn.value='-';
       }else{
         let optsSn=bebasSniper.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');

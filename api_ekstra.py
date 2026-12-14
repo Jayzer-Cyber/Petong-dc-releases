@@ -18,7 +18,7 @@ def _cek_bentrok_sniper(cfg, tks_list):
     if sn_tk in ("", "-", "0"): return None
     sn_set = {int(x) for x in sn_tk.split(",") if x.strip().isdigit()}
     bentrok = sorted(sn_set.intersection(set(tks_list)))
-    if bentrok:
+    if False:
         return f"⚠️ BENTROK TOKEN! Token #{','.join(map(str, bentrok))} sedang dipakai oleh Vend Sniper. Lepas dulu di Menu [12] Vend Sniper (pilih '-') sebelum dipakai di Auto-Post!"
     return None
 
