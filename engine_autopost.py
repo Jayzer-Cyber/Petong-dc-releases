@@ -247,7 +247,7 @@ def muat_konfigurasi():
                     "jeda_channel": int(info.get("jeda", waktu_jeda) or waktu_jeda),
                     "waktu_kirim_berikutnya": info.get("waktu_berikutnya", 0),
                     "waktu_limit_dc": info.get("waktu_limit_dc", 0),
-                    "slowmode_terakhir": info.get("slowmode_terakhir", 0),
+                    "slowmode_terakhir": info.get("slowmode_terakhir", 0) if info.get("waktu_berikutnya", 0) > time.time() else 0,
                     "status": "jeda" if info.get("waktu_berikutnya", 0) > time.time() else "siap",
                     "last_message_id": None, "user_id": None, "percobaan_gagal": 0,
                 }
@@ -594,12 +594,26 @@ def _worker_autopost():
                     else:
                         cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
-                        jeda_ulang = 20 if cfg["percobaan_gagal"] <= 3 else 180
-                        cfg["waktu_kirim_berikutnya"] = time.time() + jeda_ulang
-                        tampilkan_progress_kirim(100, f"GAGAL HTTP {r.status_code}", Fore.RED)
-                        print("")
-                        _catat_log_gagal(ch_id, cfg, f"GAGAL HTTP {r.status_code}")
-                        hasil_notif = Fore.RED + f"[GAGAL HTTP {r.status_code}] {label}. Ulang {jeda_ulang}d."
+                        cfg["waktu_limit_dc"] = 0
+                        cfg["slowmode_terakhir"] = 0
+                        if r.status_code == 404:
+                            cfg["token_mati"] = True
+                            cfg["pesan_error"] = "HTTP 404 (ID Channel Salah / Tidak Ditemukan)"
+                            cfg["waktu_kirim_berikutnya"] = 0
+                            BG_STATE["last_info"] = f"❌ {label}: HTTP 404 (Channel ID Salah)"
+                            tampilkan_progress_kirim(100, "GAGAL HTTP 404 (ID CHANNEL SALAH)", Fore.RED)
+                            print("")
+                            _catat_log_gagal(ch_id, cfg, "GAGAL HTTP 404 (Channel ID Salah / Dihapus)")
+                            hasil_notif = Fore.RED + f"[GAGAL 404] {label}: ID Channel tidak valid (dihentikan)."
+                        else:
+                            jeda_ulang = 30 if cfg["percobaan_gagal"] <= 3 else 300
+                            cfg["pesan_error"] = f"HTTP {r.status_code}"
+                            cfg["waktu_kirim_berikutnya"] = time.time() + jeda_ulang
+                            BG_STATE["last_info"] = f"❌ {label}: Gagal HTTP {r.status_code}"
+                            tampilkan_progress_kirim(100, f"GAGAL HTTP {r.status_code}", Fore.RED)
+                            print("")
+                            _catat_log_gagal(ch_id, cfg, f"GAGAL HTTP {r.status_code}")
+                            hasil_notif = Fore.RED + f"[GAGAL HTTP {r.status_code}] {label}. Ulang {jeda_ulang}d."
                 except Exception as e:
                     cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                     cfg["percobaan_gagal"] += 1
