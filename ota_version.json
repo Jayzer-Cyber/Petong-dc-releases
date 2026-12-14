@@ -1,6 +1,6 @@
 {
-  "version": "7.0.50",
-  "changelog": "• Perbaikan warna indikator progres pengiriman (Hijau = Sukses, Kuning = Jeda/Proses, Merah = Gagal/Limit)\n• Perbaikan full background & kontrol pemutar video",
+  "version": "7.0.51",
+  "changelog": "• Pemetaan Token kini menampilkan seluruh Kategori & Sub-Channel meskipun ChID belum diisi\n• Penambahan ikon emoji otomatis pada seluruh daftar Kategori & Sub-Kategori\n• Sinkronisasi proteksi token dua arah antara Auto-Post dan Vend Sniper",
   "files": [
     "ui_web.py",
     "engine_autopost.py",

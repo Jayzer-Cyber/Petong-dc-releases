@@ -246,11 +246,35 @@ def proses_api_submenu(path, body_str):
 def proses_api_ekstra_v2(path, body_str):
     data = json.loads(body_str) if body_str else {}
     if path == "/api/daftar_pemetaan":
-        cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
+        rd = globals()["_ambil_dir_kerja"]()
+        cp = os.path.join(rd, "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        chs = cfg.get("channels", {})
+        file_to_cfg = {}
+        for k, v in chs.items():
+            if isinstance(v, dict) and v.get("file"):
+                file_to_cfg[v["file"].replace("\\", "/")] = (k, v)
         items = []
-        for k, v in sorted(cfg.get("channels", {}).items(), key=lambda x: x[1].get("file", "")):
-            items.append({"key": k, "cid": k.partition(":")[0], "file": v.get("file", ""), "jeda": v.get("jeda", 0), "token_ke": v.get("token_ke", 1)})
+        seen_files = set()
+        for srv_dir in ("01_The_Lost_Nemo", "02_iHemo"):
+            sp = os.path.join(rd, srv_dir)
+            if not os.path.isdir(sp):
+                continue
+            for root_d, _, fnames in os.walk(sp):
+                for fn in sorted(fnames):
+                    if not fn.endswith(".txt"):
+                        continue
+                    rel = os.path.relpath(os.path.join(root_d, fn), rd).replace("\\", "/")
+                    seen_files.add(rel)
+                    if rel in file_to_cfg:
+                        k, v = file_to_cfg[rel]
+                        items.append({"key": k, "cid": k.partition(":")[0], "file": rel, "jeda": v.get("jeda", 0), "token_ke": v.get("token_ke", 1)})
+                    else:
+                        items.append({"key": "FILE:" + rel, "cid": "", "file": rel, "jeda": 0, "token_ke": 1})
+        for rel, (k, v) in sorted(file_to_cfg.items()):
+            if rel not in seen_files:
+                items.append({"key": k, "cid": k.partition(":")[0], "file": rel, "jeda": v.get("jeda", 0), "token_ke": v.get("token_ke", 1)})
+        items.sort(key=lambda x: x.get("file", ""))
         return {"ok": True, "items": items, "srv_off": cfg.get("server_off", [])}
 
     elif path == "/api/petakan_terpilih":
@@ -259,13 +283,20 @@ def proses_api_ekstra_v2(path, body_str):
         val = tks if len(tks) > 1 else tks[0]
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        cfg.setdefault("channels", {})
         err_b = _cek_bentrok_sniper(cfg, tks)
         if err_b: return {"ok": False, "msg": err_b}
+        jml_ok = 0
         for k in keys:
-            if k in cfg.get("channels", {}):
+            if k in cfg["channels"]:
                 cfg["channels"][k]["token_ke"] = val
+                jml_ok += 1
+            elif str(k).startswith("FILE:"):
+                rel = str(k)[5:]
+                cfg["channels"][k] = {"file": rel, "jeda": 0, "token_ke": val}
+                jml_ok += 1
         json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
-        return {"ok": True, "msg": f"🔑 Token #{data.get('token_ke')} dipetakan ke {len(keys)} channel terpilih!"}
+        return {"ok": True, "msg": f"🔑 Token #{data.get('token_ke')} dipetakan ke {jml_ok} channel terpilih!"}
 
     elif path == "/api/hapus_cid_file":
         rel = data.get("file", "")

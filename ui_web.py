@@ -533,9 +533,77 @@ async function simpanTokens(){let r=await api('/api/simpan_token',{tokens:docume
 async function cekTokenMati(){let r=await api('/api/cek_token');alert(r.msg);firstLoad=true;refresh();muatStatusToken();}
 let _allMapItems=[], _allFiles=[];
 function bersihNama(s){
-  let x = (s || "").split(String.fromCharCode(65533)).join("");
-  x = x.replace(/^[0-9]+[_\-\s]*/, "").replace(/_/g, " ").trim();
-  return x || s;
+  let raw = (s || "").replace(/\.txt$/i, "");
+  let x = raw.split(String.fromCharCode(65533)).join("");
+  x = x.replace(/^[0-9]+[_\-\s]*/, "").replace(/^[•\-\s]+/, "").replace(/_/g, " ").trim();
+  if(!x) x = raw;
+  // Jika sudah ada emoji di awal teks, langsung kembalikan
+  if(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(x)) return x;
+  let low = x.toLowerCase();
+  let ico = "📄";
+  if(low.includes("section")){
+    if(low.includes("advertis")) ico = "📢";
+    else if(low.includes("high-class") || low.includes("high class")) ico = "💎";
+    else if(low.includes("guild")) ico = "🏰";
+    else if(low.includes("annual")) ico = "🎉";
+    else if(low.includes("monthly")) ico = "🗓️";
+    else if(low.includes("general")) ico = "🛍️";
+    else if(low.includes("cloth")) ico = "👕";
+    else if(low.includes("fish")) ico = "🎣";
+    else if(low.includes("build")) ico = "🧱";
+    else if(low.includes("farm")) ico = "🌱";
+    else if(low.includes("cook")) ico = "🍳";
+    else if(low.includes("surg")) ico = "💊";
+    else if(low.includes("startopia")) ico = "🚀";
+    else if(low.includes("service")) ico = "🛠️";
+    else if(low.includes("world")) ico = "🌍";
+    else ico = "📂";
+  } else {
+    if(low.includes("vip")) ico = "👑";
+    else if(low.includes("supplier") || low.includes("find")) ico = "🤝";
+    else if(low.includes("bfg")) ico = "⛏️";
+    else if(low.includes("bbm")) ico = "⛽";
+    else if(low.includes("world")) ico = "🌍";
+    else if(low.includes("ssp")) ico = "🌱";
+    else if(low.includes("rsp")) ico = "📦";
+    else if(low.includes("auction")) ico = "🔨";
+    else if(low.includes("growtoken")) ico = "🪙";
+    else if(low.includes("rare")) ico = "✨";
+    else if(low.includes("subscript")) ico = "🎟️";
+    else if(low.includes("iot")) ico = "🔮";
+    else if(low.includes("legend")) ico = "🐉";
+    else if(low.includes("unobtain")) ico = "🌌";
+    else if(low.includes("marvel")) ico = "⚡";
+    else if(low.includes("clash")) ico = "⚔️";
+    else if(low.includes("guild")) ico = "🏰";
+    else if(low.includes("daily")) ico = "📅";
+    else if(low.includes("anomal")) ico = "🌀";
+    else if(low.includes("winter")) ico = "❄️";
+    else if(low.includes("harvest")) ico = "🎃";
+    else if(low.includes("summer")) ico = "☀️";
+    else if(low.includes("cinco")) ico = "🌮";
+    else if(low.includes("patrick")) ico = "☘️";
+    else if(low.includes("equinox")) ico = "🌓";
+    else if(low.includes("pineapple")) ico = "🍍";
+    else if(low.includes("lunar")) ico = "🏮";
+    else if(low.includes("anniv")) ico = "🎂";
+    else if(low.includes("halloween")) ico = "👻";
+    else if(low.includes("balloon")) ico = "🎈";
+    else if(low.includes("assassin")) ico = "🗡️";
+    else if(low.includes("beach")) ico = "🏖️";
+    else if(low.includes("consum")) ico = "🧪";
+    else if(low.includes("wing")) ico = "🪽";
+    else if(low.includes("pet")) ico = "🐾";
+    else if(low.includes("seed")) ico = "🌾";
+    else if(low.includes("block")) ico = "🧱";
+    else if(low.includes("fish") || low.includes("rod") || low.includes("bait")) ico = "🎣";
+    else if(low.includes("cook") || low.includes("food") || low.includes("ingred")) ico = "🍔";
+    else if(low.includes("surg") || low.includes("tool") || low.includes("med")) ico = "🩺";
+    else if(low.includes("star") || low.includes("ship")) ico = "🛸";
+    else if(low.includes("vend")) ico = "🏪";
+    else if(low.includes("cloth") || low.includes("hat") || low.includes("shirt") || low.includes("pant") || low.includes("shoe") || low.includes("hair") || low.includes("face") || low.includes("hand") || low.includes("back")) ico = "👕";
+  }
+  return ico + " " + x;
 }
 async function muatPemetaan(){
   let el=document.getElementById('boxMapCh'); if(!el)return;
