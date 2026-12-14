@@ -534,76 +534,41 @@ async function cekTokenMati(){let r=await api('/api/cek_token');alert(r.msg);fir
 let _allMapItems=[], _allFiles=[];
 function bersihNama(s){
   let raw = (s || "").replace(/\.txt$/i, "");
-  let x = raw.split(String.fromCharCode(65533)).join("");
-  x = x.replace(/^[0-9]+[_\-\s]*/, "").replace(/^[•\-\s]+/, "").replace(/_/g, " ").trim();
-  if(!x) x = raw;
-  // Jika sudah ada emoji di awal teks, langsung kembalikan
+  let x = raw.split(String.fromCharCode(65533)).join("").replace(/^[0-9]+[_\-\s]*/, "").replace(/^[•\-\s]+/, "").replace(/_/g, " ").trim() || raw;
   if(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(x)) return x;
-  let low = x.toLowerCase();
-  let ico = "📄";
-  if(low.includes("section")){
-    if(low.includes("advertis")) ico = "📢";
-    else if(low.includes("high-class") || low.includes("high class")) ico = "💎";
-    else if(low.includes("guild")) ico = "🏰";
-    else if(low.includes("annual")) ico = "🎉";
-    else if(low.includes("monthly")) ico = "🗓️";
-    else if(low.includes("general")) ico = "🛍️";
-    else if(low.includes("cloth")) ico = "👕";
-    else if(low.includes("fish")) ico = "🎣";
-    else if(low.includes("build")) ico = "🧱";
-    else if(low.includes("farm")) ico = "🌱";
-    else if(low.includes("cook")) ico = "🍳";
-    else if(low.includes("surg")) ico = "💊";
-    else if(low.includes("startopia")) ico = "🚀";
-    else if(low.includes("service")) ico = "🛠️";
-    else if(low.includes("world")) ico = "🌍";
-    else ico = "📂";
-  } else {
-    if(low.includes("vip")) ico = "👑";
-    else if(low.includes("supplier") || low.includes("find")) ico = "🤝";
-    else if(low.includes("bfg")) ico = "⛏️";
-    else if(low.includes("bbm")) ico = "⛽";
-    else if(low.includes("world")) ico = "🌍";
-    else if(low.includes("ssp")) ico = "🌱";
-    else if(low.includes("rsp")) ico = "📦";
-    else if(low.includes("auction")) ico = "🔨";
-    else if(low.includes("growtoken")) ico = "🪙";
-    else if(low.includes("rare")) ico = "✨";
-    else if(low.includes("subscript")) ico = "🎟️";
-    else if(low.includes("iot")) ico = "🔮";
-    else if(low.includes("legend")) ico = "🐉";
-    else if(low.includes("unobtain")) ico = "🌌";
-    else if(low.includes("marvel")) ico = "⚡";
-    else if(low.includes("clash")) ico = "⚔️";
-    else if(low.includes("guild")) ico = "🏰";
-    else if(low.includes("daily")) ico = "📅";
-    else if(low.includes("anomal")) ico = "🌀";
-    else if(low.includes("winter")) ico = "❄️";
-    else if(low.includes("harvest")) ico = "🎃";
-    else if(low.includes("summer")) ico = "☀️";
-    else if(low.includes("cinco")) ico = "🌮";
-    else if(low.includes("patrick")) ico = "☘️";
-    else if(low.includes("equinox")) ico = "🌓";
-    else if(low.includes("pineapple")) ico = "🍍";
-    else if(low.includes("lunar")) ico = "🏮";
-    else if(low.includes("anniv")) ico = "🎂";
-    else if(low.includes("halloween")) ico = "👻";
-    else if(low.includes("balloon")) ico = "🎈";
-    else if(low.includes("assassin")) ico = "🗡️";
-    else if(low.includes("beach")) ico = "🏖️";
-    else if(low.includes("consum")) ico = "🧪";
-    else if(low.includes("wing")) ico = "🪽";
-    else if(low.includes("pet")) ico = "🐾";
-    else if(low.includes("seed")) ico = "🌾";
-    else if(low.includes("block")) ico = "🧱";
-    else if(low.includes("fish") || low.includes("rod") || low.includes("bait")) ico = "🎣";
-    else if(low.includes("cook") || low.includes("food") || low.includes("ingred")) ico = "🍔";
-    else if(low.includes("surg") || low.includes("tool") || low.includes("med")) ico = "🩺";
-    else if(low.includes("star") || low.includes("ship")) ico = "🛸";
-    else if(low.includes("vend")) ico = "🏪";
-    else if(low.includes("cloth") || low.includes("hat") || low.includes("shirt") || low.includes("pant") || low.includes("shoe") || low.includes("hair") || low.includes("face") || low.includes("hand") || low.includes("back")) ico = "👕";
-  }
+  let low = x.toLowerCase(), ico = "📌";
+  const map = [
+    ["advertis","📢"],["high-class","💎"],["high class","💎"],["guild","🏰"],["annual","🎉"],["monthly","🗓️"],
+    ["general","🛍️"],["cloth","👕"],["fish","🎣"],["rod","🎣"],["bait","🎣"],["build","🧱"],["farm","🌱"],
+    ["cook","🍳"],["food","🍔"],["surg","🩺"],["med","🩺"],["startopia","🚀"],["star","🛸"],["service","🛠️"],
+    ["world","🌍"],["vip","👑"],["supplier","🤝"],["find","🤝"],["bfg","⛏️"],["bbm","⛽"],["ssp","🌱"],
+    ["rsp","📦"],["auction","🔨"],["growtoken","🪙"],["rare","✨"],["subscript","🎟️"],["iot","🔮"],
+    ["legend","🐉"],["unobtain","🌌"],["marvel","⚡"],["clash","⚔️"],["daily","📅"],["anomal","🌀"],
+    ["winter","❄️"],["harvest","🎃"],["summer","☀️"],["cinco","🌮"],["patrick","☘️"],["equinox","🌓"],
+    ["pineapple","🍍"],["lunar","🏮"],["anniv","🎂"],["halloween","👻"],["valentine","💝"],["thanksgiv","🦃"],
+    ["ubiweek","🎮"],["wildlife","🦁"],["garuda","🦅"],["grow4good","🎗️"],["balloon","🎈"],["assassin","🗡️"],
+    ["beach","🏖️"],["ancestral","🏺"],["blast","💥"],["consum","🧪"],["crime","🦹"],["crystal","🔮"],
+    ["dungeon","🗝️"],["gem","💎"],["growmoji","😎"],["jammer","📡"],["locke","🧳"],["lock","🔒"],
+    ["machine","⚙️"],["mine","⛏️"],["comet","☄️"],["fossil","🦴"],["geiger","☢️"],["ghost","👻"],
+    ["mutant","🧬"],["quest","📜"],["tournament","🏆"],["voucher","🎫"],["wolf","🐺"],["zombie","🧟"],
+    ["wing","🪽"],["pet","🐾"],["seed","🌾"],["block","🧱"],["vend","🏪"],["hat","👕"],["shirt","👕"]
+  ];
+  for(let [k,v] of map){ if(low.includes(k)){ ico = v; break; } }
   return ico + " " + x;
+}
+function _getGabunganMapItems(){
+  let byFile = {};
+  (_allMapItems || []).forEach(x => {
+    let f = (x.file || "").replace(/\\/g, "/");
+    if(f) byFile[f] = Object.assign({}, x, {file: f});
+  });
+  (_allFiles || []).forEach(rawF => {
+    let f = (rawF || "").replace(/\\/g, "/");
+    if(!f || byFile[f]) return;
+    let st = (_stP && _stP[rawF]) || (_stP && _stP[f]) || {};
+    byFile[f] = { key: st.key || f, file: f, token_ke: st.token_ke || "1" };
+  });
+  return Object.values(byFile);
 }
 async function muatPemetaan(){
   let el=document.getElementById('boxMapCh'); if(!el)return;
@@ -611,19 +576,20 @@ async function muatPemetaan(){
   try{
     let r=await api('/api/daftar_pemetaan');
     _allMapItems=r.items||[];
-    if(!_allMapItems.length){el.innerHTML='Belum ada channel terpetakan.';return;}
+    if(!_allFiles.length){ try{ let rf=await api('/api/list_pesan'); _allFiles=rf.files||[]; }catch(e){} }
+    let gabungan=_getGabunganMapItems();
+    if(!gabungan.length){el.innerHTML='Belum ada channel terpetakan.';return;}
     filterMapSrv();
   }catch(e){el.innerHTML='Gagal memuat: '+e;}
 }
 function filterMapSrv(){
   let srv=document.getElementById('mapSrv').value;
-  let listSrv=_allMapItems.filter(x=>!srv||(x.file.startsWith(srv)||x.file.indexOf('/'+srv)!==-1));
+  let listSrv=_getGabunganMapItems().filter(x=>!srv||(x.file.startsWith(srv)||x.file.indexOf('/'+srv)!==-1));
   let kats=[...new Set(listSrv.map(x=>{let p=x.file.split('/');return p.length>=3?p[1]:'__UMUM__';}))];
   let sk=document.getElementById('mapKat');
   sk.innerHTML='<option value="">🌐 Semua Kategori</option>';
   kats.forEach(k=>{
-    let o=document.createElement('option');
-    o.value=k;
+    let o=document.createElement('option'); o.value=k;
     o.text=(k==='__UMUM__'?'📌 Umum / Utama':bersihNama(k));
     sk.appendChild(o);
   });
@@ -632,34 +598,24 @@ function filterMapSrv(){
 function renderMapSub(){
   let srv=document.getElementById('mapSrv').value, kat=document.getElementById('mapKat').value;
   let el=document.getElementById('boxMapCh');
-  let listSrv=_allMapItems.filter(x=>!srv||(x.file.startsWith(srv)||x.file.indexOf('/'+srv)!==-1));
+  let listSrv=_getGabunganMapItems().filter(x=>!srv||(x.file.startsWith(srv)||x.file.indexOf('/'+srv)!==-1));
   if(!kat){
     let grp={};
-    listSrv.forEach(x=>{
-      let p=x.file.split('/');
-      let k=p.length>=3?p[1]:'__UMUM__';
-      grp[k]=grp[k]||[]; grp[k].push(x.key);
-    });
+    listSrv.forEach(x=>{ let p=x.file.split('/'), k=p.length>=3?p[1]:'__UMUM__'; (grp[k]=grp[k]||[]).push(x.key); });
     let kats=Object.keys(grp);
     if(!kats.length){el.innerHTML='Tidak ada kategori.';return;}
     el.innerHTML=kats.map(k=>{
       let nm=k==='__UMUM__'?'📌 Umum / Utama':bersihNama(k);
-      let jml=grp[k].length;
-      let keysStr=grp[k].join('||');
-      return `<label style="display:block;padding:4px 0;border-bottom:1px solid #1e293b"><input type="checkbox" class="chk-map" data-keys="${keysStr}" style="width:auto"> 📁 <b>${nm}</b> <span style="color:#94a3b8">(${jml} Sub-Ch)</span></label>`;
+      return `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid #1e293b"><span style="display:flex;align-items:center;gap:8px;min-width:0"><input type="checkbox" class="chk-map" data-keys="${grp[k].join('||')}" style="width:auto;margin:0"><b>${nm}</b></span><span style="color:#94a3b8;font-size:11px;background:#0f172a;padding:2px 7px;border-radius:99px;border:1px solid #334155">${grp[k].length} Sub-Ch</span></label>`;
     }).join('');
     return;
   }
-  let subs=listSrv.filter(x=>{
-    let p=x.file.split('/');
-    let k=p.length>=3?p[1]:'__UMUM__';
-    return k===kat;
-  });
+  let subs=listSrv.filter(x=>{let p=x.file.split('/');return (p.length>=3?p[1]:'__UMUM__')===kat;});
   if(!subs.length){el.innerHTML='Tidak ada sub-channel.';return;}
   el.innerHTML=subs.map(x=>{
-    let tkStr=Array.isArray(x.token_ke)?x.token_ke.join(','):x.token_ke;
+    let tkStr=Array.isArray(x.token_ke)?x.token_ke.join(','):(x.token_ke||'1');
     let nm=bersihNama(x.file.split('/').pop().replace(/\.txt$/i,''));
-    return `<label style="display:block;padding:3px 0;border-bottom:1px solid #1e293b"><input type="checkbox" class="chk-map" data-keys="${x.key}" style="width:auto"> <b style="color:#38bdf8">[Tk:${tkStr}]</b> ${nm}</label>`;
+    return `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px;border-bottom:1px solid #1e293b"><span style="display:flex;align-items:center;gap:8px;min-width:0"><input type="checkbox" class="chk-map" data-keys="${x.key}" style="width:auto;margin:0"><span>${nm}</span></span><b style="color:#38bdf8;font-size:11px;background:rgba(56,189,248,.12);padding:2px 7px;border-radius:99px">Tk:${tkStr}</b></label>`;
   }).join('');
 }
 function toggleCentangSemuaMap(){
@@ -1027,13 +983,24 @@ function filterPtSel(){
 }
 function renderPtSel(q){
   if(!_activeSelEl) return;
-  let list = document.getElementById("ptSelList");
-  let html = "";
+  let list = document.getElementById("ptSelList"), html = "";
   for(let i=0; i<_activeSelEl.options.length; i++){
     let opt = _activeSelEl.options[i];
     if(q && !opt.text.toLowerCase().includes(q)) continue;
-    let isAct = (_activeSelEl.selectedIndex === i);
-    html += `<div class="ptSelItem ${isAct?"active":""}" onclick="pilihPtSel(${i})"><span>${opt.text}</span>${isAct?"<span>✔</span>":""}</div>`;
+    let isAct = (_activeSelEl.selectedIndex === i), raw = opt.text || "";
+    let title = raw, badge = "", bg = "rgba(148,163,184,.14)", col = "#cbd5e1", bdr = "rgba(148,163,184,.3)";
+    let m1 = raw.match(/^(.*?)\s*(🔴|🟢|🟡)\s*\[(.*?)\]\s*$/);
+    let m2 = raw.match(/^(.*?)\s*\((✅|❌|⚠️)\s*(.*?)\)\s*$/);
+    if(m1 || m2){
+      let m = m1 || m2;
+      title = m[1].trim(); badge = m[2] + " " + m[3];
+      if(m[2]==="🟢"||m[2]==="✅"){ bg="rgba(16,185,129,.15)"; col="#34d399"; bdr="rgba(16,185,129,.4)"; }
+      else if(m[2]==="🟡"||m[2]==="⚠️"){ bg="rgba(245,158,11,.15)"; col="#fbbf24"; bdr="rgba(245,158,11,.4)"; }
+      else { bg="rgba(239,68,68,.15)"; col="#f87171"; bdr="rgba(239,68,68,.4)"; }
+    }
+    let bHtml = badge ? `<span style="font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:${bg};color:${col};border:1px solid ${bdr};white-space:nowrap;flex-shrink:0">${badge}</span>` : "";
+    let cHtml = isAct ? `<span style="color:#38bdf8;font-weight:900;margin-left:4px">✔</span>` : "";
+    html += `<div class="ptSelItem ${isAct?"active":""}" onclick="pilihPtSel(${i})" style="gap:10px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${title}</span><span style="display:flex;align-items:center;gap:6px;flex-shrink:0">${bHtml}${cHtml}</span></div>`;
   }
   list.innerHTML = html || `<div style="padding:16px;text-align:center;color:#94a3b8;font-size:13px">Tidak ada pilihan yang cocok</div>`;
 }
