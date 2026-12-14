@@ -1,0 +1,14 @@
+{
+  "version": "7.0.50",
+  "changelog": "• Perbaikan warna indikator progres pengiriman (Hijau = Sukses, Kuning = Jeda/Proses, Merah = Gagal/Limit)\n• Perbaikan full background & kontrol pemutar video",
+  "files": [
+    "ui_web.py",
+    "engine_autopost.py",
+    "api_ekstra.py",
+    "utils.py",
+    "catcher.py",
+    "vend_finder.py",
+    "vend_sniper.py",
+    "sniper_radar.py"
+  ]
+}
