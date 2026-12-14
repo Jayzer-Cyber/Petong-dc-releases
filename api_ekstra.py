@@ -63,14 +63,11 @@ def proses_api_submenu(path, body_str):
             rd_asli = globals()["_ambil_dir_kerja"]() if os.path.isdir(globals()["_ambil_dir_kerja"]()) else os.path.dirname(os.path.abspath(__file__))
             _cp_awal = os.path.join(rd_asli, "config.json")
             _jml_sebelum = len(json.load(open(_cp_awal, encoding="utf-8")).get("channels", {})) if os.path.exists(_cp_awal) else 0
-            sbx = os.path.join(rd_asli, ".vcr_sandbox_tmp")
-            def _hapus_paksa(func, p, exc_info):
-                try:
-                    os.chmod(p, 0o777)
-                    func(p)
-                except Exception:
-                    pass
-            shutil.rmtree(sbx, onerror=_hapus_paksa)
+            import time as _tm_vcr
+            for _old_v in os.listdir(rd_asli):
+                if _old_v.startswith(".vcr_sandbox"):
+                    shutil.rmtree(os.path.join(rd_asli, _old_v), ignore_errors=True)
+            sbx = os.path.join(rd_asli, f".vcr_sandbox_{int(_tm_vcr.time()*1000)}")
             sbx_pd = os.path.join(sbx, "post-dc")
             sbx_psn = os.path.join(sbx_pd, "pesan")
             os.makedirs(sbx_psn, exist_ok=True)
@@ -80,12 +77,12 @@ def proses_api_submenu(path, body_str):
                     shutil.copytree(sp, os.path.join(sbx_pd, it), dirs_exist_ok=True)
                     shutil.copytree(sp, os.path.join(sbx_psn, it), dirs_exist_ok=True)
                 elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
-                    shutil.copy2(sp, os.path.join(sbx_pd, it))
+                    shutil.copyfile(sp, os.path.join(sbx_pd, it))
             for _tf in ("tokens.txt", "token.txt"):
                 _tfp = os.path.join(rd_asli, _tf)
                 if os.path.isfile(_tfp) and os.path.getsize(_tfp) > 5:
-                    shutil.copy2(_tfp, os.path.join(sbx_pd, "tokens.txt"))
-                    shutil.copy2(_tfp, os.path.join(sbx_pd, "token.txt"))
+                    shutil.copyfile(_tfp, os.path.join(sbx_pd, "tokens.txt"))
+                    shutil.copyfile(_tfp, os.path.join(sbx_pd, "token.txt"))
                     break
 
             # FIX CHID V3: Siapkan lokasi token yang diminta voucher
@@ -110,7 +107,7 @@ def proses_api_submenu(path, body_str):
                         with open(_dst, "wb") as _out:
                             shutil.copyfileobj(_src, _out)
                     try:
-                        os.chmod(_dst, 0o666)
+                        os.chmod(_dst, 0o777)
                     except OSError:
                         pass
 
