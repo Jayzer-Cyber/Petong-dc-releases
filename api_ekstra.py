@@ -152,7 +152,11 @@ def proses_api_submenu(path, body_str):
                     try:
                         with contextlib.redirect_stdout(out_buf):
                             import types as _tp
-                            if "colorama" not in sys.modules:
+                            try:
+                                import colorama as _rc_api
+                            except Exception:
+                                _rc_api = None
+                            if _rc_api is None and "colorama" not in sys.modules:
                                 try:
                                     import colorama
                                 except ImportError:
