@@ -288,7 +288,7 @@ html:not(.lock-scroll) body {
   <button id="ldRetryBtn" onclick="window._ldForcePass=true;document.getElementById('layarLoading').style.display='none';" style="display:none;margin-top:16px;background:#1e293b;color:#38bdf8;border:1px solid #3b82f6;border-radius:10px;padding:8px 16px;font-size:12px;font-weight:700">Lanjutkan ke Aplikasi ➔</button>
   <style>@keyframes pulseLoad{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.65}}</style>
 </div>
-<div id="layarLisensi" style="display:none"><div class="card">
+<div id="layarLisensi" style="display:none;position:fixed;inset:0;z-index:9998;background:#090d16;overflow-y:auto;padding:24px 14px"><div class="card">
   <h3 style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
   <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
   <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button><textarea id="tknLisInput" rows="3"></textarea>
@@ -437,8 +437,8 @@ async function refresh(){
       setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 550);
     }
     gagalText=s.gagal||"";
-    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.display='block';document.getElementById('layarUtama').style.display='none';document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
-    document.getElementById('layarLisensi').style.display='none';document.getElementById('layarUtama').style.display='block';
+    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.display='block';document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
+    document.getElementById('layarLisensi').style.display='none';document.getElementById('layarUtama').style.removeProperty('display');document.getElementById('layarUtama').style.display='block';document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.removeProperty('display'));
     document.getElementById('sewaBadge').innerText=s.lis_msg.split(' ').slice(0,4).join(' ');
     document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=s.jml_ch;
     document.getElementById('statRun').innerText=s.aktif?'ON':'OFF';document.getElementById('statRun').style.color=s.aktif?'#34d399':'#f87171';
