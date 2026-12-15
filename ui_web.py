@@ -414,7 +414,7 @@ function setLdUi(pct, step, hint, showBtn=false){
 async function refresh(){
   let ldScr = document.getElementById('layarLoading');
   let ldAktif = ldScr && ldScr.style.display !== 'none' && !window._ldForcePass;
-  if(ldAktif && !window._ldDone){window._ldDone=true;
+  if(ldAktif){
     window._ldTry++;
     if(window._ldTry === 1) setLdUi(25, 'Menghubungkan ke server lokal...', 'Meminta data status & konfigurasi awal...');
     else if(window._ldTry <= 3) setLdUi(45, 'Memeriksa lisensi & server...', 'Sinkronisasi data promo / lisensi sedang berjalan...');
@@ -434,7 +434,7 @@ async function refresh(){
     }
     if(ldAktif && !window._ldDone){window._ldDone=true;
       setLdUi(100, 'Selesai! Membuka aplikasi...', 'Semua data berhasil dimuat.');
-      setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 260);
+      setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 550);
     }
     gagalText=s.gagal||"";
     if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.display='block';document.getElementById('layarUtama').style.display='none';document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
