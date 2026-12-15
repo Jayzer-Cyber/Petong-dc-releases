@@ -484,7 +484,7 @@ async function refresh(){
         let _liNow=ld.last_info||window._lastInfoTxt||'';
         let lastInfoHtml=_liNow?`<div id="logLastInfo" style="color:#34d399;margin:3px 0;word-break:break-word">${escH(_liNow)}</div>`:'';
         let subKet=(isSending?'🚀 Sedang memproses pengiriman...':(sisaNow>0?`⏳ ${escH(window._jedaLbl)} (${fmtT(sisaNow)})...`:`⏳ ${escH(window._jedaLbl||'Menunggu jeda antar-channel')}...`));
-        lb.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding-bottom:5px;margin-bottom:5px;border-bottom:1px dashed #334155"><span><b style="color:#34d399">● 🦖 Nemo</b> &nbsp; <b style="color:#c084fc">● 🦉 iHemo</b></span><span style="color:#94a3b8">${ld.done||0}/${ld.total||0} Jeda</span></div><div id="logScrollArea" style="max-height:195px;overflow-y:auto;padding-bottom:8px;border-bottom:1px solid #1e293b;margin-bottom:8px">${rows}</div><div style="font-family:monospace;font-size:11px;line-height:1.5;color:#cbd5e1"><div style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${ld.aktif_msg||''}</div>${progHtml}${lastInfoHtml}<div id="logJedaStatus" style="color:#fbbf24">${subKet}</div></div>`;
+        let nTot=ld.items.filter(x=>x.srv==="01_").length,nSiap=ld.items.filter(x=>x.srv==="01_"&&x.sisa<=0&&x.st!=="mati").length,iTot=ld.items.filter(x=>x.srv==="02_").length,iSiap=ld.items.filter(x=>x.srv==="02_"&&x.sisa<=0&&x.st!=="mati").length;lb.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding-bottom:5px;margin-bottom:5px;border-bottom:1px dashed #334155"><span><b style="color:#34d399">● 🦖 Nemo (${nSiap}/${nTot} Siap)</b> &nbsp; <b style="color:#c084fc">● 🦉 iHemo (${iSiap}/${iTot} Siap)</b></span><span style="color:#94a3b8">${ld.done||0}/${ld.total||0} Jeda</span></div><div id="logScrollArea" style="max-height:195px;overflow-y:auto;padding-bottom:8px;border-bottom:1px solid #1e293b;margin-bottom:8px">${rows}</div><div style="font-family:monospace;font-size:11px;line-height:1.5;color:#cbd5e1"><div style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${ld.aktif_msg||''}</div>${progHtml}${lastInfoHtml}<div id="logJedaStatus" style="color:#fbbf24">${subKet}</div></div>`;
         let sc=document.getElementById('logScrollArea');
         if(sc){
           if(isSending){
@@ -824,12 +824,25 @@ async function buatBackup(){
 async function pulihBackup(){
   let ls=await api('/api/backup_list'), files=(ls&&ls.files)||[], m=document.getElementById('petongModal');
   document.getElementById('pmIcon').innerText='♻️';
-  document.getElementById('pmTitle').innerText='Pilih Folder / File Backup';
+  document.getElementById('pmTitle').innerText='Pilih File Backup (.ZIP)';
   document.getElementById('pmTitle').style.color='#fbbf24';
-  let listHtml=files.length?files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid ${f.tipe==='dir'?'#34d399':'#38bdf8'}" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')"><b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join(''):'<div style="color:#94a3b8;font-size:12px">Belum ada folder/ZIP terdeteksi otomatis.</div>';
-  let customBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155;text-align:left"><div style="font-size:11px;color:#38bdf8;margin-bottom:4px">📂 Atau masukkan Path Folder / ZIP Kustom:</div><input type="text" id="inpCustomBackupPath" value="/sdcard/Download/PetongDC_Backup" style="font-size:11px;padding:8px"><button class="btn btn-go" style="margin-top:6px;padding:8px;font-size:12px" onclick="eksekusiRestoreZip(document.getElementById('inpCustomBackupPath').value)">♻️ Pulihkan dari Path Kustom</button></div>`;
-  document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>${customBox}`;
+  let listHtml=files.length?files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid #38bdf8" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')">📦 <b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">Ukuran: ${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join(''):'<div style="color:#94a3b8;font-size:12px;padding:6px 0">Belum ada file backup .zip otomatis.</div>';
+  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><input type="file" id="inpZipHpPicker" accept=".zip,application/zip" style="display:none" onchange="pilihZipDariHp(this)"><button class="btn btn-go" style="margin:0;padding:10px;font-size:12.5px" onclick="document.getElementById('inpZipHpPicker').click()">📂 Pilih File .ZIP dari Folder HP</button></div>`;
+  document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>${pickerBox}`;
   document.getElementById('pmCancel').style.display='block'; document.getElementById('pmOk').style.display='none'; m.style.display='flex';
+}
+function pilihZipDariHp(inp){
+  if(!inp||!inp.files||!inp.files[0])return;
+  let f=inp.files[0];
+  let rd=new FileReader();
+  rd.onload=async function(){
+    document.getElementById('pmOk').style.display='block';
+    tampilPopupModern(true,'Memulihkan Backup...','Mengunggah & memproses '+f.name+'...');
+    let r=await api('/api/backup_restore',{zip_b64:rd.result,nama:f.name});
+    tampilPopupModern(r.ok,r.ok?'Restore Berhasil':'Restore Gagal',r.msg);
+    firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();muatDaftarFile();
+  };
+  rd.readAsDataURL(f);
 }
 async function eksekusiRestoreZip(fp){
   if(!fp||!fp.trim())return;

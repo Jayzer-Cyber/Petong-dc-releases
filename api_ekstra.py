@@ -866,49 +866,50 @@ def proses_api_ekstra_v2(path, body_str):
     elif path == "/api/backup_list":
         rd = globals()["_ambil_dir_kerja"]()
         daftar, seen = [], set()
-        def _ok_dir(dp):
-            return os.path.isdir(dp) and any(x in ("config.json","tokens.txt","token.txt","pesan") or x.startswith(("01_","02_")) for x in os.listdir(dp))
-        for d in ["/sdcard/Download/PetongDC_Backup", "/sdcard/Download", "/sdcard", rd]:
+        for d in ["/sdcard/Download/PetongDC_Backup", "/sdcard/Download", rd]:
             if not os.path.isdir(d): continue
-            if d != rd and _ok_dir(d) and d not in seen:
-                seen.add(d)
-                daftar.append({"nama": f"📂 [FOLDER] {os.path.basename(d)}", "path": d, "size": "Folder Backup", "tipe": "dir"})
-            for fn in sorted(os.listdir(d), reverse=True):
-                fp = os.path.join(d, fn)
-                if fp in seen: continue
-                if os.path.isdir(fp) and d in ("/sdcard/Download/PetongDC_Backup","/sdcard/Download") and _ok_dir(fp):
-                    seen.add(fp); daftar.append({"nama": f"📂 [FOLDER] {fn}", "path": fp, "size": "Folder Backup", "tipe": "dir"})
-                elif os.path.isfile(fp) and fn.lower().endswith(".zip") and any(k in fn.lower() for k in ("petong","backup","termux","dc")):
+            try:
+                for fn in sorted(os.listdir(d), reverse=True):
+                    if not fn.lower().endswith(".zip"): continue
+                    if not any(k in fn.lower() for k in ("backup_petongdc", "petongdc_backup", "backup")): continue
+                    fp = os.path.join(d, fn)
+                    if fp in seen or not os.path.isfile(fp): continue
                     seen.add(fp); sz = os.path.getsize(fp)
-                    daftar.append({"nama": f"📦 {fn}", "path": fp, "size": f"{sz//1024} KB" if sz>=1024 else f"{sz} B", "tipe": "zip"})
+                    daftar.append({"nama": fn, "path": fp, "size": f"{sz//1024} KB" if sz>=1024 else f"{sz} B"})
+            except Exception: pass
         return {"ok": True, "files": daftar}
 
     elif path == "/api/backup_restore":
-        import zipfile, tempfile
+        import zipfile, tempfile, base64
         rd = globals()["_ambil_dir_kerja"]()
         zp = str(data.get("path") or "").strip()
-        if not zp or not os.path.exists(zp):
-            return {"ok": False, "msg": f"❌ Folder/file backup tidak ditemukan:\n{zp}"}
-        def _norm(rp):
-            rp = rp.replace("\\","/").strip("/")
-            if rp.startswith("pesan/"): rp = rp[6:]
-            out = []
-            for idx, seg in enumerate(rp.split("/")):
-                if idx == 0 and (seg.startswith("01_") or "nemo" in seg.lower()): out.append("01_The_Lost_Nemo")
-                elif idx == 0 and (seg.startswith("02_") or "ihemo" in seg.lower()): out.append("02_iHemo")
-                else: out.append(re.sub(r"[^\x20-\x7E]+","",seg).strip() or seg)
-            return "/".join(out)
-        tmp = None
+        b64_zip = str(data.get("zip_b64") or "").strip()
+        nama_up = str(data.get("nama") or "backup_pilihan.zip").strip()
+        tmp = tempfile.mkdtemp(prefix="petong_rst_")
         try:
-            src = zp
-            if os.path.isfile(zp) and zp.lower().endswith(".zip"):
-                tmp = tempfile.mkdtemp(prefix="petong_rst_")
-                with zipfile.ZipFile(zp, "r") as zf:
-                    for m in zf.namelist():
-                        if ".." not in m and not m.startswith("/"): zf.extract(m, tmp)
-                src = tmp
-                subs = [os.path.join(tmp,x) for x in os.listdir(tmp) if os.path.isdir(os.path.join(tmp,x))]
-                if len(subs)==1 and not os.path.exists(os.path.join(tmp,"config.json")) and not any(os.path.basename(x).startswith(("01_","02_","pesan")) for x in subs): src = subs[0]
+            if b64_zip:
+                if "," in b64_zip: b64_zip = b64_zip.split(",", 1)[1]
+                zp = os.path.join(tmp, nama_up)
+                with open(zp, "wb") as fz: fz.write(base64.b64decode(b64_zip))
+            if not zp or not os.path.exists(zp) or not zp.lower().endswith(".zip"):
+                return {"ok": False, "msg": "❌ File backup .zip tidak ditemukan atau format tidak valid!"}
+            def _norm(rp):
+                rp = rp.replace("\\","/").strip("/")
+                if rp.startswith("pesan/"): rp = rp[6:]
+                out = []
+                for idx, seg in enumerate(rp.split("/")):
+                    if idx == 0 and (seg.startswith("01_") or "nemo" in seg.lower()): out.append("01_The_Lost_Nemo")
+                    elif idx == 0 and (seg.startswith("02_") or "ihemo" in seg.lower()): out.append("02_iHemo")
+                    else: out.append(re.sub(r"[^\x20-\x7E]+","",seg).strip() or seg)
+                return "/".join(out)
+            ext_dir = os.path.join(tmp, "ext")
+            os.makedirs(ext_dir, exist_ok=True)
+            with zipfile.ZipFile(zp, "r") as zf:
+                for m in zf.namelist():
+                    if ".." not in m and not m.startswith("/"): zf.extract(m, ext_dir)
+            src = ext_dir
+            subs = [os.path.join(ext_dir,x) for x in os.listdir(ext_dir) if os.path.isdir(os.path.join(ext_dir,x))]
+            if len(subs)==1 and not os.path.exists(os.path.join(ext_dir,"config.json")) and not any(os.path.basename(x).startswith(("01_","02_","pesan")) for x in subs): src = subs[0]
             cnt = 0
             for r_s, _, fs_s in os.walk(src):
                 for fn_s in fs_s:
@@ -936,7 +937,7 @@ def proses_api_ekstra_v2(path, body_str):
                         else: ch_n[k] = v
                     c["channels"] = ch_n; json.dump(c, open(cp,"w",encoding="utf-8"), indent=2, ensure_ascii=False)
                 except Exception: pass
-            return {"ok": cnt>0, "msg": f"♻️ Berhasil memulihkan {cnt} file dari:\n{os.path.basename(zp)}" if cnt else "⚠️ File backup kosong!"}
+            return {"ok": cnt>0, "msg": f"♻️ Berhasil memulihkan {cnt} file dari:\n{os.path.basename(zp)}" if cnt else "⚠️ File backup ZIP kosong!"}
         except Exception as e:
             return {"ok": False, "msg": f"❌ Gagal restore: {e}"}
         finally:
