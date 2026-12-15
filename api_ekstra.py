@@ -151,9 +151,20 @@ def proses_api_submenu(path, body_str):
                     sys.__stdout__ = out_buf
                     try:
                         with contextlib.redirect_stdout(out_buf):
+                            import types as _tp
+                            if "colorama" not in sys.modules:
+                                try:
+                                    import colorama
+                                except ImportError:
+                                    _cm = _tp.ModuleType("colorama")
+                                    _cm.Fore = type("F", (), {"__getattr__": lambda s, n: ""})()
+                                    _cm.init = lambda **kw: None
+                                    sys.modules["colorama"] = _cm
                             exec(isi_py, {"__name__": "__main__"})
                     except SystemExit:
                         pass
+                    except Exception as _ex_vcr:
+                        out_buf.write(f"\n❌ Error: {_ex_vcr}\n")
                     finally:
                         sys.__stdout__ = _orig_dunder_stdout
                     teks = re.sub(r'\x1b\[[0-9;]*m', '', out_buf.getvalue()).strip()
