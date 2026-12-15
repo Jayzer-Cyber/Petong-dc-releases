@@ -357,7 +357,7 @@ html:not(.lock-scroll) body {
   <div style="background:linear-gradient(145deg,#0f172a,#1e293b);border:1px solid #38bdf8;border-radius:18px;max-width:350px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,.75)">
     <div id="pmIcon" style="font-size:40px;margin-bottom:8px">✅</div>
     <h3 id="pmTitle" style="margin:0 0 8px;color:#f8fafc;font-size:17px;font-weight:700">Berhasil</h3>
-    <p id="pmMsg" style="margin:0 0 18px;color:#cbd5e1;font-size:13px;line-height:1.5;white-space:pre-line"></p>
+    <p id="pmMsg" style="margin:0 0 18px;color:#cbd5e1;font-size:13px;line-height:1.5;white-space:pre-line;word-break:break-word;overflow-wrap:anywhere"></p>
     <div id="pmBtns" style="display:flex;gap:10px">
       <button id="pmCancel" class="btn btn-sec" style="display:none;margin:0;flex:1" onclick="tutupPopupModern(false)">Batal</button>
       <button id="pmOk" class="btn btn-go" style="margin:0;flex:1" onclick="tutupPopupModern(true)">OK, Mengerti</button>
@@ -739,7 +739,7 @@ function tampilPopupModern(ok, judul, pesan){
   document.getElementById('pmTitle').style.color = ok ? '#34d399' : '#f87171';
   document.getElementById('pmMsg').innerText = pesan || '';
   document.getElementById('pmCancel').style.display = 'none';
-  document.getElementById('pmOk').innerText = 'OK, Mengerti';
+  document.getElementById('pmOk').style.display = 'block'; document.getElementById('pmOk').innerText = 'OK, Mengerti';
   _pmResolve = null;
   m.style.display = 'flex';
 }
@@ -752,6 +752,7 @@ function tanyaPopupModern(judul, pesan, teksOk, ikon='🧹'){
     document.getElementById('pmTitle').style.color = '#fbbf24';
     document.getElementById('pmMsg').innerText = pesan;
     document.getElementById('pmCancel').style.display = 'block';
+    document.getElementById('pmOk').style.display = 'block';
     document.getElementById('pmOk').innerText = teksOk || 'Ya, Lanjutkan';
     _pmResolve = res;
     m.style.display = 'flex';
@@ -811,8 +812,34 @@ function renderHasilVF(){
   b.innerHTML=`<div style="white-space:pre-wrap;color:#cbd5e1;font-size:12px;padding-bottom:6px;border-bottom:1px solid #334155">${escH(_vfHdr)}</div>`+cards;
 }
 async function cariVendFull(){let b=document.getElementById('boxVF');b.innerText="⏳ Mencari & mengurutkan harga termurah...";let r=await api('/api/vend_finder_full',{item:document.getElementById('vfItem').value,mode:document.getElementById('vfMode').value,server:document.getElementById('vfSrv').value,hal:document.getElementById('vfHal').value});if(r.ok){if(r.riwayat)renderRiwayatVF(r.riwayat);if(r.items&&r.items.length){_vfItems=r.items;_vfHdr=r.header||"";renderHasilVF();}else{_vfItems=[];b.innerText=r.hasil;}}else{b.innerText="❌ "+r.msg;}}
-async function buatBackup(){let r=await api('/api/backup_buat');tampilPopupModern(r.ok,'Info',r.msg);}
-async function pulihBackup(){let r=await api('/api/backup_restore');tampilPopupModern(r.ok,'Info',r.msg);firstLoad=true;refresh();}
+async function buatBackup(){
+  tampilPopupModern(true,'Membuat Backup...','Sedang mengemas token, Channel ID, dan pengaturan ke folder Download...');
+  let r=await api('/api/backup_buat');
+  tampilPopupModern(r.ok,r.ok?'Backup Berhasil':'Backup Gagal',r.msg);
+}
+async function pulihBackup(){
+  let ls=await api('/api/backup_list');
+  let files=(ls&&ls.files)||[];
+  if(!files.length){
+    tampilPopupModern(false,'Backup Kosong','Tidak ada file Backup ZIP ditemukan di folder Download/PetongDC_Backup.');
+    return;
+  }
+  let m=document.getElementById('petongModal');
+  document.getElementById('pmIcon').innerText='♻️';
+  document.getElementById('pmTitle').innerText='Pilih File Backup (Download)';
+  document.getElementById('pmTitle').style.color='#fbbf24';
+  let listHtml=files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid #38bdf8" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')">📦 <b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">Ukuran: ${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join('');
+  document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>`;
+  document.getElementById('pmCancel').style.display='block';
+  document.getElementById('pmOk').style.display='none';
+  m.style.display='flex';
+}
+async function eksekusiRestoreZip(fp){
+  document.getElementById('pmOk').style.display='block';
+  let r=await api('/api/backup_restore',{path:fp});
+  tampilPopupModern(r.ok,r.ok?'Restore Berhasil':'Restore Gagal',r.msg);
+  firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();muatDaftarFile();
+}
 async function simpanCatcherFull(){let r=await api('/api/simpan_catcher_full',{catcher_aktif:document.getElementById('chkCatcherOn').checked,webhook:document.getElementById('whCatcherUrl').value,interval:document.getElementById('ivCatcher').value,token_filter:document.getElementById('tkCatcher').value,ar_aktif:document.getElementById('chkArOn').checked,ar_teks:document.getElementById('dmReplyTxt').value,ar_kw:document.getElementById('arKeywords').value,ar_cd:document.getElementById('arCooldown').value,rc_aktif:document.getElementById('chkRcOn').checked,rc_owner:document.getElementById('rcOwnerId').value});tampilPopupModern(r.ok,'Info',r.msg);refresh();}
 async function tesWebhookCatcher(){let r=await api('/api/tes_webhook_catcher',{webhook:document.getElementById('whCatcherUrl').value});tampilPopupModern(r.ok,'Info',r.msg);}
 async function toggleSniper(){let r=await api('/api/toggle_sniper');tampilPopupModern(r.ok,'Info',r.msg);let bs=document.getElementById('btnSniperRun');if(bs){bs.className=r.aktif?'btn btn-go':'btn btn-stop';bs.innerText=r.aktif?'🟢 [1] Live Radar Sniper: ON (Klik untuk Matikan)':'🔴 [1] Live Radar Sniper: OFF (Klik untuk Mulai)';}setBadge('bdSnip',!!r.aktif);refresh();}

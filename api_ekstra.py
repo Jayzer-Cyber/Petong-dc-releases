@@ -843,21 +843,49 @@ def proses_api_ekstra_v2(path, body_str):
 
     elif path == "/api/backup_buat":
         import zipfile
-        rd = globals()["_ambil_dir_kerja"](); zp = os.path.join(rd, "backup_petong.zip")
+        from datetime import datetime, timezone, timedelta
+        rd = globals()["_ambil_dir_kerja"]()
+        dl_dir = "/sdcard/Download/PetongDC_Backup" if os.path.isdir("/sdcard/Download") else rd
+        os.makedirs(dl_dir, exist_ok=True)
+        ts_str = datetime.now(timezone(timedelta(hours=7))).strftime("%Y%m%d_%H%M%S")
+        nama_zip = f"Backup_PetongDC_{ts_str}.zip"
+        zp = os.path.join(dl_dir, nama_zip)
         with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as zf:
             for r, _, fs in os.walk(rd):
+                if ".vcr_sandbox" in r: continue
                 for fn in fs:
-                    if fn.endswith((".json", ".txt")) and fn != "backup_petong.zip":
+                    if fn.endswith((".json", ".txt")) and not fn.endswith(".zip"):
                         fp = os.path.join(r, fn)
                         zf.write(fp, os.path.relpath(fp, rd))
-        return {"ok": True, "msg": f"💾 Backup berhasil dibuat: {zp}"}
+        return {"ok": True, "msg": f"💾 Backup berhasil disimpan di folder Download:\n\n📂 Download/PetongDC_Backup/\n📄 {nama_zip}"}
+
+    elif path == "/api/backup_list":
+        rd = globals()["_ambil_dir_kerja"]()
+        kandidat_dir = ["/sdcard/Download/PetongDC_Backup", "/sdcard/Download", rd]
+        daftar = []
+        seen = set()
+        for d_scan in kandidat_dir:
+            if not os.path.isdir(d_scan): continue
+            for fn in sorted(os.listdir(d_scan), reverse=True):
+                if fn.lower().endswith(".zip") and ("petong" in fn.lower() or "backup" in fn.lower()):
+                    fp = os.path.join(d_scan, fn)
+                    if fp in seen or not os.path.isfile(fp): continue
+                    seen.add(fp)
+                    kb = max(1, os.path.getsize(fp) // 1024)
+                    daftar.append({"nama": fn, "path": fp, "size": f"{kb} KB"})
+        return {"ok": True, "files": daftar}
 
     elif path == "/api/backup_restore":
         import zipfile
-        rd = globals()["_ambil_dir_kerja"](); zp = os.path.join(rd, "backup_petong.zip")
-        if not os.path.exists(zp): return {"ok": False, "msg": "❌ File backup_petong.zip tidak ditemukan!"}
-        with zipfile.ZipFile(zp, "r") as zf: zf.extractall(rd)
-        return {"ok": True, "msg": "♻️ Backup berhasil dipulihkan!"}
+        rd = globals()["_ambil_dir_kerja"]()
+        zp = str(data.get("path") or "").strip()
+        if not zp or not os.path.exists(zp):
+            zp = os.path.join(rd, "backup_petong.zip")
+        if not os.path.exists(zp):
+            return {"ok": False, "msg": "❌ File backup ZIP tidak ditemukan di folder Download!"}
+        with zipfile.ZipFile(zp, "r") as zf:
+            zf.extractall(rd)
+        return {"ok": True, "msg": f"♻️ Data berhasil dipulihkan dari:\n{os.path.basename(zp)}"}
 
     elif path == "/api/toggle_opsi":
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
