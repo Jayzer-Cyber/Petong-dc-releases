@@ -437,9 +437,14 @@ async function refresh(){
       setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 550);
     }
     gagalText=s.gagal||"";
-    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.display='block';document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
-    document.getElementById('layarLisensi').style.display='none';document.getElementById('layarUtama').style.removeProperty('display');document.getElementById('layarUtama').style.display='block';document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.removeProperty('display'));
-    document.getElementById('sewaBadge').innerText=s.lis_msg.split(' ').slice(0,4).join(' ');
+    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.setProperty('display','block','important');document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
+    document.getElementById('layarLisensi').style.setProperty('display','none','important');document.getElementById('layarUtama').style.removeProperty('display');document.getElementById('layarUtama').style.display='block';document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.removeProperty('display'));
+    if(s.exp_ts && s.exp_ts>0){window._lisExpTs=Number(s.exp_ts);}else{window._lisExpTs=0;document.getElementById('sewaBadge').innerText=s.lis_msg||'Aktif';}
+    if(window._lisExpTs>0){
+      let _sisaL=Math.max(0,Math.floor(window._lisExpTs-(Date.now()/1000)));
+      let _d=Math.floor(_sisaL/86400),_h=Math.floor((_sisaL%86400)/3600),_m=Math.floor((_sisaL%3600)/60),_sc=_sisaL%60;
+      document.getElementById('sewaBadge').innerText=`${_d}H ${_h}J ${_m}M ${_sc}D`;
+    }
     document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=s.jml_ch;
     document.getElementById('statRun').innerText=s.aktif?'ON':'OFF';document.getElementById('statRun').style.color=s.aktif?'#34d399':'#f87171';
     let bdr=document.getElementById("bdRun");if(bdr){bdr.innerText=s.aktif?"ON":"OFF";bdr.style.color=s.aktif?"#34d399":"#f87171";bdr.style.background=s.aktif?"rgba(16,185,129,.18)":"";bdr.style.borderColor=s.aktif?"rgba(52,211,153,.4)":"";}
@@ -496,7 +501,7 @@ async function refresh(){
         lb.innerText=s.logs||"[READY] Sistem Petong DC siap digunakan.";
       }
     }
-    if(window._cekTemaNow){window._cekTemaNow=false;applyTema(s.tema_app,s.tema_bg_url);applyVideoTema(s.tema_video_url);if(window._syncBgmFromStatus)window._syncBgmFromStatus(s.tema_bgm_url);}document.getElementById('devIdTab').value=s.dev_id;if(s.donasi_world){let dw=document.getElementById('donWorld');if(dw)dw.innerText=s.donasi_world;}if(s.donasi_ewallet){let de=document.getElementById('donWa');if(de)de.innerText=s.donasi_ewallet;}let qi=document.getElementById('donQrImg');if(qi){let targetQr=(s.donasi_qr_url&&s.donasi_qr_url.startsWith('http'))?('/api/donasi_qris?v='+encodeURIComponent(s.donasi_qr_url)):('https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(s.donasi_ewallet||'081808442098'));if(qi.getAttribute('data-qr')!==targetQr){qi.setAttribute('data-qr',targetQr);qi.src=targetQr;}}
+    if(window._cekTemaNow || _curTema!==(s.tema_app||'default') || _curVid!==(s.tema_video_url||'')){window._cekTemaNow=false;applyTema(s.tema_app,s.tema_bg_url);applyVideoTema(s.tema_video_url);if(window._syncBgmFromStatus)window._syncBgmFromStatus(s.tema_bgm_url);}document.getElementById('devIdTab').value=s.dev_id;if(s.donasi_world){let dw=document.getElementById('donWorld');if(dw)dw.innerText=s.donasi_world;}if(s.donasi_ewallet){let de=document.getElementById('donWa');if(de)de.innerText=s.donasi_ewallet;}let qi=document.getElementById('donQrImg');if(qi){let targetQr=(s.donasi_qr_url&&s.donasi_qr_url.startsWith('http'))?('/api/donasi_qris?v='+encodeURIComponent(s.donasi_qr_url)):('https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(s.donasi_ewallet||'081808442098'));if(qi.getAttribute('data-qr')!==targetQr){qi.setAttribute('data-qr',targetQr);qi.src=targetQr;}}
     let c=s.cfg||{};setBadge("bdJit",c.auto_jitter!==false);let vOn=c.auto_variasi_pesan!==false;setBadge("bdVar",vOn);let bv=document.getElementById("btnTogVar");if(bv){bv.innerText=(vOn?"🟢 Variasi Pesan: ON":"🔴 Variasi Pesan: OFF");bv.className="btn "+(vOn?"btn-go":"btn-stop");}setBadge("bdDel",!!c.hapus_pesan_lama);setBadge("bdSmart",c.smart_clean!==false);let hbOn=c.human_break_aktif!==false;setBadge("bdHB",hbOn);let bhb=document.getElementById("btnTogHB");if(bhb){bhb.innerText=(hbOn?"🟢 Human Break: ON":"🔴 Human Break: OFF");bhb.className="btn "+(hbOn?"btn-go":"btn-stop");}let fxOn=!!c.auto_fix_format;setBadge("bdFix",fxOn);let bfx=document.getElementById("btnTogFix");if(bfx){bfx.innerText=(fxOn?"🟢 Auto-Fix Format: ON":"🔴 Auto-Fix Format: OFF");bfx.className="btn "+(fxOn?"btn-go":"btn-stop");}setBadge("bdCatch",!!c.catcher_aktif);setBadge("bdSnip",!!c.sniper_aktif);document.getElementById("bdDelay").innerText=(c.waktu_jeda||30)+"d";if(firstLoad){firstLoad=false;document.getElementById('tokensArea').value=s.tokens_raw||"";document.getElementById('jedaGlobal').value=c.waktu_jeda||30;document.getElementById('chkCatcherOn').checked=!!c.catcher_aktif;document.getElementById('whCatcherUrl').value=c.catcher_webhook||"";document.getElementById('ivCatcher').value=c.catcher_interval||15;document.getElementById('tkCatcher').value=c.catcher_token_filter||"";document.getElementById('chkArOn').checked=!!c.auto_reply_aktif;document.getElementById('dmReplyTxt').value=c.auto_reply_dm||"";document.getElementById('arKeywords').value=c.auto_reply_keywords||"";document.getElementById('arCooldown').value=c.auto_reply_cooldown||5;document.getElementById('chkRcOn').checked=!!c.remote_dm_aktif;document.getElementById('rcOwnerId').value=c.remote_owner_id||"";document.getElementById('snToken').value=c.sniper_token||"0";document.getElementById('snInterval').value=c.sniper_interval||8;document.getElementById('snWebhook').value=c.sniper_webhook||"";document.getElementById('snAutoCopy').checked=c.sniper_autocopy!==false;muatDaftarFile();}
   }catch(e){
     let ldScr2 = document.getElementById('layarLoading');
@@ -941,7 +946,7 @@ async function cekSaklarSrv(){
     if(bi){bi.className=r.ihemo_aktif?'btn btn-go':'btn btn-stop';bi.innerText=r.ihemo_aktif?'🟢 iHemo: ON':'🔴 iHemo: OFF';}
   }catch(e){}
 }
-async function kirimAktivasi(){let r=await api('/api/aktivasi',{token:document.getElementById('tknLisInput').value});tampilPopupModern(r.ok,"Aktivasi Lisensi",r.ok?"Berhasil! Sisa: "+r.msg:r.msg);refresh();}
+async function kirimAktivasi(){let r=await api('/api/aktivasi',{token:document.getElementById('tknLisInput').value});if(r.ok){window._cekTemaNow=true;window._lisExpTriggered=false;}tampilPopupModern(r.ok,"Aktivasi Lisensi",r.ok?"Berhasil! Sisa: "+r.msg:r.msg);refresh();}
 async function perpanjangVoucher(){let r=await api('/api/aktivasi',{token:document.getElementById('tknPerpanjang').value});tampilPopupModern(r.ok,"Perpanjang Lisensi",r.ok?"Diperpanjang! Sisa: "+r.msg:r.msg);refresh();}
 function salinDev(){let el=document.getElementById('devIdBox');el.select();document.execCommand('copy');tampilPopupModern(true,"Device ID Disalin",el.value);}
 function tutupGagal(){_modeGagal=false;refresh();}function lihatGagal(){_modeGagal=true;let lb=document.getElementById("logBox");if(!lb)return;lb.innerHTML=`<div style="font-family:system-ui,sans-serif;background:#1e1b2e;border:1px solid #ef4444;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#f87171;font-size:12px">⚠️ CATATAN CHANNEL GAGAL</b><button class="btn btn-sec" style="width:auto;padding:3px 9px;margin:0;font-size:11px" onclick="tutupGagal()">✖ Tutup</button></div><div style="white-space:pre-wrap;font-size:11px;color:#fecaca;line-height:1.45;min-height:110px">${gagalText||"Tidak ada catatan gagal."}</div></div>`;}
@@ -954,6 +959,13 @@ async function segarkanPesan(){
 }
 window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setInterval(refresh, 800); setInterval(()=>{
   let now=Date.now();
+  if(window._lisExpTs && window._lisExpTs>0){
+    let _sisaL=Math.max(0,Math.floor(window._lisExpTs-(now/1000)));
+    let _d=Math.floor(_sisaL/86400),_h=Math.floor((_sisaL%86400)/3600),_m=Math.floor((_sisaL%3600)/60),_sc=_sisaL%60;
+    let _sb=document.getElementById('sewaBadge');
+    if(_sb)_sb.innerText=`${_d}H ${_h}J ${_m}M ${_sc}D`;
+    if(_sisaL<=0 && !window._lisExpTriggered){window._lisExpTriggered=true;refresh();}
+  }
   let el=document.getElementById('logJedaStatus');
   if(el&&window._jedaEndTs){
     let s=Math.max(0,Math.ceil((window._jedaEndTs-now)/1000));
