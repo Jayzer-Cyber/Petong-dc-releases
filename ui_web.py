@@ -858,13 +858,21 @@ function pilihZipSaf(inp){
   rd.readAsDataURL(f);
 }
 
+async function pilihZipNativeAndroid(){
+  document.getElementById('pmOk').style.display='block';
+  tampilPopupModern(true,'Membuka File Manager...','Silakan pilih file backup .zip di penyimpanan HP Anda...');
+  let r=await api('/api/pilih_zip_android',{});
+  tampilPopupModern(r.ok,r.ok?'Restore Berhasil':'Info Restore',r.msg);
+  if(r.ok){firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();muatDaftarFile();}
+}
+
 async function pulihBackup(){
   let ls=await api('/api/backup_list'), files=(ls&&ls.files)||[], m=document.getElementById('petongModal');
   document.getElementById('pmIcon').innerText='♻️';
   document.getElementById('pmTitle').innerText='Pilih File Backup (.ZIP)';
   document.getElementById('pmTitle').style.color='#fbbf24';
   let listHtml=files.length?files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid #38bdf8" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')">📦 <b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">Ukuran: ${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join(''):'<div style="color:#94a3b8;font-size:12px;padding:6px 0">Belum ada file backup .zip otomatis.</div>';
-  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><input type="file" id="inpSafZip" accept=".zip,application/zip,application/octet-stream" style="display:none" onchange="pilihZipSaf(this)"><button class="btn btn-go" style="margin:0 0 6px;padding:10px;font-size:12.5px" onclick="document.getElementById('inpSafZip').click()">📱 Pilih File .ZIP (File Manager HP)</button><button class="btn btn-sec" style="margin:0;padding:9px;font-size:12px" onclick="bukaBrowserZipHp('/sdcard/Download')">📂 Jelajahi Folder Internal</button></div>`;
+  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><button class="btn btn-go" style="margin:0;padding:11px;font-size:13px" onclick="pilihZipNativeAndroid()">📂 Pilih File Backup (.ZIP) dari HP</button></div>`;
   document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>${pickerBox}`;
   document.getElementById('pmCancel').style.display='block'; document.getElementById('pmOk').style.display='none'; m.style.display='flex';
 }
