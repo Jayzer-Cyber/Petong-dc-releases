@@ -114,6 +114,11 @@ def proses_api_submenu(path, body_str):
             cwd_lama = os.getcwd()
             home_lama = os.environ.get("HOME", "")
             os.environ["HOME"] = sbx
+            try:
+                import lisensi as _lis_vcr
+                os.environ["PETONG_DEV_ID"] = str(_lis_vcr.dapatkan_device_id() or "")
+            except Exception:
+                pass
             os.chdir(sbx_pd)
             urutan = ["1", "2"] if pilihan_srv == "3" else [pilihan_srv]
             hasil_gabung = []
@@ -200,7 +205,7 @@ def proses_api_submenu(path, body_str):
                 json.dump(_cfg_s, open(_cp_sync, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
                 _jml_sesudah = len(_ch_s)
                 if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
-                    return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher sudah hangus (404) atau tidak dapat diakses!"}
+                    return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
             for it in os.listdir(sbx):
                 sp_it = os.path.join(sbx, it)
                 if os.path.isdir(sp_it):
