@@ -471,7 +471,13 @@ async function refresh(){
         let kket=String(ld.kirim_ket||'');
         let kok=(ld.kirim_ok!==false);
         let isOkKet=/^sukses|berhasil|terkirim/i.test(kket.trim());let isErrKet=/gagal|terhapus|error|401|403|limit|slowmode|cooldown/i.test(kket);let barCol=isOkKet?"#10b981":(isErrKet?"#ef4444":(kp>=100?"#10b981":"#f59e0b"));
-        if(isSending)window._hadSendProg=true;if(kp>=100 && window._hadSendProg && !window._done100Ts)window._done100Ts=Date.now();if(kp<100)window._done100Ts=0;let _show100=(kp>=100 && window._hadSendProg && window._done100Ts && (Date.now()-window._done100Ts)<1800);if(kp>=100 && !_show100)window._hadSendProg=false;let showBar=((isSending || _show100) && (kp>0 || kket));
+        if(isSending || (kp>0 && kp<100))window._hadSendProg=true;
+        if(kp>=100 && window._hadSendProg && !window._done100Ts)window._done100Ts=Date.now();
+        if(kp>0 && kp<100)window._done100Ts=0;
+        let _show100=(kp>=100 && window._hadSendProg && window._done100Ts && (Date.now()-window._done100Ts)<2200);
+        if(kp>=100 && !_show100)window._hadSendProg=false;
+        let showBar=((isSending || (kp>0 && kp<100) || _show100) && (kp>0 || kket));
+        if(kp>=100 && isOkKet)kket="Terkirim & Terverifikasi!";
         let gradBg=isOkKet?'linear-gradient(90deg,#059669,#34d399,#6ee7b7,#059669)':(isErrKet?'linear-gradient(90deg,#dc2626,#f87171,#fca5a5,#dc2626)':'linear-gradient(90deg,#0284c7,#38bdf8,#fbbf24,#38bdf8,#0284c7)');
         let progHtml=`<div style="min-height:40px;margin:6px 0;padding:6px 8px;background:rgba(15,23,42,.75);border:1px solid ${showBar?'rgba(56,189,248,.35)':'#1e293b'};border-radius:8px;display:flex;flex-direction:column;justify-content:center">${showBar?`<div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;margin-bottom:5px"><span class="ptg-blink" style="color:${barCol};font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:82%">⚡ ${escH(kket||'Mengirim pesan...')}</span><span style="color:#f8fafc;background:${barCol};padding:1px 6px;border-radius:99px;font-size:10px;font-weight:800">${kp}%</span></div><div style="width:100%;height:8px;background:#0f172a;border:1px solid #334155;border-radius:99px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)"><div class="ptg-prog-fill" style="width:${Math.min(100,Math.max(5,kp))}%;background-image:${gradBg};box-shadow:0 0 8px ${barCol}"></div></div>`:`<div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#64748b"><span>⏸️ Menunggu giliran kirim berikutnya...</span><span style="font-weight:bold">0%</span></div><div style="width:100%;height:5px;background:#0f172a;border-radius:99px;margin-top:4px;overflow:hidden"><div style="width:0%;height:100%"></div></div>`}</div>`;
         if(ld.last_info)window._lastInfoTxt=ld.last_info;
@@ -890,7 +896,7 @@ async function segarkanPesan(){
   if(!bar){bar=document.createElement("div");bar.id="barPesan";bar.style.cssText="font-size:12px;padding:7px;margin:6px 0;background:#0f172a;border:1px solid #334155;border-radius:6px;text-align:center;";srvEl.parentNode.insertBefore(bar,srvEl.previousElementSibling||srvEl);}
   bar.innerHTML=`<div style="margin-bottom:3px"><span style="color:#4ade80;font-weight:bold">🟢 Siap: ${d.hijau}</span> • <span style="color:#facc15;font-weight:bold">🟡 Pesan Kosong: ${d.kuning}</span> • <span style="color:#f87171;font-weight:bold">🔴 No ChID: ${d.merah}</span></div><div style="font-size:11px;color:#94a3b8">🟢 = Siap Kirim | 🟡 = ChID Terisi, Pesan Kosong | 🔴 = ChID Kosong</div>`;let sf=document.getElementById("pilihFile");if(sf){Array.from(sf.options).forEach(o=>{let st=(_stP[o.value]||{}).status||"merah";let ico=st==="hijau"?" 🟢":(st==="kuning"?" 🟡":" 🔴");o.text=labelFileCh(o.value)+ico;});}let sk=document.getElementById("pilihKat"),srv=document.getElementById("pilihSrv");if(sk&&srv&&sk.options.length&&sk.options[0].value==="__UMUM__"){let jH=_allFiles.filter(f=>f.startsWith(srv.value)&&(_stP[f]||{}).status==="hijau").length;sk.options[0].text=`📌 Umum / Utama (${jH} Siap)`;if(sk.value==="__UMUM__")ubahKatPesan();}
 }
-window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setInterval(refresh, 800); setInterval(()=>{
+window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setInterval(refresh, 1500); setInterval(()=>{
   let now=Date.now();
   let el=document.getElementById('logJedaStatus');
   if(el&&window._jedaEndTs){
