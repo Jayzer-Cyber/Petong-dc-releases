@@ -160,7 +160,7 @@ def proses_api_submenu(path, body_str):
                                     _cm.Fore = type("F", (), {"__getattr__": lambda s, n: ""})()
                                     _cm.init = lambda **kw: None
                                     sys.modules["colorama"] = _cm
-                            exec(isi_py, {"__name__": "__main__"})
+                            _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0]}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
                     except Exception as _ex_vcr:
@@ -472,7 +472,7 @@ def proses_api_ekstra_v2(path, body_str):
                 os._exit = lambda code=0: (_ for _ in ()).throw(SystemExit(code))
                 try:
                     with contextlib.redirect_stdout(out_buf):
-                        exec(isi_py, {"__name__": "__main__"})
+                        _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0]}; exec(isi_py, _vcr_ns, _vcr_ns)
                 except SystemExit:
                     pass
                 finally:
