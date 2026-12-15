@@ -863,6 +863,25 @@ def proses_api_ekstra_v2(path, body_str):
             except Exception: pass
         return {"ok": True, "msg": f"💾 Backup berhasil disimpan (Maks 2 file terbaru disimpan, file terlama otomatis dihapus):\n\n📂 Download/PetongDC_Backup/\n📄 {nama_zip}"}
 
+    elif path == "/api/browse_zip":
+        cur_dir = str(data.get("dir") or "/sdcard").strip()
+        if not os.path.isdir(cur_dir):
+            cur_dir = "/sdcard" if os.path.isdir("/sdcard") else os.path.expanduser("~")
+        dirs, zips = [], []
+        try:
+            for fn in sorted(os.listdir(cur_dir)):
+                if fn.startswith("."): continue
+                fp = os.path.join(cur_dir, fn)
+                if os.path.isdir(fp):
+                    dirs.append({"nama": fn, "path": fp})
+                elif os.path.isfile(fp) and fn.lower().endswith(".zip"):
+                    sz = os.path.getsize(fp)
+                    zips.append({"nama": fn, "path": fp, "size": f"{sz//1024} KB" if sz>=1024 else f"{sz} B"})
+        except Exception:
+            pass
+        parent_dir = os.path.dirname(cur_dir) if cur_dir not in ("/", "/sdcard", "/storage/emulated/0") else ""
+        return {"ok": True, "dir": cur_dir, "parent": parent_dir, "dirs": dirs, "zips": zips}
+
     elif path == "/api/backup_list":
         rd = globals()["_ambil_dir_kerja"]()
         daftar, seen = [], set()

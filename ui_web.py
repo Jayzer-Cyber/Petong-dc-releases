@@ -821,13 +821,33 @@ async function buatBackup(){
   document.getElementById('pmOk').style.display='block';
   tampilPopupModern(r.ok,r.ok?'Backup Berhasil':'Backup Gagal',r.msg);
 }
+async function bukaBrowserZipHp(dirPath){
+  let r=await api('/api/browse_zip',{dir:dirPath||'/sdcard/Download'});
+  if(!r||!r.ok){tampilPopupModern(false,'Gagal Buka Folder','Tidak dapat membaca direktori HP.');return;}
+  let m=document.getElementById('petongModal');
+  document.getElementById('pmIcon').innerText='📂';
+  document.getElementById('pmTitle').innerText='Pilih Folder / File .ZIP';
+  document.getElementById('pmTitle').style.color='#38bdf8';
+  let navHtml=`<div style="font-size:11px;color:#fbbf24;background:#090d16;padding:6px 8px;border-radius:7px;margin-bottom:6px;word-break:break-all">📍 ${escH(r.dir)}</div>`;
+  if(r.parent){
+    navHtml+=`<button class="btn btn-sec" style="text-align:left;padding:7px 10px;margin:3px 0;font-size:12px;border:1px solid #475569" onclick="bukaBrowserZipHp('${r.parent.replace(/'/g,"\\'")}')">⬆️ <b>.. (Kembali ke Folder Atas)</b></button>`;
+  }
+  let dirBtns=(r.dirs||[]).map(d=>`<button class="btn btn-sec" style="text-align:left;padding:7px 10px;margin:3px 0;font-size:12px;border:1px solid #334155" onclick="bukaBrowserZipHp('${d.path.replace(/'/g,"\\'")}')">📁 <b>${escH(d.nama)}</b></button>`).join('');
+  let zipBtns=(r.zips||[]).map(z=>`<button class="btn btn-go" style="text-align:left;padding:8px 10px;margin:4px 0;font-size:12px" onclick="eksekusiRestoreZip('${z.path.replace(/'/g,"\\'")}')">📦 <b>${escH(z.nama)}</b> <span style="font-size:10.5px;opacity:.85">(${escH(z.size)})</span></button>`).join('');
+  let kosongHtml=(!dirBtns&&!zipBtns)?'<div style="color:#94a3b8;font-size:12px;padding:10px 0">Folder ini kosong.</div>':'';
+  document.getElementById('pmMsg').innerHTML=`${navHtml}<div style="max-height:240px;overflow-y:auto;text-align:left">${zipBtns}${dirBtns}${kosongHtml}</div>`;
+  document.getElementById('pmCancel').style.display='block';
+  document.getElementById('pmOk').style.display='none';
+  m.style.display='flex';
+}
+
 async function pulihBackup(){
   let ls=await api('/api/backup_list'), files=(ls&&ls.files)||[], m=document.getElementById('petongModal');
   document.getElementById('pmIcon').innerText='♻️';
   document.getElementById('pmTitle').innerText='Pilih File Backup (.ZIP)';
   document.getElementById('pmTitle').style.color='#fbbf24';
   let listHtml=files.length?files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid #38bdf8" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')">📦 <b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">Ukuran: ${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join(''):'<div style="color:#94a3b8;font-size:12px;padding:6px 0">Belum ada file backup .zip otomatis.</div>';
-  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><input type="file" id="inpZipHpPicker" accept=".zip,application/zip" style="display:none" onchange="pilihZipDariHp(this)"><button class="btn btn-go" style="margin:0;padding:10px;font-size:12.5px" onclick="document.getElementById('inpZipHpPicker').click()">📂 Pilih File .ZIP dari Folder HP</button></div>`;
+  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><button class="btn btn-go" style="margin:0;padding:10px;font-size:12.5px" onclick="bukaBrowserZipHp('/sdcard/Download')">📂 Jelajahi Folder HP & Pilih .ZIP</button></div>`;
   document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>${pickerBox}`;
   document.getElementById('pmCancel').style.display='block'; document.getElementById('pmOk').style.display='none'; m.style.display='flex';
 }
