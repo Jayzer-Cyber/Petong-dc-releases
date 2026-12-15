@@ -836,7 +836,8 @@ async function bukaBrowserZipHp(dirPath){
     navHtml+=`<button class="btn btn-sec" style="text-align:left;padding:7px 10px;margin:3px 0;font-size:12px;border:1px solid #475569" onclick="bukaBrowserZipHp('${r.parent.replace(/'/g,"\\'")}')">⬆️ <b>.. (Kembali ke Folder Atas)</b></button>`;
   }
   let dirBtns=(r.dirs||[]).map(d=>`<button class="btn btn-sec" style="text-align:left;padding:7px 10px;margin:3px 0;font-size:12px;border:1px solid #334155" onclick="bukaBrowserZipHp('${d.path.replace(/'/g,"\\'")}')">📁 <b>${escH(d.nama)}</b></button>`).join('');
-  let zipBtns=(r.zips||[]).map(z=>`<button class="btn btn-go" style="text-align:left;padding:8px 10px;margin:4px 0;font-size:12px" onclick="eksekusiRestoreZip('${z.path.replace(/'/g,"\\'")}')">📦 <b>${escH(z.nama)}</b> <span style="font-size:10.5px;opacity:.85">(${escH(z.size)})</span></button>`).join('');
+  let dirRestoreBtn=r.can_restore_dir?`<button class="btn btn-go" style="text-align:center;padding:10px;margin:4px 0 6px;font-size:12.5px;border:1.5px solid #6ee7b7" onclick="eksekusiRestoreZip('${r.dir.replace(/'/g,"\\'")}')">♻️ Pulihkan Semua Data di Folder Ini</button>`:'';
+  let zipBtns=dirRestoreBtn+(r.zips||[]).map(z=>`<button class="btn btn-go" style="text-align:left;padding:8px 10px;margin:4px 0;font-size:12px" onclick="eksekusiRestoreZip('${z.path.replace(/'/g,"\\'")}')">📦 <b>${escH(z.nama)}</b> <span style="font-size:10.5px;opacity:.85">(${escH(z.size)})</span></button>`).join('');
   let kosongHtml=(!dirBtns&&!zipBtns)?'<div style="color:#94a3b8;font-size:12px;padding:10px 0">Folder ini kosong.</div>':'';
   document.getElementById('pmMsg').innerHTML=`${navHtml}<div style="max-height:240px;overflow-y:auto;text-align:left">${zipBtns}${dirBtns}${kosongHtml}</div>`;
   document.getElementById('pmCancel').style.display='block';
