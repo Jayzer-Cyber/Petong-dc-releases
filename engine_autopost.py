@@ -401,6 +401,13 @@ def _worker_autopost():
             for _c_lim in channel_configs.values():
                 if _c_lim.get("waktu_limit_dc", 0) > _c_lim.get("waktu_kirim_berikutnya", 0):
                     _c_lim["waktu_kirim_berikutnya"] = _c_lim["waktu_limit_dc"]
+            if channel_configs and all(c.get("token_mati") for c in channel_configs.values()):
+                BG_STATE["last_info"] = "⛔ Auto-Post dihentikan otomatis: Semua token aktif mati / ter-skip!"
+                BG_STATE["aktif"] = False
+                BG_STATE["jeda_selesai"] = 0
+                BG_STATE["pesan_status"] = "Dihentikan otomatis (Semua token mati)"
+                print(Fore.RED + "\n[STOP OTOMATIS] Semua token aktif mati / ter-skip. Auto-Post dihentikan!", flush=True)
+                break
             siap_kirim = [(cid, c) for cid, c in channel_configs.items() if not c.get("token_mati") and _now_loop >= c["waktu_kirim_berikutnya"] and _now_loop >= c.get("waktu_limit_dc", 0)]
             siap_kirim.sort(key=lambda item: (0 if item[1].get("last_st") in ("limit", "gagal") else 1, item[1].get("last_ok_ts", 0)))
             for idx, (ch_id, cfg) in enumerate(siap_kirim):

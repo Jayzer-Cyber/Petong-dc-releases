@@ -455,7 +455,8 @@ async function refresh(){
           let nm=(it.nama||'').slice(0,17).padEnd(17,' ');
           let isP=it.st==='proses';
           let stHtml='';
-          if(isP){stHtml='<span style="color:#fbbf24;font-weight:bold">🚀 Mengirim...</span>';}
+          if(it.st==='mati'){stHtml=`<span style="color:#ef4444;font-weight:bold">✖ ${escH(it.err||'Token Mati')}</span>`;}
+          else if(isP){stHtml='<span style="color:#fbbf24;font-weight:bold">🚀 Mengirim...</span>';}
           else if((it.st==='gagal'||it.last_st==='gagal') && it.sisa>0){stHtml=`<span style="color:#f87171">✖ Gagal</span> <span style="color:#fbbf24">• ⏳ ${fmtT(it.sisa)}</span>`;}else if(it.st==='gagal'){stHtml=`<span style="color:#f87171">✖ Gagal${it.sisa>0?' • ⏳ '+fmtT(it.sisa):''}</span>`;}
           else if(it.st==='limit'||(it.last_st==='limit' && it.sisa>0)){stHtml=`<span style="color:#fb923c">⚠️ Limit${it.sisa>0?' • ⏳ '+fmtT(it.sisa):''}</span>`;}
           else if((it.st==='sukses'||it.last_st==='sukses') && it.sisa>0){stHtml=`<span style="color:#34d399">✔ Sukses</span> <span style="color:#fbbf24">• ⏳ ${fmtT(it.sisa)}</span>`;}
