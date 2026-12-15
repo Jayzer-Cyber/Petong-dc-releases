@@ -414,7 +414,7 @@ function setLdUi(pct, step, hint, showBtn=false){
 async function refresh(){
   let ldScr = document.getElementById('layarLoading');
   let ldAktif = ldScr && ldScr.style.display !== 'none' && !window._ldForcePass;
-  if(ldAktif){
+  if(ldAktif && !window._ldDone){window._ldDone=true;
     window._ldTry++;
     if(window._ldTry === 1) setLdUi(25, 'Menghubungkan ke server lokal...', 'Meminta data status & konfigurasi awal...');
     else if(window._ldTry <= 3) setLdUi(45, 'Memeriksa lisensi & server...', 'Sinkronisasi data promo / lisensi sedang berjalan...');
@@ -432,7 +432,7 @@ async function refresh(){
       setTimeout(refresh, 500);
       return;
     }
-    if(ldAktif){
+    if(ldAktif && !window._ldDone){window._ldDone=true;
       setLdUi(100, 'Selesai! Membuka aplikasi...', 'Semua data berhasil dimuat.');
       setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 260);
     }
