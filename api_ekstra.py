@@ -157,7 +157,7 @@ def proses_api_submenu(path, body_str):
                     finally:
                         sys.__stdout__ = _orig_dunder_stdout
                     teks = re.sub(r'\x1b\[[0-9;]*m', '', out_buf.getvalue()).strip()
-                    baris = [x.strip() for x in teks.splitlines() if x.strip() and not any(c in x for c in "═╔╚║╠╣─")]
+                    baris = [re.sub(r"[═╔╚║╠╣─]+", "", x).strip() for x in teks.splitlines() if re.sub(r"[═╔╚║╠╣─]+", "", x).strip()]
                     if tahan_burn:
                         baris = [x for x in baris if "hangus" not in x.lower()]
                     if baris:
