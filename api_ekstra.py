@@ -857,7 +857,11 @@ def proses_api_ekstra_v2(path, body_str):
                     if fn.endswith((".json", ".txt")) and not fn.endswith(".zip"):
                         fp = os.path.join(r, fn)
                         zf.write(fp, os.path.relpath(fp, rd))
-        return {"ok": True, "msg": f"💾 Backup berhasil disimpan di folder Download:\n\n📂 Download/PetongDC_Backup/\n📄 {nama_zip}"}
+        zips_lama = sorted([os.path.join(dl_dir, f) for f in os.listdir(dl_dir) if f.startswith("Backup_PetongDC_") and f.endswith(".zip")], key=os.path.getmtime, reverse=True)
+        for z_old in zips_lama[2:]:
+            try: os.remove(z_old)
+            except Exception: pass
+        return {"ok": True, "msg": f"💾 Backup berhasil disimpan (Maks 2 file terbaru disimpan, file terlama otomatis dihapus):\n\n📂 Download/PetongDC_Backup/\n📄 {nama_zip}"}
 
     elif path == "/api/backup_list":
         rd = globals()["_ambil_dir_kerja"]()

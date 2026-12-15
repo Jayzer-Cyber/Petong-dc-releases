@@ -341,7 +341,7 @@ html:not(.lock-scroll) body {
     <span class="lbl">[2] Pilih Kategori:</span>
     <select id="pilihKat" onchange="ubahKatPesan()"></select>
     <span class="lbl">[3] Pilih Sub-Kategori (File Channel):</span>
-    <select id="pilihFile" onchange="muatIsiPesan()"></select><textarea id="isiPesan" rows="4"></textarea><div class="row"><div><span class="lbl">Channel ID:</span><input type="text" id="cidInput"></div><div><span class="lbl">Jeda (d):</span><input type="number" id="jedaInput" value="0"></div></div><span class="lbl">Token Ke-:</span><select id="tkKeInput" class="sel-tk-aktif"><option value="1">[#01] Token #1</option></select><div class="row"><button class="btn btn-go" onclick="simpanPesan()">💾 Simpan</button><button class="btn btn-stop" onclick="hapusCidFile()">🗑️ Hapus ChID</button></div><hr style="border-color:#334155;margin:10px 0"><b>🎟️ Impor Voucher CHID</b><div style="margin-bottom:8px"><select id="srvChid" class="inp" onchange="cekPilihSrvChid()"><option value="">-- Pilih Server Target Dulu --</option><option value="1">🦖 Server 1 (The Lost Nemo)</option><option value="2">👹 Server 2 (iHemo Legacy)</option><option value="3">🌐 Kedua Server (Nemo & iHemo)</option></select></div>
+    <select id="pilihFile" onchange="muatIsiPesan()"></select><textarea id="isiPesan" rows="4" placeholder="Ketuk di sini untuk menulis atau membaca pesan panjang..." onfocus="this.rows=13;this.style.fontSize='13.5px';this.style.lineHeight='1.5';" onblur="this.rows=4;this.style.fontSize='';this.style.lineHeight='';"></textarea><div class="row"><div><span class="lbl">Channel ID:</span><input type="text" id="cidInput"></div><div><span class="lbl">Jeda (d):</span><input type="number" id="jedaInput" value="0"></div></div><span class="lbl">Token Ke-:</span><select id="tkKeInput" class="sel-tk-aktif"><option value="1">[#01] Token #1</option></select><div class="row"><button class="btn btn-go" onclick="simpanPesan()">💾 Simpan</button><button class="btn btn-stop" onclick="hapusCidFile()">🗑️ Hapus ChID</button></div><hr style="border-color:#334155;margin:10px 0"><b>🎟️ Impor Voucher CHID</b><div style="margin-bottom:8px"><select id="srvChid" class="inp" onchange="cekPilihSrvChid()"><option value="">-- Pilih Server Target Dulu --</option><option value="1">🦖 Server 1 (The Lost Nemo)</option><option value="2">👹 Server 2 (iHemo Legacy)</option><option value="3">🌐 Kedua Server (Nemo & iHemo)</option></select></div>
 <textarea id="vchChid" disabled rows="2" placeholder="Untuk mengisi auto seluruh Channel ID silahkan hub owner 081808442098"></textarea><button id="btnTerapkanVch" class="btn btn-go" onclick="imporChid()" disabled style="opacity:0.5">🎟️ Terapkan Voucher</button><hr style="border-color:#334155;margin:10px 0"><b>🔄 Salin & Duplikasi Isi Pesan</b><div style="font-size:11px;color:#94a3b8;margin:4px 0 6px;line-height:1.4">Salin teks iklan antar-server (Nemo ↔ iHemo) untuk nama channel yang sama, atau bersihkan duplikat file & Channel ID:</div><select id="modeSalinSrv"><option value="0">Mode: Isi Channel yang Masih Kosong Saja</option><option value="1">Mode: Timpa Semua Isi Pesan</option></select><div class="row"><button class="btn btn-sec" onclick="salinSrv(1)">Nemo ➔ iHemo</button><button class="btn btn-sec" onclick="salinSrv(2)">iHemo ➔ Nemo</button></div><div class="row"><button class="btn btn-warn" onclick="bersihDuplikat()">🧹 Hapus Duplikat File</button><button class="btn btn-stop" onclick="hapusChidDuplikat()">🧹 Hapus ChID Duplikat</button></div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
   <div id="m4" class="sub"><div class="card"><b>⏱️ WAKTU DELAY</b><input type="number" id="jedaGlobal" value="30"><button class="btn btn-go" onclick="simpanDelaySaja()">💾 Simpan Delay</button><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
   <div id="m6" class="sub"><div class="card"><b>🔄 VARIASI PESAN</b><button id="btnTogVar" class="btn btn-go" onclick="togCepat('auto_variasi_pesan')">🟢 Variasi Pesan: ON</button><span class="lbl">Header World:</span><input type="text" id="fvHW" value="⚡ **{TAG} {PROMO} AT {WORLD} !!** ⚡"><span class="lbl">Footer World:</span><input type="text" id="fvFW" value="🚪 **{LOC} {WORLD}**"><span class="lbl">Header DM:</span><input type="text" id="fvHD" value="⚡ **{TAG} {PROMO} !!** ⚡"><span class="lbl">Footer DM:</span><input type="text" id="fvFD" value="📩 **{DM} @{USER}**"><div class="row"><div><span class="lbl">Tag:</span><input type="text" id="fmtTag" value="WTS|SELL|JUAL"></div><div><span class="lbl">Promo:</span><input type="text" id="fmtPromo" value="FAST|CHEAP|MURAH"></div></div><div class="row"><div><span class="lbl">Lokasi:</span><input type="text" id="fmtLoc" value="SELL AT|WTS IN|VEND AT"></div><div><span class="lbl">DM:</span><input type="text" id="fmtDm" value="PM|DM|MSG"></div></div><div class="row"><button class="btn btn-go" onclick="simpanVariasiFull(false)">💾 Simpan</button><button class="btn btn-warn" onclick="simpanVariasiFull(true)">🔄 Reset</button></div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
@@ -813,8 +813,12 @@ function renderHasilVF(){
 }
 async function cariVendFull(){let b=document.getElementById('boxVF');b.innerText="⏳ Mencari & mengurutkan harga termurah...";let r=await api('/api/vend_finder_full',{item:document.getElementById('vfItem').value,mode:document.getElementById('vfMode').value,server:document.getElementById('vfSrv').value,hal:document.getElementById('vfHal').value});if(r.ok){if(r.riwayat)renderRiwayatVF(r.riwayat);if(r.items&&r.items.length){_vfItems=r.items;_vfHdr=r.header||"";renderHasilVF();}else{_vfItems=[];b.innerText=r.hasil;}}else{b.innerText="❌ "+r.msg;}}
 async function buatBackup(){
+  document.getElementById('pmCancel').style.display='none';
+  document.getElementById('pmOk').style.display='block';
   tampilPopupModern(true,'Membuat Backup...','Sedang mengemas token, Channel ID, dan pengaturan ke folder Download...');
   let r=await api('/api/backup_buat');
+  document.getElementById('pmCancel').style.display='none';
+  document.getElementById('pmOk').style.display='block';
   tampilPopupModern(r.ok,r.ok?'Backup Berhasil':'Backup Gagal',r.msg);
 }
 async function pulihBackup(){
@@ -1103,9 +1107,9 @@ document.addEventListener("mousedown", function(e){
     <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px">Catatan Pembaruan:</div>
     <pre id="otaChangelog" style="max-height:140px;font-size:11.5px;margin:0 0 14px;background:#090d16;border:1px solid #1e293b;color:#e2e8f0"></pre>
     <div id="otaStatusTxt" style="font-size:12px;color:#34d399;font-weight:700;margin-bottom:10px;display:none">⏳ Mengunduh & memasang pembaruan...</div>
-    <div id="otaBtnRow" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button id="btnOtaKeluar" onclick="keluarAplikasiOta()" style="padding:11px;border-radius:11px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.18);color:#fca5a5;font-weight:700;font-size:12.5px;cursor:pointer">🚪 Keluar Aplikasi</button>
-      <button id="btnOtaUpdate" onclick="mulaiUpdateOta()" style="padding:11px;border-radius:11px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:12.5px;cursor:pointer">🔄 Update Sekarang</button>
+    <div id="otaBtnRow" style="display:block">
+      <button id="btnOtaKeluar" style="display:none"></button>
+      <button id="btnOtaUpdate" onclick="mulaiUpdateOta()" style="padding:11px;border-radius:11px;border:none;width:100%;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;font-size:13px;cursor:pointer">🔄 WAJIB UPDATE SEKARANG</button>
     </div>
   </div>
 </div>
@@ -1115,7 +1119,7 @@ async function cekOtaOtomatis(){
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
     if(d && d.ok && d.update){
-      document.getElementById('otaVerInfo').innerText='v'+d.local_version+' ➔ v'+d.remote_version;
+      document.getElementById('otaVerInfo').innerText='v'+d.local_version+' ➔ v'+d.remote_version+' (Wajib Update)'; document.getElementById('layarUtama').style.pointerEvents='none';
       document.getElementById('otaChangelog').innerText=d.changelog||'Pembaruan sistem tersedia.';
       document.getElementById('modalOta').style.display='flex';
     }
