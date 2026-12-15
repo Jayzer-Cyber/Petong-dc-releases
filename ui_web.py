@@ -818,25 +818,19 @@ async function buatBackup(){
   tampilPopupModern(r.ok,r.ok?'Backup Berhasil':'Backup Gagal',r.msg);
 }
 async function pulihBackup(){
-  let ls=await api('/api/backup_list');
-  let files=(ls&&ls.files)||[];
-  if(!files.length){
-    tampilPopupModern(false,'Backup Kosong','Tidak ada file Backup ZIP ditemukan di folder Download/PetongDC_Backup.');
-    return;
-  }
-  let m=document.getElementById('petongModal');
+  let ls=await api('/api/backup_list'), files=(ls&&ls.files)||[], m=document.getElementById('petongModal');
   document.getElementById('pmIcon').innerText='♻️';
-  document.getElementById('pmTitle').innerText='Pilih File Backup (Download)';
+  document.getElementById('pmTitle').innerText='Pilih Folder / File Backup';
   document.getElementById('pmTitle').style.color='#fbbf24';
-  let listHtml=files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid #38bdf8" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')">📦 <b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">Ukuran: ${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join('');
-  document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>`;
-  document.getElementById('pmCancel').style.display='block';
-  document.getElementById('pmOk').style.display='none';
-  m.style.display='flex';
+  let listHtml=files.length?files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid ${f.tipe==='dir'?'#34d399':'#38bdf8'}" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')"><b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join(''):'<div style="color:#94a3b8;font-size:12px">Belum ada folder/ZIP terdeteksi otomatis.</div>';
+  let customBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155;text-align:left"><div style="font-size:11px;color:#38bdf8;margin-bottom:4px">📂 Atau masukkan Path Folder / ZIP Kustom:</div><input type="text" id="inpCustomBackupPath" value="/sdcard/Download/PetongDC_Backup" style="font-size:11px;padding:8px"><button class="btn btn-go" style="margin-top:6px;padding:8px;font-size:12px" onclick="eksekusiRestoreZip(document.getElementById('inpCustomBackupPath').value)">♻️ Pulihkan dari Path Kustom</button></div>`;
+  document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>${customBox}`;
+  document.getElementById('pmCancel').style.display='block'; document.getElementById('pmOk').style.display='none'; m.style.display='flex';
 }
 async function eksekusiRestoreZip(fp){
+  if(!fp||!fp.trim())return;
   document.getElementById('pmOk').style.display='block';
-  let r=await api('/api/backup_restore',{path:fp});
+  let r=await api('/api/backup_restore',{path:fp.trim()});
   tampilPopupModern(r.ok,r.ok?'Restore Berhasil':'Restore Gagal',r.msg);
   firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();muatDaftarFile();
 }

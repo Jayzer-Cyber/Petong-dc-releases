@@ -74,8 +74,8 @@ def proses_api_submenu(path, body_str):
             for it in os.listdir(rd_asli):
                 sp = os.path.join(rd_asli, it)
                 if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                    shutil.copytree(sp, os.path.join(sbx_pd, it), dirs_exist_ok=True)
-                    shutil.copytree(sp, os.path.join(sbx_psn, it), dirs_exist_ok=True)
+                    shutil.copytree(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    shutil.copytree(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
                 elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
                     shutil.copyfile(sp, os.path.join(sbx_pd, it))
             for _tf in ("tokens.txt", "token.txt"):
@@ -220,7 +220,7 @@ def proses_api_submenu(path, body_str):
             for it in os.listdir(sbx):
                 sp_it = os.path.join(sbx, it)
                 if os.path.isdir(sp_it):
-                    shutil.copytree(sp_it, os.path.join(rd_asli, it), dirs_exist_ok=True)
+                    shutil.copytree(sp_it, os.path.join(rd_asli, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
             cfg_sbx = os.path.join(sbx, "config.json")
             cfg_asli = os.path.join(rd_asli, "config.json")
             if os.path.exists(cfg_sbx):
@@ -861,31 +861,82 @@ def proses_api_ekstra_v2(path, body_str):
 
     elif path == "/api/backup_list":
         rd = globals()["_ambil_dir_kerja"]()
-        kandidat_dir = ["/sdcard/Download/PetongDC_Backup", "/sdcard/Download", rd]
-        daftar = []
-        seen = set()
-        for d_scan in kandidat_dir:
-            if not os.path.isdir(d_scan): continue
-            for fn in sorted(os.listdir(d_scan), reverse=True):
-                if fn.lower().endswith(".zip") and ("petong" in fn.lower() or "backup" in fn.lower()):
-                    fp = os.path.join(d_scan, fn)
-                    if fp in seen or not os.path.isfile(fp): continue
-                    seen.add(fp)
-                    kb = max(1, os.path.getsize(fp) // 1024)
-                    daftar.append({"nama": fn, "path": fp, "size": f"{kb} KB"})
+        daftar, seen = [], set()
+        def _ok_dir(dp):
+            return os.path.isdir(dp) and any(x in ("config.json","tokens.txt","token.txt","pesan") or x.startswith(("01_","02_")) for x in os.listdir(dp))
+        for d in ["/sdcard/Download/PetongDC_Backup", "/sdcard/Download", "/sdcard", rd]:
+            if not os.path.isdir(d): continue
+            if d != rd and _ok_dir(d) and d not in seen:
+                seen.add(d)
+                daftar.append({"nama": f"📂 [FOLDER] {os.path.basename(d)}", "path": d, "size": "Folder Backup", "tipe": "dir"})
+            for fn in sorted(os.listdir(d), reverse=True):
+                fp = os.path.join(d, fn)
+                if fp in seen: continue
+                if os.path.isdir(fp) and d in ("/sdcard/Download/PetongDC_Backup","/sdcard/Download") and _ok_dir(fp):
+                    seen.add(fp); daftar.append({"nama": f"📂 [FOLDER] {fn}", "path": fp, "size": "Folder Backup", "tipe": "dir"})
+                elif os.path.isfile(fp) and fn.lower().endswith(".zip") and any(k in fn.lower() for k in ("petong","backup","termux","dc")):
+                    seen.add(fp); sz = os.path.getsize(fp)
+                    daftar.append({"nama": f"📦 {fn}", "path": fp, "size": f"{sz//1024} KB" if sz>=1024 else f"{sz} B", "tipe": "zip"})
         return {"ok": True, "files": daftar}
 
     elif path == "/api/backup_restore":
-        import zipfile
+        import zipfile, tempfile
         rd = globals()["_ambil_dir_kerja"]()
         zp = str(data.get("path") or "").strip()
         if not zp or not os.path.exists(zp):
-            zp = os.path.join(rd, "backup_petong.zip")
-        if not os.path.exists(zp):
-            return {"ok": False, "msg": "❌ File backup ZIP tidak ditemukan di folder Download!"}
-        with zipfile.ZipFile(zp, "r") as zf:
-            zf.extractall(rd)
-        return {"ok": True, "msg": f"♻️ Data berhasil dipulihkan dari:\n{os.path.basename(zp)}"}
+            return {"ok": False, "msg": f"❌ Folder/file backup tidak ditemukan:\n{zp}"}
+        def _norm(rp):
+            rp = rp.replace("\\","/").strip("/")
+            if rp.startswith("pesan/"): rp = rp[6:]
+            out = []
+            for idx, seg in enumerate(rp.split("/")):
+                if idx == 0 and (seg.startswith("01_") or "nemo" in seg.lower()): out.append("01_The_Lost_Nemo")
+                elif idx == 0 and (seg.startswith("02_") or "ihemo" in seg.lower()): out.append("02_iHemo")
+                else: out.append(re.sub(r"[^\x20-\x7E]+","",seg).strip() or seg)
+            return "/".join(out)
+        tmp = None
+        try:
+            src = zp
+            if os.path.isfile(zp) and zp.lower().endswith(".zip"):
+                tmp = tempfile.mkdtemp(prefix="petong_rst_")
+                with zipfile.ZipFile(zp, "r") as zf:
+                    for m in zf.namelist():
+                        if ".." not in m and not m.startswith("/"): zf.extract(m, tmp)
+                src = tmp
+                subs = [os.path.join(tmp,x) for x in os.listdir(tmp) if os.path.isdir(os.path.join(tmp,x))]
+                if len(subs)==1 and not os.path.exists(os.path.join(tmp,"config.json")) and not any(os.path.basename(x).startswith(("01_","02_","pesan")) for x in subs): src = subs[0]
+            cnt = 0
+            for r_s, _, fs_s in os.walk(src):
+                for fn_s in fs_s:
+                    if fn_s.endswith(".zip"): continue
+                    fp_s = os.path.join(r_s, fn_s)
+                    rel = os.path.relpath(fp_s, src).replace("\\","/")
+                    if rel in ("token.txt","tokens.txt"): dst = os.path.join(rd, "tokens.txt")
+                    elif rel == "config.json": dst = os.path.join(rd, "config.json")
+                    else:
+                        rn = _norm(rel)
+                        if not rn.startswith(("01_","02_")): continue
+                        dst = os.path.join(rd, rn)
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    if os.path.exists(dst):
+                        try: os.chmod(dst, 0o666)
+                        except Exception: pass
+                    shutil.copyfile(fp_s, dst); cnt += 1
+            cp = os.path.join(rd, "config.json")
+            if os.path.exists(cp):
+                try:
+                    c = json.load(open(cp, encoding="utf-8")); ch_n = {}
+                    for k, v in c.get("channels",{}).items():
+                        if isinstance(v,dict) and v.get("file"):
+                            fn_n = _norm(v["file"]); v["file"] = fn_n; ch_n[f"{k.partition(':')[0]}:{fn_n}"] = v
+                        else: ch_n[k] = v
+                    c["channels"] = ch_n; json.dump(c, open(cp,"w",encoding="utf-8"), indent=2, ensure_ascii=False)
+                except Exception: pass
+            return {"ok": cnt>0, "msg": f"♻️ Berhasil memulihkan {cnt} file dari:\n{os.path.basename(zp)}" if cnt else "⚠️ File backup kosong!"}
+        except Exception as e:
+            return {"ok": False, "msg": f"❌ Gagal restore: {e}"}
+        finally:
+            if tmp and os.path.exists(tmp): shutil.rmtree(tmp, ignore_errors=True)
 
     elif path == "/api/toggle_opsi":
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
