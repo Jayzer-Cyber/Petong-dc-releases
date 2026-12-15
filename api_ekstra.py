@@ -146,14 +146,14 @@ def proses_api_submenu(path, body_str):
                         urllib.request.urlopen = old_urlopen
 
                     out_buf = io.StringIO()
-                    builtins.input = lambda prompt="", k=srv_kode: k
+                    builtins.input = lambda prompt="", k=srv_kode: k if "server" in str(prompt).lower() else ("2" if "jeda" in str(prompt).lower() else "1")
                     _orig_dunder_stdout = sys.__stdout__
                     sys.__stdout__ = out_buf
                     try:
                         with contextlib.redirect_stdout(out_buf):
                             exec(isi_py, {"__name__": "__main__"})
-                    except SystemExit:
-                        pass
+                    except SystemExit: pass
+                    except Exception as _ex: out_buf.write(f"\n❌ Error: {_ex}\n")
                     finally:
                         sys.__stdout__ = _orig_dunder_stdout
                     teks = re.sub(r'\x1b\[[0-9;]*m', '', out_buf.getvalue()).strip()
