@@ -1048,7 +1048,7 @@ def proses_api_ekstra_v2(path, body_str):
                             cocok = []
                             for ln in kt.splitlines():
                                 if all(k in ln.lower() for k in kw_words):
-                                    pt = [p.strip() for p in re.split(r'[,;|•]+|\s+-\s+', ln) if all(k in p.lower() for k in kw_words)]
+                                    pt = [p.strip() for p in re.split(r'(?<!\d),(?!\d)|[;|•]+|\s+-\s+', ln) if all(k in p.lower() for k in kw_words)]
                                     cocok.extend(pt if pt else [ln.strip()])
                         if not cocok: continue
                         seg_u = cocok[0]
