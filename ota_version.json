@@ -1,6 +1,6 @@
 {
-  "version": "7.0.52",
-  "changelog": "• Perbaikan filter ketat SELL vs BUY pada Vend Finder (pesan gabungan tidak lagi tercampur)\n• Dukungan harga koma desimal (contoh: 7,5 DL) dan deteksi DM vs World per segmen",
+  "version": "7.0.53",
+  "changelog": "• Perbaikan isolasi folder pesan/ pada kategori, baca/simpan pesan, impor voucher CHID, & pembersih ChID duplikat\n• Sinkronisasi hitungan Ch Siap dan filter ketat SELL/BUY Vend Finder",
   "files": [
     "ui_web.py",
     "engine_autopost.py",

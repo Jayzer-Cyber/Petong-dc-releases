@@ -460,9 +460,16 @@ def proses_api_ekstra_v2(path, body_str):
             sbx = os.path.join(tempfile.gettempdir(), "vcr_sandbox")
             shutil.rmtree(sbx, ignore_errors=True)
             os.makedirs(sbx, exist_ok=True)
-            for it in os.listdir(rd_asli):
-                if it.startswith(("01_", "02_")) or it in ("tokens.txt", "config.json"):
-                    sp, dp = os.path.join(rd_asli, it), os.path.join(sbx, it)
+            src_pesan = os.path.join(rd_asli, "pesan") if os.path.isdir(os.path.join(rd_asli, "pesan")) else rd_asli
+            for it in os.listdir(src_pesan):
+                if it.startswith(("01_", "02_")):
+                    sp, dp = os.path.join(src_pesan, it), os.path.join(sbx, it)
+                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
+            for it in ("tokens.txt", "token.txt", "config.json"):
+                sp, dp = os.path.join(rd_asli, it), os.path.join(sbx, it)
+                if os.path.isfile(sp): shutil.copy2(sp, dp)
+            if False:
+                if True:
                     if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
                     else: shutil.copy2(sp, dp)
             cwd_lama = os.getcwd()
@@ -636,7 +643,7 @@ def proses_api_ekstra_v2(path, body_str):
         for cid in sorted(list(channels.keys())):
             info = channels[cid]
             rel_f = info.get("file", "") if isinstance(info, dict) else str(info)
-            full_fp = os.path.join(rd, rel_f) if rel_f else ""
+            full_fp = (os.path.join(rd, "pesan", rel_f) if os.path.isfile(os.path.join(rd, "pesan", rel_f)) else os.path.join(rd, rel_f)) if rel_f else ""
             if not rel_f or not os.path.exists(full_fp):
                 del channels[cid]
                 orphan_count += 1
@@ -653,8 +660,9 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "msg": "🧹 " + " & ".join(parts) + "!" if parts else f"✅ Semua {len(channels)} Channel ID sudah bersih & tidak ada yang ganda!"}
     elif path == "/api/bersih_duplikat":
         rd = globals()["_ambil_dir_kerja"](); d = 0
-        for r, _, fs in os.walk(rd):
-            if os.path.relpath(r, rd).startswith(("01_", "02_")):
+        scan_d = os.path.join(rd, "pesan") if os.path.isdir(os.path.join(rd, "pesan")) else rd
+        for r, _, fs in os.walk(scan_d):
+            if os.path.relpath(r, scan_d).startswith(("01_", "02_")):
                 for fn in fs:
                     if re.search(r'_tk\d+\.txt$', fn, re.I):
                         os.remove(os.path.join(r, fn)); d += 1
@@ -725,8 +733,9 @@ def proses_api_ekstra_v2(path, body_str):
 
     elif path == "/api/bersihkan_duplikat":
         rd = globals()["_ambil_dir_kerja"](); d = 0
-        for r, _, fs in os.walk(rd):
-            if os.path.relpath(r, rd).startswith(("01_", "02_")):
+        scan_d = os.path.join(rd, "pesan") if os.path.isdir(os.path.join(rd, "pesan")) else rd
+        for r, _, fs in os.walk(scan_d):
+            if os.path.relpath(r, scan_d).startswith(("01_", "02_")):
                 for fn in fs:
                     if re.search(r'_tk\d+\.txt$', fn, re.I):
                         os.remove(os.path.join(r, fn)); d += 1
