@@ -1,6 +1,6 @@
 {
-  "version": "7.0.54",
-  "changelog": "• Gunakan Native Android ContentResolver (/api/pilih_zip_android) untuk memilih & memulihkan file Backup (.ZIP) lintas folder di HP",
+  "version": "7.0.56",
+  "changelog": "• Hubungkan Tarik Backup Termux ke port 18998 agar tidak bentrok dengan port APK (18999)",
   "files": [
     "ui_web.py",
     "engine_autopost.py",
