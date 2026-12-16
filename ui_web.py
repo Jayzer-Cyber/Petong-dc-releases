@@ -858,12 +858,42 @@ function pilihZipSaf(inp){
   rd.readAsDataURL(f);
 }
 
-async function pilihZipNativeAndroid(){
+function jalankanRestoreZipFile(f, inp){
   document.getElementById('pmOk').style.display='block';
-  tampilPopupModern(true,'Membuka File Manager...','Silakan pilih file backup .zip di penyimpanan HP Anda...');
-  let r=await api('/api/pilih_zip_android',{});
-  tampilPopupModern(r.ok,r.ok?'Restore Berhasil':'Info Restore',r.msg);
-  if(r.ok){firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();muatDaftarFile();}
+  tampilPopupModern(true,'Memulihkan Backup...','Memproses '+f.name+'...');
+  let rd=new FileReader();
+  rd.onload=async function(){
+    let r=await api('/api/backup_restore',{zip_b64:rd.result,nama:f.name});
+    tampilPopupModern(r.ok,r.ok?'Restore Berhasil':'Restore Gagal',r.msg);
+    if(r.ok){firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();muatDaftarFile();}
+    if(inp) inp.value='';
+  };
+  rd.onerror=function(){
+    tampilPopupModern(false,'Restore Gagal','Gagal membaca file dari penyimpanan HP.');
+    if(inp) inp.value='';
+  };
+  rd.readAsDataURL(f);
+}
+
+async function prosesUploadZipLangsung(inp){
+  if(!inp||!inp.files||!inp.files[0])return;
+  let f=inp.files[0];
+  let szKb=Math.max(1,Math.round(f.size/1024));
+  let pesanKonfirm='Pulihkan data dari file:\n📦 '+f.name+' ('+szKb+' KB)\n\n⚠️ Data konfigurasi, token, dan pesan saat ini akan ditimpa dengan isi backup. Lanjutkan restore?';
+  if(typeof tanyaPopupModern==='function'){
+    let setuju=await tanyaPopupModern('Konfirmasi Restore Backup', pesanKonfirm, 'Ya, Restore', '⚠️');
+    if(!setuju){ inp.value=''; return; }
+    jalankanRestoreZipFile(f, inp);
+  } else {
+    document.getElementById('pmIcon').innerText='⚠️';
+    document.getElementById('pmTitle').innerText='Konfirmasi Restore Backup';
+    document.getElementById('pmTitle').style.color='#fbbf24';
+    document.getElementById('pmOk').style.display='none';
+    document.getElementById('pmMsg').innerHTML=`<div style="text-align:left;font-size:13px;line-height:1.5;margin-bottom:14px">Pulihkan data dari file:<br>📦 <b>${escH(f.name)}</b> (${szKb} KB)<br><br><span style="color:#fca5a5">⚠️ Data konfigurasi, token, dan pesan saat ini akan ditimpa dengan isi backup. Lanjutkan restore?</span></div><div style="display:flex;gap:8px"><button id="btnSetujuRst" class="btn btn-go" style="flex:1;margin:0;padding:10px">✅ Ya, Restore</button><button id="btnBatalRst" class="btn btn-sec" style="flex:1;margin:0;padding:10px">Batal</button></div>`;
+    document.getElementById('petongModal').style.display='flex';
+    document.getElementById('btnSetujuRst').onclick=function(){ jalankanRestoreZipFile(f, inp); };
+    document.getElementById('btnBatalRst').onclick=function(){ document.getElementById('petongModal').style.display='none'; document.getElementById('pmOk').style.display='block'; inp.value=''; };
+  }
 }
 
 async function pulihBackup(){
@@ -872,7 +902,7 @@ async function pulihBackup(){
   document.getElementById('pmTitle').innerText='Pilih File Backup (.ZIP)';
   document.getElementById('pmTitle').style.color='#fbbf24';
   let listHtml=files.length?files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid #38bdf8" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')">📦 <b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">Ukuran: ${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join(''):'<div style="color:#94a3b8;font-size:12px;padding:6px 0">Belum ada file backup .zip otomatis.</div>';
-  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><button class="btn btn-go" style="margin:0;padding:11px;font-size:13px" onclick="pilihZipNativeAndroid()">📂 Pilih File Backup (.ZIP) dari HP</button></div>`;
+  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><input type="file" id="inpZipRestoreDirect" accept=".zip,application/zip,application/octet-stream,*/*" style="display:none" onchange="prosesUploadZipLangsung(this)"><button class="btn btn-go" style="margin:0;padding:11px;font-size:13px" onclick="document.getElementById('inpZipRestoreDirect').click()">📂 Pilih File Backup (.ZIP) dari HP</button></div>`;
   document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>${pickerBox}`;
   document.getElementById('pmCancel').style.display='block'; document.getElementById('pmOk').style.display='none'; m.style.display='flex';
 }
