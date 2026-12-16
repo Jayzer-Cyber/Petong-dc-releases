@@ -34,7 +34,7 @@ def mulai_heartbeat_background(dev_id, mode_akses="VOUCHER"):
                 if not ok_bg and msg_bg in ("PROMO_HABIS", "MAINTENANCE_AKTIF"):
                     print(Fore.RED + "\n\n[!] Masa promosi Anda telah berakhir. Silakan buka ulang aplikasi & masukkan voucher berbayar.")
                     os._exit(0)
-            time.sleep(240)
+            time.sleep(600)
     threading.Thread(target=_loop, name="LicenseHeartbeat", daemon=True).start()
 
 RAHASIA_ADMIN = b"POSTDC_KUNCI_RAHASIA_2026_99812"
@@ -119,7 +119,8 @@ def cek_server_dan_exp(dev_id, exp_lokal):
     """
     exp_final = exp_lokal
     try:
-        r = requests.get(URL_STATUS_ONLINE, headers={"Accept": "application/vnd.github.raw+json"}, timeout=8)
+        sep_u = "&" if "?" in URL_STATUS_ONLINE else "?"
+        r = requests.get(f"{URL_STATUS_ONLINE}{sep_u}t={int(time.time())}", headers={"Accept": "application/vnd.github.raw+json", "Cache-Control": "no-cache"}, timeout=8)
         if r.status_code != 200:
             return True, "Offline fallback", exp_final
         data = r.json()
@@ -323,3 +324,41 @@ def cek_akses_lisensi():
         else:
             print(Fore.RED + f"\n ✘ Gagal: {msg}")
             time.sleep(2)
+
+
+def cek_status_lisensi_ui():
+    dev_id = dapatkan_device_id()
+    ok_srv, msg_srv, _ = cek_server_dan_exp(dev_id, 0)
+    dw = globals().get("_DON_WORLD", "PETONGDONATE")
+    de = globals().get("_DON_EWALLET", "081808442098")
+    dq = globals().get("_DON_QR", "")
+    ta = globals().get("_TEMA_APP", "default")
+    tb = globals().get("_TEMA_BG", "")
+    tv = globals().get("_TEMA_VID", "")
+    tbgm = globals().get("_TEMA_BGM", "")
+    if not ok_srv and msg_srv == "MAINTENANCE_AKTIF":
+        return {"lis_status": "MAINT", "lis_msg": "Server Maintenance.", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+    if ok_srv and msg_srv == "FREE_PROMO":
+        return {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+    waktu_now = ambil_waktu_online() or time.time()
+    if os.path.exists(FILE_LISENSI):
+        try:
+            tok = open(FILE_LISENSI, "r", encoding="utf-8").read().strip()
+            ok, msg, exp_ts = verifikasi_token_lisensi(tok, dev_id, waktu_now)
+            if ok:
+                return {"lis_status": "OK", "lis_msg": format_sisa_sewa(exp_ts, waktu_now), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+            return {"lis_status": "EXPIRED", "lis_msg": msg, "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+        except Exception as e:
+            return {"lis_status": "ERR", "lis_msg": str(e), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+    return {"lis_status": "UNLICENSED", "lis_msg": "Masukkan kode lisensi / voucher.", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+
+def aktivasi_token_ui(token_input):
+    tkn = (token_input or "").strip()
+    if not tkn: return False, "Kode voucher kosong!"
+    dev_id = dapatkan_device_id()
+    waktu_now = ambil_waktu_online() or time.time()
+    ok, msg, exp_ts = verifikasi_token_lisensi(tkn, dev_id, waktu_now)
+    if ok:
+        open(FILE_LISENSI, "w", encoding="utf-8").write(tkn)
+        return True, f"Aktif: {format_sisa_sewa(exp_ts, waktu_now)}"
+    return False, msg
