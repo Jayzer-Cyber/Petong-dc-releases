@@ -1,6 +1,6 @@
 {
-  "version": "7.0.53",
-  "changelog": "• Perbaikan isolasi folder pesan/ pada kategori, baca/simpan pesan, impor voucher CHID, & pembersih ChID duplikat\n• Sinkronisasi hitungan Ch Siap dan filter ketat SELL/BUY Vend Finder",
+  "version": "7.0.54",
+  "changelog": "• Gunakan Native Android ContentResolver (/api/pilih_zip_android) untuk memilih & memulihkan file Backup (.ZIP) lintas folder di HP",
   "files": [
     "ui_web.py",
     "engine_autopost.py",
