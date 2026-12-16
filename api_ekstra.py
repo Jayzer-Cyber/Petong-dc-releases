@@ -906,6 +906,23 @@ def proses_api_ekstra_v2(path, body_str):
                 return {"ok": True, "nama": os.path.basename(zp), "size_kb": max(1, os.path.getsize(zp)//1024), "zip_b64": base64.b64encode(open(zp, "rb").read()).decode("ascii")}
         return {"ok": False, "msg": "Belum ada file backup .zip di Termux."}
 
+    elif path == "/api/tarik_termux_lokal":
+        import urllib.request, tempfile, zipfile
+        rd = globals()["_ambil_dir_kerja"]()
+        try:
+            req = urllib.request.Request("http://127.0.0.1:18998", data=b"{}", headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                d_res = json.loads(r.read().decode("utf-8"))
+            if not d_res.get("ok") or not d_res.get("zip_b64"):
+                return {"ok": False, "msg": d_res.get("msg", "Backup Termux tidak ditemukan.")}
+            tmp_d = tempfile.mkdtemp(prefix="tmx_rst_")
+            zp = os.path.join(tmp_d, d_res.get("nama", "backup_termux.zip"))
+            with open(zp, "wb") as fz:
+                fz.write(base64.b64decode(d_res["zip_b64"]))
+            return _proses_ekstra_api("/api/backup_restore", json.dumps({"path": zp}))
+        except Exception as e:
+            return {"ok": False, "msg": f"Gagal terhubung ke Termux (18998): {e}"}
+
     elif path == "/api/backup_list":
         rd = globals()["_ambil_dir_kerja"]()
         daftar, seen = [], set()
