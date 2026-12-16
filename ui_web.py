@@ -825,7 +825,7 @@ async function buatBackup(){
   tampilPopupModern(r.ok,r.ok?'Backup Berhasil':'Backup Gagal',r.msg);
 }
 async function bukaBrowserZipHp(dirPath){
-  let r=await api('/api/browse_zip',{dir:dirPath||'/sdcard/Download'});
+  let r=await api('/api/browse_zip',{dir:dirPath||'/sdcard/Download'}); if((!r||!r.ok)&&dirPath!=='/sdcard'){r=await api('/api/browse_zip',{dir:'/sdcard'});}
   if(!r||!r.ok){tampilPopupModern(false,'Gagal Buka Folder','Tidak dapat membaca direktori HP.');return;}
   let m=document.getElementById('petongModal');
   document.getElementById('pmIcon').innerText='📂';
@@ -897,32 +897,12 @@ async function prosesUploadZipLangsung(inp){
 }
 
 async function pilihBackupDariHpSmart(){
-  let isWebView = /wv|Android.*Version\/[0-9.]+/i.test(navigator.userAgent || '');
-  if(!isWebView){
-    let inp = document.getElementById('inpZipRestoreDirect');
-    if(inp) inp.click();
+  if(typeof bukaBrowserZipHp === 'function'){
+    bukaBrowserZipHp('/sdcard/Download');
     return;
   }
-  document.getElementById('pmOk').style.display='block';
-  tampilPopupModern(true,'Membuka File Manager...','Silakan pilih file backup .zip di penyimpanan HP Anda...');
-  let r = await api('/api/pilih_zip_android', {});
-  if(r && r.no_android){
-    let inp = document.getElementById('inpZipRestoreDirect');
-    if(inp) inp.click();
-    return;
-  }
-  if(!r || !r.ok){
-    tampilPopupModern(false,'Info Restore', (r && r.msg) || 'Batal memilih file.');
-    return;
-  }
-  let pesanKonfirm = 'Pulihkan data dari file:\n📦 ' + r.nama + ' (' + (r.size_kb || '?') + ' KB)\n\n⚠️ Data konfigurasi, token, dan pesan saat ini akan ditimpa dengan isi backup. Lanjutkan restore?';
-  let setuju = await tanyaPopupModern('Konfirmasi Restore Backup', pesanKonfirm, 'Ya, Restore', '⚠️');
-  if(!setuju) return;
-  document.getElementById('pmOk').style.display='block';
-  tampilPopupModern(true,'Memulihkan Backup...','Memproses ' + r.nama + '...');
-  let r2 = await api('/api/backup_restore', {path: r.path});
-  tampilPopupModern(r2.ok, r2.ok ? 'Restore Berhasil' : 'Restore Gagal', r2.msg);
-  if(r2.ok){ firstLoad=true; refresh(); muatStatusToken(); isiDropdownTokenAktif(); muatDaftarFile(); }
+  let inp = document.getElementById('inpZipRestoreDirect');
+  if(inp) inp.click();
 }
 
 async function pulihBackup(){
