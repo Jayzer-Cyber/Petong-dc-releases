@@ -896,13 +896,42 @@ async function prosesUploadZipLangsung(inp){
   }
 }
 
+async function pilihBackupDariHpSmart(){
+  let isWebView = /wv|Android.*Version\/[0-9.]+/i.test(navigator.userAgent || '');
+  if(!isWebView){
+    let inp = document.getElementById('inpZipRestoreDirect');
+    if(inp) inp.click();
+    return;
+  }
+  document.getElementById('pmOk').style.display='block';
+  tampilPopupModern(true,'Membuka File Manager...','Silakan pilih file backup .zip di penyimpanan HP Anda...');
+  let r = await api('/api/pilih_zip_android', {});
+  if(r && r.no_android){
+    let inp = document.getElementById('inpZipRestoreDirect');
+    if(inp) inp.click();
+    return;
+  }
+  if(!r || !r.ok){
+    tampilPopupModern(false,'Info Restore', (r && r.msg) || 'Batal memilih file.');
+    return;
+  }
+  let pesanKonfirm = 'Pulihkan data dari file:\n📦 ' + r.nama + ' (' + (r.size_kb || '?') + ' KB)\n\n⚠️ Data konfigurasi, token, dan pesan saat ini akan ditimpa dengan isi backup. Lanjutkan restore?';
+  let setuju = await tanyaPopupModern('Konfirmasi Restore Backup', pesanKonfirm, 'Ya, Restore', '⚠️');
+  if(!setuju) return;
+  document.getElementById('pmOk').style.display='block';
+  tampilPopupModern(true,'Memulihkan Backup...','Memproses ' + r.nama + '...');
+  let r2 = await api('/api/backup_restore', {path: r.path});
+  tampilPopupModern(r2.ok, r2.ok ? 'Restore Berhasil' : 'Restore Gagal', r2.msg);
+  if(r2.ok){ firstLoad=true; refresh(); muatStatusToken(); isiDropdownTokenAktif(); muatDaftarFile(); }
+}
+
 async function pulihBackup(){
   let ls=await api('/api/backup_list'), files=(ls&&ls.files)||[], m=document.getElementById('petongModal');
   document.getElementById('pmIcon').innerText='♻️';
   document.getElementById('pmTitle').innerText='Pilih File Backup (.ZIP)';
   document.getElementById('pmTitle').style.color='#fbbf24';
   let listHtml=files.length?files.map(f=>`<button class="btn btn-sec" style="text-align:left;padding:9px 11px;margin:5px 0;font-size:12px;border:1px solid #38bdf8" onclick="eksekusiRestoreZip('${f.path.replace(/'/g,"\\'")}')">📦 <b>${escH(f.nama)}</b><br><span style="color:#94a3b8;font-size:11px">Ukuran: ${escH(f.size)} • Ketuk untuk pulihkan</span></button>`).join(''):'<div style="color:#94a3b8;font-size:12px;padding:6px 0">Belum ada file backup .zip otomatis.</div>';
-  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><input type="file" id="inpZipRestoreDirect" accept=".zip,application/zip,application/octet-stream,*/*" style="display:none" onchange="prosesUploadZipLangsung(this)"><button class="btn btn-go" style="margin:0;padding:11px;font-size:13px" onclick="document.getElementById('inpZipRestoreDirect').click()">📂 Pilih File Backup (.ZIP) dari HP</button></div>`;
+  let pickerBox=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155"><input type="file" id="inpZipRestoreDirect" accept=".zip,application/zip,application/octet-stream,*/*" style="display:none" onchange="prosesUploadZipLangsung(this)"><button class="btn btn-go" style="margin:0;padding:11px;font-size:13px" onclick="pilihBackupDariHpSmart()">📂 Pilih File Backup (.ZIP) dari HP</button></div>`;
   document.getElementById('pmMsg').innerHTML=`<div style="max-height:210px;overflow-y:auto;text-align:left">${listHtml}</div>${pickerBox}`;
   document.getElementById('pmCancel').style.display='block'; document.getElementById('pmOk').style.display='none'; m.style.display='flex';
 }
@@ -921,10 +950,15 @@ function pilihZipDariHp(inp){
 }
 async function eksekusiRestoreZip(fp){
   if(!fp||!fp.trim())return;
+  let namaFile = fp.trim().split('/').pop() || fp.trim();
+  let pesanKonfirm = 'Pulihkan data dari file:\n📦 ' + namaFile + '\n\n⚠️ Data konfigurasi, token, dan pesan saat ini akan ditimpa dengan isi backup. Lanjutkan restore?';
+  let setuju = await tanyaPopupModern('Konfirmasi Restore Backup', pesanKonfirm, 'Ya, Restore', '⚠️');
+  if(!setuju) return;
   document.getElementById('pmOk').style.display='block';
+  tampilPopupModern(true,'Memulihkan Backup...','Memproses ' + namaFile + '...');
   let r=await api('/api/backup_restore',{path:fp.trim()});
   tampilPopupModern(r.ok,r.ok?'Restore Berhasil':'Restore Gagal',r.msg);
-  firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();muatDaftarFile();
+  if(r.ok){firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();muatDaftarFile();}
 }
 async function simpanCatcherFull(){let r=await api('/api/simpan_catcher_full',{catcher_aktif:document.getElementById('chkCatcherOn').checked,webhook:document.getElementById('whCatcherUrl').value,interval:document.getElementById('ivCatcher').value,token_filter:document.getElementById('tkCatcher').value,ar_aktif:document.getElementById('chkArOn').checked,ar_teks:document.getElementById('dmReplyTxt').value,ar_kw:document.getElementById('arKeywords').value,ar_cd:document.getElementById('arCooldown').value,rc_aktif:document.getElementById('chkRcOn').checked,rc_owner:document.getElementById('rcOwnerId').value});tampilPopupModern(r.ok,'Info',r.msg);refresh();}
 async function tesWebhookCatcher(){let r=await api('/api/tes_webhook_catcher',{webhook:document.getElementById('whCatcherUrl').value});tampilPopupModern(r.ok,'Info',r.msg);}
