@@ -1,6 +1,6 @@
 {
-  "version": "7.0.58",
-  "changelog": "• Perbaikan tombol Tarik Backup dari Termux via backend Python (bebas blokir WebView)",
+  "version": "7.0.59",
+  "changelog": "• Pembersihan UI menu Restore & stabilisasi sistem",
   "files": [
     "ui_web.py",
     "engine_autopost.py",
