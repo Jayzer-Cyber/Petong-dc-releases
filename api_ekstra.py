@@ -1037,16 +1037,39 @@ def proses_api_ekstra_v2(path, body_str):
                         kt = vf.bersihkan_teks_dc(m.get("content", "").strip())
                         kl = kt.lower()
                         if not kt or not all(k in kl for k in kw_words): continue
-                        if mode_cari == "SELL" and re.search(r'\b(?:wtb|buying|lf)\b', kl) and not re.search(r'\b(?:wts|sell|selling)\b', kl): continue
-                        if mode_cari == "BUY" and re.search(r'\b(?:wts|sell|selling)\b', kl) and not re.search(r'\b(?:wtb|buying|lf)\b', kl): continue
                         frel = cfg_c.get(cid, {}).get("file", "") or tmap.get(cid, {}).get("file", "")
                         sub = re.sub(r'^[^a-zA-Z0-9]+', '', os.path.splitext(os.path.basename(frel))[0]) if frel else f"Ch-{cid[-4:]}"
                         usr = (m.get("author") or {}).get("username", "User")
                         cocok = []
+                        blok_mode = None
                         for ln in kt.splitlines():
-                            if all(k in ln.lower() for k in kw_words):
-                                pt = [p.strip() for p in re.split(r'[,;|•]+|\s+-\s+', ln) if all(k in p.lower() for k in kw_words)]
-                                cocok.extend(pt if pt else [ln.strip()])
+                            ln_s = ln.strip()
+                            if not ln_s: continue
+                            ln_l = ln_s.lower()
+                            has_sell_hdr = bool(re.search(r'\b(?:wts|sell|selling)\b', ln_l))
+                            has_buy_hdr = bool(re.search(r'\b(?:wtb|buy|buying|lf)\b', ln_l))
+                            if has_sell_hdr and not has_buy_hdr:
+                                blok_mode = "SELL"
+                            elif has_buy_hdr and not has_sell_hdr:
+                                blok_mode = "BUY"
+                            if all(k in ln_l for k in kw_words):
+                                pt = [p.strip() for p in re.split(r'(?<!\d),(?!\d)|[;|•]+|\s+-\s+', ln_s) if all(k in p.lower() for k in kw_words)]
+                                kandidat_pt = pt if pt else [ln_s]
+                                for seg in kandidat_pt:
+                                    seg_l = seg.lower()
+                                    seg_sell = bool(re.search(r'\b(?:wts|sell|selling)\b', seg_l))
+                                    seg_buy = bool(re.search(r'\b(?:wtb|buy|buying|lf)\b', seg_l))
+                                    if seg_sell and not seg_buy:
+                                        seg_mode = "SELL"
+                                    elif seg_buy and not seg_sell:
+                                        seg_mode = "BUY"
+                                    else:
+                                        seg_mode = blok_mode
+                                    if mode_cari == "SELL" and seg_mode == "BUY":
+                                        continue
+                                    if mode_cari == "BUY" and seg_mode == "SELL":
+                                        continue
+                                    cocok.append(seg)
                         if not cocok: continue
                         seg_u = cocok[0]
                         wl_v, polos, unit_h = vf.ekstrak_harga_wl(kt, seg_u, kw_words)
@@ -1054,7 +1077,12 @@ def proses_api_ekstra_v2(path, body_str):
                             for s_alt in cocok[1:]:
                                 wl_v, polos, unit_h = vf.ekstrak_harga_wl(kt, s_alt, kw_words)
                                 if wl_v is not None: seg_u = s_alt; break
-                        wld = fn_world(kt, seg_u) if fn_world else "DM"
+                        if re.search(r'\bdm\b', seg_u, re.IGNORECASE) and not re.search(r'\b(?:at|in|world|visit|vend|go)\b', seg_u, re.IGNORECASE):
+                            wld = "DM"
+                        elif mode_cari == "BUY":
+                            wld = fn_world(seg_u, seg_u) if fn_world else "DM"
+                        else:
+                            wld = fn_world(kt, seg_u) if fn_world else "DM"
                         raw_items.append({"wl": wl_v if wl_v is not None else float("inf"), "polos": polos, "unit": unit_h, "hrg": vf.format_harga_wl(wl_v, polos=polos), "usr": usr, "wld": f"DM : @{usr}" if wld == "DM" else wld, "sub": sub, "ts": m.get("timestamp", ""), "full": kt, "lines": list(dict.fromkeys(cocok))})
                         if len(raw_items) >= 150: break
                     if len(raw_items) >= 150: break

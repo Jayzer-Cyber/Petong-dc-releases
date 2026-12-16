@@ -1,6 +1,6 @@
 {
-  "version": "7.0.51",
-  "changelog": "• Pemetaan Token kini menampilkan seluruh Kategori & Sub-Channel meskipun ChID belum diisi\n• Penambahan ikon emoji otomatis pada seluruh daftar Kategori & Sub-Kategori\n• Sinkronisasi proteksi token dua arah antara Auto-Post dan Vend Sniper",
+  "version": "7.0.52",
+  "changelog": "• Perbaikan filter ketat SELL vs BUY pada Vend Finder (pesan gabungan tidak lagi tercampur)\n• Dukungan harga koma desimal (contoh: 7,5 DL) dan deteksi DM vs World per segmen",
   "files": [
     "ui_web.py",
     "engine_autopost.py",
