@@ -1011,6 +1011,7 @@ def proses_api_ekstra_v2(path, body_str):
         mode_cari = str(data.get("mode", "SELL")).upper()
         srv_f = str(data.get("server", "")).strip()
         max_hal = max(1, min(40, int(data.get("hal", 3) or 3)))
+        scan_hal = min(40, max_hal * 2) if mode_cari == "BUY" else max_hal
         if not kw: return {"ok": False, "msg": "Masukkan nama item dulu!"}
         cwd = os.getcwd()
         if os.path.exists(rd): os.chdir(rd)
@@ -1029,7 +1030,7 @@ def proses_api_ekstra_v2(path, body_str):
             tmap, seen, kw_words, raw_items = dict(targets), set(), kw.lower().split(), []
             fn_world = getattr(vf, "ekstrak_world", None)
             for gid, tk in gmap.items():
-                for batch in vf.stream_search_guild(gid, kw, vf.get_headers(tokens, tk), max_hal=max_hal):
+                for batch in vf.stream_search_guild(gid, kw, vf.get_headers(tokens, tk), max_hal=scan_hal):
                     for m in batch:
                         mid, cid = m.get("id"), str(m.get("channel_id", ""))
                         if mid in seen or (srv_f and cid not in tmap): continue
