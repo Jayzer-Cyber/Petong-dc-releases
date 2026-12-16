@@ -897,10 +897,6 @@ async function prosesUploadZipLangsung(inp){
 }
 
 async function pilihBackupDariHpSmart(){
-  if(typeof bukaBrowserZipHp === 'function'){
-    bukaBrowserZipHp('/sdcard/Download');
-    return;
-  }
   let inp = document.getElementById('inpZipRestoreDirect');
   if(inp) inp.click();
 }
