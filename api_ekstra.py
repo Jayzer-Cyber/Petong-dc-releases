@@ -921,9 +921,12 @@ def proses_api_ekstra_v2(path, body_str):
         try:
             if b64_zip:
                 if "," in b64_zip: b64_zip = b64_zip.split(",", 1)[1]
-                zp = os.path.join(tmp, nama_up)
+                nama_bersih = os.path.basename(nama_up.replace(":", "_")) or "backup_hp.zip"
+                if not nama_bersih.lower().endswith(".zip"):
+                    nama_bersih += ".zip"
+                zp = os.path.join(tmp, nama_bersih)
                 with open(zp, "wb") as fz: fz.write(base64.b64decode(b64_zip))
-            if not zp or not os.path.exists(zp) or not zp.lower().endswith(".zip"):
+            if not zp or not os.path.exists(zp) or not zipfile.is_zipfile(zp):
                 return {"ok": False, "msg": "❌ File backup .zip tidak ditemukan atau format tidak valid!"}
             def _norm(rp):
                 rp = rp.replace("\\","/").strip("/")
