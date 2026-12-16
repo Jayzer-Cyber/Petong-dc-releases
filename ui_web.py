@@ -677,6 +677,9 @@ function labelFileCh(f){
   return m?(base+' [DUP:Tk#'+m[1]+']'):base;
 }
 function ubahSrvPesan(){
+  if((!_allFiles || !_allFiles.length) && _stP && Object.keys(_stP).length){
+    _allFiles = Object.keys(_stP).sort();
+  }
   let srv=document.getElementById("pilihSrv").value;
   let listSrv=_allFiles.filter(f=>(f.startsWith(srv)||f.indexOf("/"+srv)!==-1));
   let jmlHijau=listSrv.filter(f=>(_stP[f]||{}).status==="hijau").length;
@@ -1014,6 +1017,10 @@ function salinDev(){let el=document.getElementById('devIdBox');el.select();docum
 function tutupGagal(){_modeGagal=false;refresh();}function lihatGagal(){_modeGagal=true;let lb=document.getElementById("logBox");if(!lb)return;lb.innerHTML=`<div style="font-family:system-ui,sans-serif;background:#1e1b2e;border:1px solid #ef4444;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#f87171;font-size:12px">⚠️ CATATAN CHANNEL GAGAL</b><button class="btn btn-sec" style="width:auto;padding:3px 9px;margin:0;font-size:11px" onclick="tutupGagal()">✖ Tutup</button></div><div style="white-space:pre-wrap;font-size:11px;color:#fecaca;line-height:1.45;min-height:110px">${gagalText||"Tidak ada catatan gagal."}</div></div>`;}
 async function segarkanPesan(){
   const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;_stP=d.files||{};
+  if(!_allFiles || !_allFiles.length){
+    _allFiles = Object.keys(_stP).sort();
+    if(document.getElementById("pilihSrv")) ubahSrvPesan();
+  }
   const srvEl=document.getElementById("pilihSrv");if(!srvEl)return;
   let bar=document.getElementById("barPesan");
   if(!bar){bar=document.createElement("div");bar.id="barPesan";bar.style.cssText="font-size:12px;padding:7px;margin:6px 0;background:#0f172a;border:1px solid #334155;border-radius:6px;text-align:center;";srvEl.parentNode.insertBefore(bar,srvEl.previousElementSibling||srvEl);}
