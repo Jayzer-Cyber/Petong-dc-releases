@@ -909,6 +909,21 @@ async function prosesUploadZipLangsung(inp){
 }
 
 async function pilihBackupDariHpSmart(){
+  try{
+    let r = await api('/api/pilih_zip_android');
+    if(r && r.ok && r.path){
+      let szKb = r.size_kb || 1;
+      let nm = r.nama || 'backup.zip';
+      let pesanKonfirm = 'Pulihkan data dari file:\n📦 ' + nm + ' (' + szKb + ' KB)\n\n⚠️ Data konfigurasi, token, dan pesan saat ini akan ditimpa dengan isi backup. Lanjutkan restore?';
+      let setuju = await tanyaPopupModern('Konfirmasi Restore Backup', pesanKonfirm, 'Ya, Restore', '⚠️');
+      if(!setuju) return;
+      eksekusiRestoreZip(r.path);
+      return;
+    }
+    if(r && r.msg && r.msg.toLowerCase().includes('batal')){
+      return;
+    }
+  }catch(e){}
   let inp = document.getElementById('inpZipRestoreDirect');
   if(inp) inp.click();
 }
