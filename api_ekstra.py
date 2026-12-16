@@ -1011,7 +1011,6 @@ def proses_api_ekstra_v2(path, body_str):
         mode_cari = str(data.get("mode", "SELL")).upper()
         srv_f = str(data.get("server", "")).strip()
         max_hal = max(1, min(40, int(data.get("hal", 3) or 3)))
-        scan_hal = min(40, max_hal * 2) if mode_cari == "BUY" else max_hal
         if not kw: return {"ok": False, "msg": "Masukkan nama item dulu!"}
         cwd = os.getcwd()
         if os.path.exists(rd): os.chdir(rd)
@@ -1030,7 +1029,7 @@ def proses_api_ekstra_v2(path, body_str):
             tmap, seen, kw_words, raw_items = dict(targets), set(), kw.lower().split(), []
             fn_world = getattr(vf, "ekstrak_world", None)
             for gid, tk in gmap.items():
-                for batch in vf.stream_search_guild(gid, kw, vf.get_headers(tokens, tk), max_hal=scan_hal):
+                for batch in vf.stream_search_guild(gid, kw, vf.get_headers(tokens, tk), max_hal=max_hal):
                     for m in batch:
                         mid, cid = m.get("id"), str(m.get("channel_id", ""))
                         if mid in seen or (srv_f and cid not in tmap): continue
@@ -1043,14 +1042,11 @@ def proses_api_ekstra_v2(path, body_str):
                         frel = cfg_c.get(cid, {}).get("file", "") or tmap.get(cid, {}).get("file", "")
                         sub = re.sub(r'^[^a-zA-Z0-9]+', '', os.path.splitext(os.path.basename(frel))[0]) if frel else f"Ch-{cid[-4:]}"
                         usr = (m.get("author") or {}).get("username", "User")
-                        if hasattr(vf, "pilih_segmen_sesuai_mode"):
-                            cocok = vf.pilih_segmen_sesuai_mode(kt, kw_words, mode_cari)
-                        else:
-                            cocok = []
-                            for ln in kt.splitlines():
-                                if all(k in ln.lower() for k in kw_words):
-                                    pt = [p.strip() for p in re.split(r'(?<!\d),(?!\d)|[;|•]+|\s+-\s+', ln) if all(k in p.lower() for k in kw_words)]
-                                    cocok.extend(pt if pt else [ln.strip()])
+                        cocok = []
+                        for ln in kt.splitlines():
+                            if all(k in ln.lower() for k in kw_words):
+                                pt = [p.strip() for p in re.split(r'[,;|•]+|\s+-\s+', ln) if all(k in p.lower() for k in kw_words)]
+                                cocok.extend(pt if pt else [ln.strip()])
                         if not cocok: continue
                         seg_u = cocok[0]
                         wl_v, polos, unit_h = vf.ekstrak_harga_wl(kt, seg_u, kw_words)
