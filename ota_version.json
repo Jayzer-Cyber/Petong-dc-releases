@@ -1,6 +1,6 @@
 {
-  "version": "7.0.56",
-  "changelog": "• Hubungkan Tarik Backup Termux ke port 18998 agar tidak bentrok dengan port APK (18999)",
+  "version": "7.0.55",
+  "changelog": "• Tambah tombol Tarik Backup dari Web Termux (18999) 1-klik untuk bypass batasan File Manager Android",
   "files": [
     "ui_web.py",
     "engine_autopost.py",

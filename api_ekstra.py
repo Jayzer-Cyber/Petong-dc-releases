@@ -895,6 +895,17 @@ def proses_api_ekstra_v2(path, body_str):
         parent_dir = os.path.dirname(cur_dir) if cur_dir not in ("/", "/sdcard", "/storage/emulated/0") else ""
         return {"ok": True, "dir": cur_dir, "parent": parent_dir, "dirs": dirs, "zips": zips}
 
+    elif path == "/api/backup_terbaru":
+        import base64
+        rd = globals()["_ambil_dir_kerja"]()
+        for d in ["/sdcard/Download/PetongDC_Backup", "/sdcard/Download", rd]:
+            if not os.path.isdir(d): continue
+            zips = sorted([os.path.join(d, f) for f in os.listdir(d) if f.lower().endswith(".zip") and "backup" in f.lower()], key=os.path.getmtime, reverse=True)
+            if zips and os.path.isfile(zips[0]):
+                zp = zips[0]
+                return {"ok": True, "nama": os.path.basename(zp), "size_kb": max(1, os.path.getsize(zp)//1024), "zip_b64": base64.b64encode(open(zp, "rb").read()).decode("ascii")}
+        return {"ok": False, "msg": "Belum ada file backup .zip di Termux."}
+
     elif path == "/api/backup_list":
         rd = globals()["_ambil_dir_kerja"]()
         daftar, seen = [], set()
