@@ -871,8 +871,17 @@ function jalankanRestoreZipFile(f, inp){
     if(r.ok){firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();segarkanPesan();}
     if(inp) inp.value='';
   };
-  rd.onerror=function(){
-    tampilPopupModern(false,'Restore Gagal','Gagal membaca file dari penyimpanan HP.');
+  rd.onerror=async function(){
+    try{
+      let buf=await f.arrayBuffer();
+      let bytes=new Uint8Array(buf), bin='';
+      for(let i=0;i<bytes.byteLength;i++) bin+=String.fromCharCode(bytes[i]);
+      let r=await api('/api/backup_restore',{zip_b64:btoa(bin),nama:f.name||'backup_hp.zip'});
+      tampilPopupModern(r.ok,r.ok?'Restore Berhasil':'Restore Gagal',r.msg);
+      if(r.ok){firstLoad=true;refresh();muatStatusToken();isiDropdownTokenAktif();segarkanPesan();}
+    }catch(e){
+      tampilPopupModern(false,'Restore Gagal','Gagal membaca file dari penyimpanan HP.');
+    }
     if(inp) inp.value='';
   };
   rd.readAsDataURL(f);
