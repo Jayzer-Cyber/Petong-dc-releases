@@ -1042,11 +1042,14 @@ def proses_api_ekstra_v2(path, body_str):
                         frel = cfg_c.get(cid, {}).get("file", "") or tmap.get(cid, {}).get("file", "")
                         sub = re.sub(r'^[^a-zA-Z0-9]+', '', os.path.splitext(os.path.basename(frel))[0]) if frel else f"Ch-{cid[-4:]}"
                         usr = (m.get("author") or {}).get("username", "User")
-                        cocok = []
-                        for ln in kt.splitlines():
-                            if all(k in ln.lower() for k in kw_words):
-                                pt = [p.strip() for p in re.split(r'[,;|•]+|\s+-\s+', ln) if all(k in p.lower() for k in kw_words)]
-                                cocok.extend(pt if pt else [ln.strip()])
+                        if hasattr(vf, "pilih_segmen_sesuai_mode"):
+                            cocok = vf.pilih_segmen_sesuai_mode(kt, kw_words, mode_cari)
+                        else:
+                            cocok = []
+                            for ln in kt.splitlines():
+                                if all(k in ln.lower() for k in kw_words):
+                                    pt = [p.strip() for p in re.split(r'[,;|•]+|\s+-\s+', ln) if all(k in p.lower() for k in kw_words)]
+                                    cocok.extend(pt if pt else [ln.strip()])
                         if not cocok: continue
                         seg_u = cocok[0]
                         wl_v, polos, unit_h = vf.ekstrak_harga_wl(kt, seg_u, kw_words)
