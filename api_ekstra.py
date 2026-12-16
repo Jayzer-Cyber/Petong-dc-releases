@@ -682,7 +682,7 @@ def proses_api_ekstra_v2(path, body_str):
     elif path == "/api/simpan_pesan":
         rd = globals()["_ambil_dir_kerja"]()
         rel = str(data.get("file", "")).strip()
-        fp = os.path.join(rd, rel)
+        fp = os.path.join(rd, "pesan", rel) if os.path.isfile(os.path.join(rd, "pesan", rel)) else os.path.join(rd, rel)
         if not rel or not os.path.exists(fp): return {"ok": False, "msg": "File tidak ditemukan!"}
         cid = str(data.get("cid", "")).strip()
         jeda = max(0, int(data.get("jeda", 0) or 0))
