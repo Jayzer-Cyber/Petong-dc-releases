@@ -172,6 +172,36 @@ def _potong_vis_antrean(teks, maks_lebar):
     return hasil
 
 
+def _tambah_emoji_file(nama):
+    s = str(nama or "").strip()
+    if not s:
+        return s
+    if ord(s[0]) > 0x2500:
+        return s
+    low = s.lower()
+    peta = [
+        ("advertis","📢"),("high-class","💎"),("guild","🏰"),("annual","🎉"),("monthly","🗓️"),
+        ("general","🛍️"),("cloth","👕"),("fish","🎣"),("rod","🎣"),("bait","🎣"),("build","🧱"),("farm","🌱"),
+        ("cook","🍳"),("food","🍔"),("surg","💊"),("med","🩺"),("startopia","🚀"),("star","🛸"),("service","💼"),
+        ("world","🌐"),("vip","🌟"),("supplier","👥"),("find","👥"),("bfg","💎"),("bbm","⛽"),("ssp","🌱"),
+        ("rsp","🥗"),("auction","🏷️"),("growtoken","🪙"),("rare","👑"),("subscript","💄"),("iot","🔮"),
+        ("legend","🦉"),("unobtain","🧊"),("marvel","🧞"),("clash","🏆"),("daily","🤼"),("anomal","🪕"),
+        ("winter","⛄"),("harvest","🌑"),("summer","🌞"),("cinco","🌮"),("patrick","🍀"),("equinox","🍃"),
+        ("pineapple","🍍"),("lunar","🍡"),("anniv","🎂"),("halloween","🎃"),("valentine","💞"),("thanksgiv","🦃"),
+        ("ubiweek","🛕"),("wildlife","🦓"),("garuda","🦅"),("grow4good","😇"),("balloon","🎈"),("assassin","🏹"),
+        ("beach","🐚"),("ancestral","✨"),("blast","💥"),("consum","🍅"),("crime","🚔"),("crystal","🔮"),
+        ("dungeon","🧙"),("gem","💎"),("growmoji","🙂"),("jammer","🚨"),("locke","❓"),("lock","🔐"),
+        ("machine","🌈"),("mine","💣"),("comet","💫"),("fossil","🦴"),("geiger","📱"),("ghost","👻"),
+        ("mutant","🦠"),("quest","🧭"),("tournament","🐊"),("voucher","🎯"),("wolf","🐺"),("zombie","🧟"),
+        ("shoe","👠"),("boot","👢"),("hair","💈"),("hand","🔫"),("glove","🧤"),("back","🦋"),("neck","🧣"),
+        ("face","🐼"),("pant","👖"),("ride","🐴"),("wing","🦋"),("pet","🧸"),("seed","🛒"),("block","🧱"),
+        ("vend","🏪"),("hat","🎩"),("shirt","👕")
+    ]
+    for k, v in peta:
+        if k in low:
+            return f"{v}・{s}"
+    return f"📌・{s}"
+
 def cetak_daftar_status(channel_configs):
     esc = chr(27)
     sekarang = time.time()
@@ -209,9 +239,9 @@ def cetak_daftar_status(channel_configs):
 
         _raw_fn = cfg["nama_file"]
         _m_tk = re.search(r"_tk(\d+)\.txt$", _raw_fn)
-        _warna_fn = Fore.LIGHTYELLOW_EX if _m_tk else Fore.WHITE
+        _warna_fn = Fore.LIGHTYELLOW_EX if _m_tk else Fore.LIGHTGREEN_EX
         _pref_tk = f"[T{_m_tk.group(1)}] " if _m_tk else ""
-        nama_bersih = _pref_tk + re.sub(r"_tk\d+\.txt$", "", _raw_fn).replace(".txt", "")
+        nama_bersih = _pref_tk + _tambah_emoji_file(re.sub(r"_tk\d+\.txt$", "", _raw_fn).replace(".txt", ""))
         maks_nama = max(10, 42 - _lebar_vis_antrean(info_jeda))
         nama_rapi = _potong_vis_antrean(nama_bersih, maks_nama)
         if cfg.get("token_mati"):
@@ -491,9 +521,9 @@ def tampilkan_antrean_dan_tunggu(channel_configs, jadwal_terdekat):
             sisa_limit_dc = cfg.get("waktu_limit_dc", 0) - sekarang
             _raw_fn = cfg["nama_file"]
             _m_tk = re.search(r"_tk(\d+)\.txt$", _raw_fn)
-            _warna_fn = Fore.LIGHTYELLOW_EX if _m_tk else Fore.WHITE
+            _warna_fn = Fore.LIGHTYELLOW_EX if _m_tk else Fore.LIGHTGREEN_EX
             _pref_tk = f"[T{_m_tk.group(1)}] " if _m_tk else ""
-            label = _pref_tk + re.sub(r"_tk\d+\.txt$", "", _raw_fn).replace(".txt", "")
+            label = _pref_tk + _tambah_emoji_file(re.sub(r"_tk\d+\.txt$", "", _raw_fn).replace(".txt", ""))
             bintang = f"{Fore.YELLOW}*" if (not cfg.get("token_mati") and not _sudah_bintang) else " "
             if not cfg.get("token_mati") and not _sudah_bintang:
                 _sudah_bintang = True

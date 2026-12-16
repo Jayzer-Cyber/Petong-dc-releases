@@ -1,9 +1,14 @@
 {
-  "version": "7.0.60",
-  "changelog": "Perbaikan akurasi kategori pesan, konfirmasi restore ZIP, pembersihan UI antrean, & deteksi platform telemetry APK.",
+  "version": "7.0.59",
+  "changelog": "• Pembersihan UI menu Restore & stabilisasi sistem",
   "files": [
-    "main.py",
     "ui_web.py",
-    "lisensi.py"
+    "engine_autopost.py",
+    "api_ekstra.py",
+    "utils.py",
+    "catcher.py",
+    "vend_finder.py",
+    "vend_sniper.py",
+    "sniper_radar.py"
   ]
 }
