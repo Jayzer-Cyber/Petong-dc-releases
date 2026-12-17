@@ -1,6 +1,6 @@
 {
-  "version": "7.0.87",
-  "changelog": "Unduh ulang modul lengkap v7.0.87 setelah koneksi terputus",
+  "version": "7.0.88",
+  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
   "files": [
     "ui_web.py",
     "lisensi.py",
