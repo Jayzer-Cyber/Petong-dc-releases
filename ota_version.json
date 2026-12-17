@@ -1,9 +1,10 @@
 {
-  "version": "7.0.62",
-  "changelog": "Penambahan tema Tahun Baru, Imlek, Ramadan & Cyberpunk, sinkronisasi lisensi promo, dan perbaikan jeda DC",
+  "version": "7.0.63",
+  "changelog": "Kembalikan rumus jeda DC + 5 menit (300d) dan default impor CHID 300d",
   "files": [
     "ui_web.py",
     "lisensi.py",
-    "engine_autopost.py"
+    "engine_autopost.py",
+    "api_ekstra.py"
   ]
 }
