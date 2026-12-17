@@ -244,12 +244,14 @@ def proses_api_submenu(path, body_str):
                 _jml_sesudah = len(_ch_s)
                 if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
                     return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
-            for it in os.listdir(sbx):
-                if it in ("ota_updates", "petong_data") or it.startswith("vcr_sandbox"): continue
-                sp_it = os.path.join(sbx, it)
+            sbx_root_hasil = os.path.join(sbx, "post-dc") if os.path.isdir(os.path.join(sbx, "post-dc")) else sbx
+            for it in os.listdir(sbx_root_hasil):
+                if not it.startswith(("01_", "02_")):
+                    continue
+                sp_it = os.path.join(sbx_root_hasil, it)
                 if os.path.isdir(sp_it):
                     shutil.copytree(sp_it, os.path.join(rd_asli, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
-            cfg_sbx = os.path.join(sbx, "config.json")
+            cfg_sbx = os.path.join(sbx_root_hasil, "config.json") if os.path.exists(os.path.join(sbx_root_hasil, "config.json")) else os.path.join(sbx, "config.json")
             cfg_asli = os.path.join(rd_asli, "config.json")
             if os.path.exists(cfg_sbx):
                 try:
