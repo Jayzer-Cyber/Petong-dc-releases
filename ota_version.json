@@ -1,6 +1,6 @@
 {
-  "version": "7.0.77",
-  "changelog": "Perbaikan penyalinan sandbox voucher CHID (v7.0.77)",
+  "version": "7.0.78",
+  "changelog": "Paksa reload api_ekstra dari ota_updates + global safe copytree via ui_web.py",
   "files": [
     "ui_web.py",
     "lisensi.py",
