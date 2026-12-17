@@ -291,6 +291,20 @@ def proses_api_submenu(path, body_str):
                 except Exception:
                     shutil.copy2(cfg_sbx, cfg_asli)
             shutil.rmtree(sbx, ignore_errors=True)
+            _d_norm = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
+            _ch_norm = {}
+            for _kn, _vn in _d_norm.get("channels", {}).items():
+                if isinstance(_vn, dict) and _vn.get("file"):
+                    _fn_clean = str(_vn["file"]).replace(chr(92), "/").lstrip("/")
+                    for _pref in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                        if _fn_clean.startswith(_pref): _fn_clean = _fn_clean[len(_pref):]
+                    _cid_clean = _kn.partition(":")[0].strip()
+                    _vn["file"] = _fn_clean
+                    _ch_norm[f"{_cid_clean}:{_fn_clean}"] = _vn
+            if _ch_norm:
+                _d_norm["channels"] = _ch_norm
+                json.dump(_d_norm, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            _ch_s = _d_norm.get("channels", {})
             _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("01_"))
             _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("02_"))
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
