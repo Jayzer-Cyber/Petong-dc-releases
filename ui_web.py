@@ -1,4 +1,17 @@
 
+# === FORCE RELOAD api_ekstra DARI ota_updates SEBELUM BARIS 29 main.py ===
+try:
+    import os as _oa, sys as _sa, importlib.util as _iu
+    _ota_api = _oa.path.join(_oa.path.dirname(_oa.path.abspath(__file__)), "api_ekstra.py")
+    if _oa.path.exists(_ota_api):
+        _sp = _iu.spec_from_file_location("api_ekstra", _ota_api)
+        _md = _iu.module_from_spec(_sp)
+        _sa.modules["api_ekstra"] = _md
+        _sp.loader.exec_module(_md)
+except Exception:
+    pass
+
+
 def _sync_chid_cfg_ke_pesan(_rd_target):
     import os, json
     _cp = os.path.join(_rd_target, "config.json")
