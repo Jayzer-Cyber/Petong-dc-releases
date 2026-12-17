@@ -323,7 +323,7 @@ def proses_api_submenu(path, body_str):
                     continue
                 sp_it = os.path.join(sbx_root_hasil, it)
                 if os.path.isdir(sp_it):
-                    shutil.copytree(sp_it, os.path.join(rd_asli, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    _salin_dir_tanpa_stat(sp_it, os.path.join(rd_asli), copy_function=shutil.copyfile, dirs_exist_ok=True)
             cfg_sbx = os.path.join(sbx_root_hasil, "config.json") if os.path.exists(os.path.join(sbx_root_hasil, "config.json")) else os.path.join(sbx, "config.json")
             cfg_asli = os.path.join(rd_asli, "config.json")
             if os.path.exists(cfg_sbx):
@@ -563,13 +563,13 @@ def proses_api_ekstra_v2(path, body_str):
             for it in os.listdir(src_pesan):
                 if it.startswith(("01_", "02_")):
                     sp, dp = os.path.join(src_pesan, it), os.path.join(sbx, it)
-                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
+                    if os.path.isdir(sp): _salin_dir_tanpa_stat(sp, dp)
             for it in ("tokens.txt", "token.txt", "config.json"):
                 sp, dp = os.path.join(rd_asli, it), os.path.join(sbx, it)
                 if os.path.isfile(sp): shutil.copy2(sp, dp)
             if False:
                 if True:
-                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
+                    if os.path.isdir(sp): _salin_dir_tanpa_stat(sp, dp)
                     else: shutil.copy2(sp, dp)
             cwd_lama = os.getcwd()
             os.chdir(sbx)
