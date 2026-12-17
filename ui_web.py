@@ -121,16 +121,8 @@ def _pasang_ota_installer_aman():
                 return {"ok": False, "msg": f"Gagal memperbarui {fn}: {err_terakhir}"}
         with open(_o.path.join(ota_dir, "ota_local.json"), "w", encoding="utf-8") as fv:
             _j.dump({"version": info.get("remote_version", _m.OTA_VER_BAWAAN)}, fv)
-        for mod_name in [x[:-3] for x in updated]:
-            if mod_name in _s.modules:
-                try:
-                    _il.reload(_s.modules[mod_name])
-                except Exception:
-                    pass
-        if "ui_web" in _s.modules:
-            _uw = _il.reload(_s.modules["ui_web"])
-            if hasattr(_uw, "ambil_html_ui"):
-                _m.ambil_html_ui = getattr(_uw, "ambil_html_ui")
+        # File OTA sudah tersimpan rapi di ota_updates/; tidak perlu reload modul di tengah HTTP request
+        pass
         return {"ok": True, "version": info.get("remote_version"), "updated": updated}
     _m._install_ota_update = _install_ota_update_aman
     _m._ota_installer_patched = True
