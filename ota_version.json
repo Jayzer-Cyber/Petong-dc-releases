@@ -1,6 +1,6 @@
 {
-  "version": "7.0.65",
-  "changelog": "Tambahkan sistem rotasi giliran antrean channel (FIFO / Least-Recently-Sent berbasis last_sent_at) untuk mencegah channel terjebak limit berulang",
+  "version": "7.0.66",
+  "changelog": "Perbaikan migrasi penyimpanan data user, proteksi reset saat update, dan rotasi antrean channel FIFO",
   "files": [
     "ui_web.py",
     "lisensi.py",
