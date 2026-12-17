@@ -205,7 +205,7 @@ def _sync_chid_cfg_ke_pesan(_rd_target):
 
 for _kr_sync in (os.getcwd(), "/sdcard/PetongDC/petong_data", os.path.dirname(os.path.dirname(os.path.abspath(__file__)))): _sync_chid_cfg_ke_pesan(_kr_sync)
 
-HTML_APP = r"""<!DOCTYPE html>
+_HTML_APP = r"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Petong DC</title>
 <style>
