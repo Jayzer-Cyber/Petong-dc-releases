@@ -1,6 +1,6 @@
 {
-  "version": "7.1.07",
-  "changelog": "Anti Errno 13 Permission denied saat eksekusi voucher CHID",
+  "version": "7.1.08",
+  "changelog": "Rollback stabil ke basis v7.0.76 untuk OTA & impor voucher CHID",
   "files": [
     "ui_web.py",
     "lisensi.py",
