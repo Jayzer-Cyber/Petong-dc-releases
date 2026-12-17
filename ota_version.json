@@ -1,6 +1,6 @@
 {
-  "version": "7.0.68",
-  "changelog": "Perbaikan auto-repair 255 channel pesan & pemulihan tema",
+  "version": "7.0.69",
+  "changelog": "Perbaikan pasti pemulihan 255 file channel dari ota_updates ke parent/pesan",
   "files": [
     "ui_web.py",
     "lisensi.py",
