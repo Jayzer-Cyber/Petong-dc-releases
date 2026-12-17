@@ -1,6 +1,6 @@
 {
-  "version": "7.0.84",
-  "changelog": "Bersihkan baris JS statCh agar tidak SyntaxError saat loading",
+  "version": "7.0.85",
+  "changelog": "Sinkronisasi otomatis CHID bersih (split key) dari config.json ke folder pesan/",
   "files": [
     "ui_web.py",
     "lisensi.py",
