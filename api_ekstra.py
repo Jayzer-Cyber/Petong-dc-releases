@@ -271,12 +271,19 @@ def proses_api_submenu(path, body_str):
                 if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
                     return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
             sbx_root_hasil = os.path.join(sbx, "post-dc") if os.path.isdir(os.path.join(sbx, "post-dc")) else sbx
-            for it in os.listdir(sbx_root_hasil):
-                if not it.startswith(("01_", "02_")):
-                    continue
-                sp_it = os.path.join(sbx_root_hasil, it)
-                if os.path.isdir(sp_it):
-                    _salin_hasil_sandbox_aman(sp_it, os.path.join(rd_asli), copy_function=shutil.copyfile, dirs_exist_ok=True)
+            psn_asli = os.path.join(rd_asli, "pesan")
+            os.makedirs(psn_asli, exist_ok=True)
+            for _src_base in (sbx_root_hasil, os.path.join(sbx_root_hasil, "pesan")):
+                if not os.path.isdir(_src_base): continue
+                for it in os.listdir(_src_base):
+                    if not it.startswith(("01_", "02_")): continue
+                    sp_it = os.path.join(_src_base, it)
+                    if os.path.isdir(sp_it):
+                        _salin_hasil_sandbox_aman(sp_it, os.path.join(psn_asli, it))
+                        _salin_hasil_sandbox_aman(sp_it, os.path.join(rd_asli, it))
+            for _nyasar in os.listdir(rd_asli):
+                if _nyasar[:3].isdigit() and "_" in _nyasar and not _nyasar.startswith(("01_", "02_")):
+                    shutil.rmtree(os.path.join(rd_asli, _nyasar), ignore_errors=True)
             cfg_sbx = os.path.join(sbx_root_hasil, "config.json") if os.path.exists(os.path.join(sbx_root_hasil, "config.json")) else os.path.join(sbx, "config.json")
             cfg_asli = os.path.join(rd_asli, "config.json")
             if os.path.exists(cfg_sbx):
