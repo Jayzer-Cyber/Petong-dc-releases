@@ -1145,7 +1145,15 @@ async function segarkanPesan(){
   if(!bar){bar=document.createElement("div");bar.id="barPesan";bar.style.cssText="font-size:12px;padding:7px;margin:6px 0;background:#0f172a;border:1px solid #334155;border-radius:6px;text-align:center;";srvEl.parentNode.insertBefore(bar,srvEl.previousElementSibling||srvEl);}
   bar.innerHTML=`<div style="margin-bottom:3px"><span style="color:#4ade80;font-weight:bold">🟢 Siap: ${d.hijau}</span> • <span style="color:#facc15;font-weight:bold">🟡 Pesan Kosong: ${d.kuning}</span> • <span style="color:#f87171;font-weight:bold">🔴 No ChID: ${d.merah}</span></div><div style="font-size:11px;color:#94a3b8">🟢 = Siap Kirim | 🟡 = ChID Terisi, Pesan Kosong | 🔴 = ChID Kosong</div>`;let sf=document.getElementById("pilihFile");if(sf){Array.from(sf.options).forEach(o=>{let st=(_stP[o.value]||{}).status||"merah";let ico=st==="hijau"?" 🟢":(st==="kuning"?" 🟡":" 🔴");o.text=labelFileCh(o.value)+ico;});}let sk=document.getElementById("pilihKat"),srv=document.getElementById("pilihSrv");if(sk&&srv&&sk.options.length&&sk.options[0].value==="__UMUM__"){let jH=_allFiles.filter(f=>f.startsWith(srv.value)&&(_stP[f]||{}).status==="hijau").length;sk.options[0].text=`📌 Umum / Utama (${jH} Siap)`;if(sk.value==="__UMUM__")ubahKatPesan();}
 }
-window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setTimeout(segarkanPesan, 400); setInterval(refresh, 800); setInterval(()=>{
+window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setTimeout(segarkanPesan, 400); setInterval(refresh, 800);
+
+setInterval(()=>{
+  if(typeof window._chSiapAsli==="number"){
+    let el=document.getElementById("statCh");
+    if(el && el.innerText!==String(window._chSiapAsli)) el.innerText=window._chSiapAsli;
+  }
+}, 500);
+ setInterval(()=>{
   let now=Date.now();
   if(window._lisExpTs && window._lisExpTs>0){
     let _sisaL=Math.max(0,Math.floor(window._lisExpTs-(now/1000)));
