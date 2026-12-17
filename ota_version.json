@@ -1,11 +1,14 @@
 {
-  "version": "7.0.71",
-  "changelog": "Pulihkan api_ekstra.py lengkap untuk Web UI/APK + helper garis_bawah",
+  "version": "7.0.59",
+  "changelog": "• Pembersihan UI menu Restore & stabilisasi sistem",
   "files": [
     "ui_web.py",
-    "lisensi.py",
     "engine_autopost.py",
     "api_ekstra.py",
-    "safety_guard.py"
+    "utils.py",
+    "catcher.py",
+    "vend_finder.py",
+    "vend_sniper.py",
+    "sniper_radar.py"
   ]
 }
