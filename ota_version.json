@@ -1,6 +1,6 @@
 {
-  "version": "7.0.81",
-  "changelog": "Salin hasil impor voucher CHID langsung ke folder pesan/ agar terbaca di UI APK",
+  "version": "7.0.82",
+  "changelog": "Sinkronisasi indikator Ch Siap di tab Auto (32) dengan tab Pesan",
   "files": [
     "ui_web.py",
     "lisensi.py",
