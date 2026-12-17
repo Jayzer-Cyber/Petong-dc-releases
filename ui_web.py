@@ -1,52 +1,3 @@
-
-# === AUTO_REPAIR_PESAN_OTA ===
-def _ota_repair_storage():
-    try:
-        import os, shutil, sys
-        main_mod = sys.modules.get("__main__")
-        rd = main_mod._get_rd() if (main_mod and hasattr(main_mod, "_get_rd")) else os.getcwd()
-        if not os.path.isdir(rd):
-            return
-        pesan_dir = os.path.join(rd, "pesan")
-        os.makedirs(pesan_dir, exist_ok=True)
-        base_app = os.path.dirname(os.path.abspath(main_mod.__file__)) if (main_mod and hasattr(main_mod, "__file__")) else rd
-        writable_root = os.path.dirname(base_app) if os.path.basename(base_app) == "app" else base_app
-
-        # 1. Migrasi data lama & folder server dari root/base_app ke pesan/
-        for cand in (rd, base_app, writable_root, "/sdcard/PetongDC"):
-            if not os.path.isdir(cand):
-                continue
-            for srv in ("01_The_Lost_Nemo", "02_iHemo"):
-                s_srv = os.path.join(cand, srv)
-                d_srv = os.path.join(pesan_dir, srv)
-                if os.path.isdir(s_srv) and not os.path.exists(d_srv):
-                    shutil.copytree(s_srv, d_srv, dirs_exist_ok=True)
-            old_p = os.path.join(cand, "pesan")
-            if os.path.isdir(old_p) and os.path.abspath(old_p) != os.path.abspath(pesan_dir):
-                shutil.copytree(old_p, pesan_dir, dirs_exist_ok=True)
-            for fn_t in ("token.txt", "tokens.txt"):
-                ot = os.path.join(cand, fn_t)
-                nt = os.path.join(rd, "tokens.txt")
-                if os.path.isfile(ot) and os.path.getsize(ot) > 5 and (not os.path.exists(nt) or os.path.getsize(nt) == 0):
-                    shutil.copy2(ot, nt)
-            ocfg = os.path.join(cand, "config.json")
-            ncfg = os.path.join(rd, "config.json")
-            if os.path.isfile(ocfg) and os.path.getsize(ocfg) > 50 and (not os.path.exists(ncfg) or os.path.getsize(ncfg) <= 220):
-                shutil.copy2(ocfg, ncfg)
-
-        # 2. Salin dari pesan_template jika masih kosong
-        tpl = os.path.join(base_app, "pesan_template")
-        if os.path.isdir(tpl):
-            for it in os.listdir(tpl):
-                sp = os.path.join(tpl, it)
-                dp = os.path.join(pesan_dir, it)
-                if os.path.isdir(sp) and not os.path.exists(dp):
-                    shutil.copytree(sp, dp, dirs_exist_ok=True)
-    except Exception:
-        pass
-
-_ota_repair_storage()
-
 HTML_APP = r"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Petong DC</title>
@@ -212,10 +163,7 @@ a[href*="download_panduan"] button {
   font-size: 12.5px !important;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
 }
-.m-no{display:none}.sw-row{display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin:8px 0 6px;font-size:13px;font-weight:600;color:#e2e8f0}.sw{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}.sw input{opacity:0;width:0;height:0}.sl{position:absolute;cursor:pointer;inset:0;background:#334155;border-radius:24px;transition:.25s}.sl:before{position:absolute;content:'';height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s}input:checked+.sl{background:#10b981}input:checked+.sl:before{transform:translateX(20px)}body.theme-natal{--bg:#12080c;--card:rgba(36,14,20,.88);--bdr:rgba(251,191,36,.28);--blue:#991b1b;--acc:#15803d;background-image:radial-gradient(circle at top right,rgba(220,38,38,.22),transparent 50%),radial-gradient(circle at bottom left,rgba(21,128,61,.25),transparent 55%)}body.theme-natal .hdr{background:linear-gradient(135deg,#991b1b,#14532d);border-bottom:1px solid rgba(251,191,36,.4)}body.theme-natal .banner-top{border-color:rgba(251,191,36,.45);background:linear-gradient(135deg,rgba(127,29,29,.75),rgba(20,83,45,.75))}body.theme-lebaran{--bg:#061712;--card:rgba(12,38,30,.9);--bdr:rgba(251,191,36,.25);--blue:#047857;--acc:#d97706}body.theme-lebaran .hdr{background:linear-gradient(135deg,#065f46,#b45309)}
-body.theme-tahun_baru{--bg:#090d24;--card:rgba(19,25,58,.9);--bdr:rgba(250,204,21,.35);--blue:#1d4ed8;--acc:#eab308}body.theme-tahun_baru .hdr{background:linear-gradient(135deg,#1e1b4b,#b45309);border-bottom:1px solid rgba(250,204,21,.45)}body.theme-tahun_baru .banner-top{border-color:rgba(250,204,21,.45);background:linear-gradient(135deg,rgba(30,27,75,.8),rgba(180,83,9,.65))}
-body.theme-imlek{--bg:#1c0505;--card:rgba(46,10,10,.9);--bdr:rgba(251,191,36,.4);--blue:#b91c1c;--acc:#d97706}body.theme-imlek .hdr{background:linear-gradient(135deg,#991b1b,#b45309);border-bottom:1px solid rgba(251,191,36,.5)}body.theme-imlek .banner-top{border-color:rgba(251,191,36,.5);background:linear-gradient(135deg,rgba(153,27,27,.8),rgba(180,83,9,.65))}
-body.theme-cyberpunk{--bg:#090514;--card:rgba(22,12,46,.9);--bdr:rgba(34,211,238,.4);--blue:#7e22ce;--acc:#06b6d4}body.theme-cyberpunk .hdr{background:linear-gradient(135deg,#581c87,#0e7490);border-bottom:1px solid rgba(34,211,238,.5)}body.theme-cyberpunk .banner-top{border-color:rgba(34,211,238,.45);background:linear-gradient(135deg,rgba(88,28,135,.75),rgba(14,116,144,.75))}.snow-wrap{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden;display:none}body.theme-natal .snow-wrap{display:block}.snowflake{position:absolute;top:-20px;color:#fff;opacity:.75;font-size:13px;animation:fall linear infinite}@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}select.inp, select { background-color:#0f172a !important; color:#f8fafc !important; font-size:13px !important; padding:10px 12px !important; border:1px solid #334155 !important; border-radius:10px !important; max-width:100% !important; }
+.m-no{display:none}.sw-row{display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin:8px 0 6px;font-size:13px;font-weight:600;color:#e2e8f0}.sw{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}.sw input{opacity:0;width:0;height:0}.sl{position:absolute;cursor:pointer;inset:0;background:#334155;border-radius:24px;transition:.25s}.sl:before{position:absolute;content:'';height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s}input:checked+.sl{background:#10b981}input:checked+.sl:before{transform:translateX(20px)}body.theme-natal{--bg:#12080c;--card:rgba(36,14,20,.88);--bdr:rgba(251,191,36,.28);--blue:#991b1b;--acc:#15803d;background-image:radial-gradient(circle at top right,rgba(220,38,38,.22),transparent 50%),radial-gradient(circle at bottom left,rgba(21,128,61,.25),transparent 55%)}body.theme-natal .hdr{background:linear-gradient(135deg,#991b1b,#14532d);border-bottom:1px solid rgba(251,191,36,.4)}body.theme-natal .banner-top{border-color:rgba(251,191,36,.45);background:linear-gradient(135deg,rgba(127,29,29,.75),rgba(20,83,45,.75))}body.theme-lebaran{--bg:#061712;--card:rgba(12,38,30,.9);--bdr:rgba(251,191,36,.25);--blue:#047857;--acc:#d97706}body.theme-lebaran .hdr{background:linear-gradient(135deg,#065f46,#b45309)}.snow-wrap{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden;display:none}body.theme-natal .snow-wrap{display:block}.snowflake{position:absolute;top:-20px;color:#fff;opacity:.75;font-size:13px;animation:fall linear infinite}@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}select.inp, select { background-color:#0f172a !important; color:#f8fafc !important; font-size:13px !important; padding:10px 12px !important; border:1px solid #334155 !important; border-radius:10px !important; max-width:100% !important; }
 </style><style>html,body{max-width:100vw!important;overflow-x:hidden!important}#temaVideoWrap,#temaVideoInner{max-width:100%!important;width:100%!important;overflow:hidden!important;box-sizing:border-box!important}#temaVideoInner video,#temaVideoInner img{max-width:100%!important;width:100%!important;height:auto!important;max-height:220px!important;object-fit:cover!important;display:block!important;box-sizing:border-box!important}</style><style>
 html, body { min-height: 100vh !important; height: auto !important; background-attachment: fixed !important; background-size: cover !important; }
 </style>
@@ -233,7 +181,7 @@ body {
   margin: 0 !important;
   padding-bottom: 0 !important;
 }
-body:not(.theme-natal):not(.theme-lebaran):not(.theme-tahun_baru):not(.theme-imlek):not(.theme-cyberpunk) {
+body:not(.theme-natal):not(.theme-lebaran) {
   background: #0d1321 !important;
 }
 body.theme-natal::before {
@@ -254,21 +202,6 @@ body.theme-lebaran::before {
   z-index: 0 !important;
   pointer-events: none !important;
   background-color: #061712 !important;
-}
-body.theme-tahun_baru::before {
-  content: "" !important; position: fixed !important; inset: -60px !important; z-index: 0 !important; pointer-events: none !important;
-  background-color: #090d24 !important;
-  background-image: radial-gradient(circle at 85% 12%, rgba(250,204,21,.22), transparent 45%), radial-gradient(circle at 15% 88%, rgba(59,130,246,.28), transparent 55%) !important;
-}
-body.theme-imlek::before {
-  content: "" !important; position: fixed !important; inset: -60px !important; z-index: 0 !important; pointer-events: none !important;
-  background-color: #1c0505 !important;
-  background-image: radial-gradient(circle at 85% 10%, rgba(251,191,36,.25), transparent 48%), radial-gradient(circle at 15% 90%, rgba(220,38,38,.32), transparent 55%) !important;
-}
-body.theme-cyberpunk::before {
-  content: "" !important; position: fixed !important; inset: -60px !important; z-index: 0 !important; pointer-events: none !important;
-  background-color: #090514 !important;
-  background-image: radial-gradient(circle at 88% 12%, rgba(34,211,238,.24), transparent 48%), radial-gradient(circle at 12% 88%, rgba(168,85,247,.3), transparent 55%) !important;
 }
 .hdr, #layarUtama, #layarLisensi {
   position: relative !important;
@@ -462,7 +395,7 @@ function applyVideoTema(v){
     }
   }
 }
-function applyTema(t,bg){t=(t||'default').toLowerCase();const _allT=['natal','lebaran','tahun_baru','imlek','cyberpunk'];if(_curTema!==t){_curTema=t;_allT.forEach(x=>document.body.classList.remove('theme-'+x));if(_allT.includes(t))document.body.classList.add('theme-'+t);const _meta={natal:{ic:'❄',tit:'🎄 WINTERFEST × GROWTOPIA EDITION 🎁',sub:'Selamat Natal & Tahun Baru! Semoga profit WL/DL melimpah ❄️',emo:'🎅',bg:'linear-gradient(135deg,#7f1d1d,#14532d)'},lebaran:{ic:'🌙',tit:'🕌 RAMADAN & EID MUBARAK EDITION ✨',sub:'Selamat menunaikan ibadah & merayakan kemenangan! Profit berkah 🌙',emo:'🕌',bg:'linear-gradient(135deg,#065f46,#b45309)'},tahun_baru:{ic:'✨',tit:'🎆 HAPPY NEW YEAR × GROWTOPIA 🥂',sub:'Tahun baru, semangat baru! Semoga makin gacor & profit DL melimpah ✨',emo:'🎆',bg:'linear-gradient(135deg,#1e1b4b,#b45309)'},imlek:{ic:'🏮',tit:'🧧 GONG XI FA CAI × LUNAR EDITION 🏮',sub:'Selamat Tahun Baru Imlek! Semoga hoki & rezeki BGL mengalir deras 🧧',emo:'🐉',bg:'linear-gradient(135deg,#991b1b,#b45309)'},cyberpunk:{ic:'⚡',tit:'⚡ CYBERPUNK NEON PRO EDITION 🤖',sub:'Mode High-Tech aktif! Auto-post stabil & performa maksimal ⚡',emo:'🤖',bg:'linear-gradient(135deg,#581c87,#0e7490)'}};let sw=document.getElementById('snowWrap');if(sw){if(_meta[t]){sw.style.display='block';let h='';for(let i=0;i<18;i++){let l=Math.round(Math.random()*98),d=(5+Math.random()*6).toFixed(1),dl=(Math.random()*5).toFixed(1),sz=10+Math.round(Math.random()*8);h+=`<span class='snowflake' style='left:${l}%;animation-duration:${d}s;animation-delay:-${dl}s;font-size:${sz}px'>${_meta[t].ic}</span>`;}sw.innerHTML=h;}else{sw.style.display='none';sw.innerHTML='';}}let tb=document.getElementById('temaBannerBox'),tc=document.getElementById('temaBannerCard');if(tb){if(_meta[t]){tb.style.display='block';if(tc){tc.style.background=_meta[t].bg;tc.innerHTML=`<div><div style="font-size:13px;font-weight:800;color:#fde047">${_meta[t].tit}</div><div style="font-size:11px;color:#f8fafc;margin-top:2px">${_meta[t].sub}</div></div><div style="font-size:28px">${_meta[t].emo}</div>`;}}else{tb.style.display='none';}}}if(bg&&bg.startsWith('http')&&window._curBgUrl!==bg){window._curBgUrl=bg;document.body.style.backgroundImage=`linear-gradient(rgba(10,14,24,.78),rgba(10,14,24,.88)),url('${bg}')`;document.body.style.backgroundSize='cover';document.body.style.backgroundAttachment='fixed';let bi=document.getElementById('temaBannerImg');if(bi){bi.src=bg;bi.style.display='block';}}}let gagalText="", firstLoad=true, _stP={}, _modeGagal=false;
+function applyTema(t,bg){t=(t||'default').toLowerCase();if(_curTema!==t){_curTema=t;document.body.classList.remove('theme-natal','theme-lebaran');if(t==='natal'||t==='lebaran')document.body.classList.add('theme-'+t);let sw=document.getElementById('snowWrap');if(sw&&t==='natal'&&!sw.innerHTML){let h='';for(let i=0;i<18;i++){let l=Math.round(Math.random()*98),d=(5+Math.random()*6).toFixed(1),dl=(Math.random()*5).toFixed(1),sz=10+Math.round(Math.random()*8);h+=`<span class='snowflake' style='left:${l}%;animation-duration:${d}s;animation-delay:-${dl}s;font-size:${sz}px'>❄</span>`;}sw.innerHTML=h;}let tb=document.getElementById('temaBannerBox');if(tb)tb.style.display=(t==='natal'?'block':'none');}if(bg&&bg.startsWith('http')&&window._curBgUrl!==bg){window._curBgUrl=bg;document.body.style.backgroundImage=`linear-gradient(rgba(10,14,24,.78),rgba(10,14,24,.88)),url('${bg}')`;document.body.style.backgroundSize='cover';document.body.style.backgroundAttachment='fixed';let bi=document.getElementById('temaBannerImg');if(bi){bi.src=bg;bi.style.display='block';}}}let gagalText="", firstLoad=true, _stP={}, _modeGagal=false;
 async function api(p, d={}){let r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); return await r.json();}
 function bukaSub(id){document.querySelectorAll('.sub').forEach(s=>s.classList.remove('act'));document.getElementById(id).classList.add('act');if(id==='m1'){cekSaklarSrv();}if(id==='m2'){isiDropdownTokenAktif();muatStatusToken();muatPemetaan();if(!_allFiles.length)muatDaftarFile().then(isiKatMassal);else isiKatMassal();}if(id==='m3'){isiDropdownTokenAktif();isiDropdownTokenAktif();segarkanPesan();setTimeout(segarkanPesan,300);}if(id==='m9'){muatRiwayatVF();}if(id==='m12'){isiDropdownTokenAktif();muatSniper();muatRadarLog();}}
 function setBadge(id, on){let el=document.getElementById(id);if(!el)return;el.innerText=on?'ON':'OFF';el.className='m-st '+(on?'st-on':'st-off');}
@@ -556,7 +489,7 @@ async function refresh(){
         let _liNow=ld.last_info||window._lastInfoTxt||'';
         let lastInfoHtml=_liNow?`<div id="logLastInfo" style="color:#34d399;margin:3px 0;word-break:break-word">${escH(_liNow)}</div>`:'';
         let subKet=(isSending?'🚀 Sedang memproses pengiriman...':(sisaNow>0?`⏳ ${escH(window._jedaLbl)} (${fmtT(sisaNow)})...`:`⏳ ${escH(window._jedaLbl||'Menunggu jeda antar-channel')}...`));
-        let nTot=ld.items.filter(x=>x.srv==="01_").length,nSiap=ld.items.filter(x=>x.srv==="01_"&&x.sisa<=0&&x.st!=="mati").length,iTot=ld.items.filter(x=>x.srv==="02_").length,iSiap=ld.items.filter(x=>x.srv==="02_"&&x.sisa<=0&&x.st!=="mati").length;lb.innerHTML=`<div style="font-family:monospace;font-size:11px;font-weight:bold;color:#fbbf24;padding-bottom:4px;border-bottom:1px solid #334155">📋 ANTREAN JADWAL (TERDEKAT ➔ TERLAMA)</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:4px 0;margin-bottom:4px;border-bottom:1px dashed #334155"><span><b style="color:#34d399">🦖 Nemo (${nSiap}/${nTot} Siap)</b> &nbsp; <b style="color:#c084fc">🦉 iHemo (${iSiap}/${iTot} Siap)</b></span><span style="color:#94a3b8">${ld.done||0}/${ld.total||0} Jeda</span></div><div id="logScrollArea" style="max-height:230px;overflow-y:auto;padding-bottom:6px;border-bottom:1px dashed #334155">${rows}</div><div style="font-family:monospace;font-size:10.5px;padding:5px 0;margin-bottom:6px;border-bottom:1px solid #1e293b"><span style="color:#f87171;font-weight:bold">Merah=Jeda DC</span> &nbsp; <span style="color:#34d399;font-weight:bold">Hijau=Jeda File</span> &nbsp; <span style="color:#e2e8f0;font-weight:bold">*=Next</span></div><div style="font-family:monospace;font-size:11px;line-height:1.5;color:#cbd5e1"><div style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${ld.aktif_msg||''}</div>${progHtml}${lastInfoHtml}<div id="logJedaStatus" style="color:#fbbf24">${subKet}</div></div>`;
+        let nTot=ld.items.filter(x=>x.srv==="01_").length,nSiap=ld.items.filter(x=>x.srv==="01_"&&x.sisa<=0&&x.st!=="mati").length,iTot=ld.items.filter(x=>x.srv==="02_").length,iSiap=ld.items.filter(x=>x.srv==="02_"&&x.sisa<=0&&x.st!=="mati").length;lb.innerHTML=`<div style="font-family:monospace;font-size:11px;font-weight:bold;color:#fbbf24;padding-bottom:4px;border-bottom:1px solid #334155">📋 ANTREAN JADWAL (TERDEKAT ➔ TERLAMA)</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:4px 0;margin-bottom:4px;border-bottom:1px dashed #334155"><span><b style="color:#34d399">🦖 Nemo (${nSiap}/${nTot} Siap)</b> &nbsp; <b style="color:#c084fc">🦉 iHemo (${iSiap}/${iTot} Siap)</b></span><span style="color:#94a3b8">${ld.done||0}/${ld.total||0} Jeda</span></div><div id="logScrollArea" style="max-height:230px;overflow-y:auto;padding-bottom:6px;border-bottom:1px dashed #334155">${rows}</div><div style="font-family:monospace;font-size:10.5px;padding:5px 0;margin-bottom:6px;border-bottom:1px solid #1e293b"><span style="color:#f87171;font-weight:bold">Merah=Jeda DC</span> &nbsp; <span style="color:#34d399;font-weight:bold">Hijau=Jeda File</span> &nbsp; <span style="color:#e2e8f0;font-weight:bold"></span></div><div style="font-family:monospace;font-size:11px;line-height:1.5;color:#cbd5e1"><div style='white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${ld.aktif_msg||''}</div>${progHtml}${lastInfoHtml}<div id="logJedaStatus" style="color:#fbbf24">${subKet}</div></div>`;
         let sc=document.getElementById('logScrollArea');
         if(sc){
           if(isSending){
