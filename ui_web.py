@@ -19,8 +19,9 @@ def _sync_chid_ke_txt_pesan():
                 for pref in ("post-dc/pesan/", "pesan/", "post-dc/"):
                     if rel.startswith(pref): rel = rel[len(pref):]
                 tf = os.path.join(pd, rel)
-                if cid.isdigit() and rel and os.path.isfile(tf):
-                    old = open(tf, "r", encoding="utf-8", errors="ignore").read()
+                if cid.isdigit() and rel:
+                    os.makedirs(os.path.dirname(tf), exist_ok=True)
+                    old = open(tf, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(tf) else "" 
                     if not old.strip().startswith(f"CHANNEL_ID={cid}"):
                         rest = [b for b in old.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
                         open(tf, "w", encoding="utf-8").write(f"CHANNEL_ID={cid}\n" + "\n".join(rest).strip() + "\n")
