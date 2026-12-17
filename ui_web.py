@@ -1,3 +1,28 @@
+
+def _sync_chid_cfg_ke_pesan(_rd_target):
+    import os, json
+    _cp = os.path.join(_rd_target, "config.json")
+    _pd = os.path.join(_rd_target, "pesan")
+    if not os.path.isfile(_cp) or not os.path.isdir(_pd): return
+    try:
+        _cm = json.load(open(_cp, "r", encoding="utf-8")).get("channels", {})
+        for _raw_key, _inf in _cm.items():
+            if not isinstance(_inf, dict): continue
+            _cid = str(_raw_key).split(":", 1)[0].strip()
+            if not _cid.isdigit(): continue
+            _rel = _inf.get("file", "").replace("\\", "/").lstrip("/")
+            if _rel.startswith("pesan/"): _rel = _rel[6:]
+            if not _rel: continue
+            _tf = os.path.join(_pd, _rel)
+            if os.path.isfile(_tf):
+                _old = open(_tf, "r", encoding="utf-8", errors="ignore").read()
+                if not _old.strip().startswith(f"CHID:{_cid}"):
+                    _rest = [b for b in _old.splitlines() if not b.strip().startswith("CHID:")]
+                    with open(_tf, "w", encoding="utf-8") as _fw:
+                        _fw.write((f"CHID:{_cid}\n" + "\n".join(_rest).strip()).strip() + "\n")
+    except Exception:
+        pass
+
 import os as _os_hook, sys as _sys_hook, importlib as _imp_hook, shutil as _sh_hook
 
 def _copytree_android_safe(src, dst, *args, **kwargs):
@@ -59,6 +84,8 @@ def _ota_repair_storage():
         kandidat_rd.add(_os.path.dirname(here))
     kandidat_rd.add(_os.getcwd())
     kandidat_rd.add("/sdcard/PetongDC/petong_data")
+    for _kr in list(kandidat_rd):
+        if os.path.isdir(_kr): _sync_chid_cfg_ke_pesan(_kr)
 
     for rd in kandidat_rd:
         if not rd or not _os.path.isdir(rd):
