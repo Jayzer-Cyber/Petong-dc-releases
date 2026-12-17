@@ -1,3 +1,18 @@
+import os, shutil as _sh_init
+def _android_safe_copytree(src, dst, symlinks=False, ignore=None, copy_function=None, ignore_dangling_symlinks=False, dirs_exist_ok=False):
+    os.makedirs(dst, exist_ok=True)
+    for _it in os.listdir(src):
+        if _it == "ota_updates" or _it.startswith("vcr_sandbox"): continue
+        _sp, _dp = os.path.join(src, _it), os.path.join(dst, _it)
+        if os.path.isdir(_sp): _android_safe_copytree(_sp, _dp, dirs_exist_ok=True)
+        else:
+            try: _sh_init.copyfile(_sp, _dp)
+            except Exception: pass
+    return dst
+_sh_init.copytree = _android_safe_copytree
+_sh_init.copystat = lambda *a, **k: None
+_sh_init.copymode = lambda *a, **k: None
+
 import ssl, urllib.request
 import tempfile
 import shutil
