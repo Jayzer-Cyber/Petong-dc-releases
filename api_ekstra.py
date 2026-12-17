@@ -96,6 +96,21 @@ def _simpan_status_saklar(st):
     json.dump(st, open(p, "w", encoding="utf-8"), indent=2)
 
 
+
+def _salin_dir_tanpa_stat(src, dst):
+    for r, dirs, files in os.walk(src):
+        dirs[:] = [d for d in dirs if d not in ("post-dc", "ota_updates", "__pycache__", ".git", "backup") and not d.lstrip(".").startswith("vcr_sandbox")]
+        rel = os.path.relpath(r, src)
+        t_dir = dst if rel == "." else os.path.join(dst, rel)
+        os.makedirs(t_dir, exist_ok=True)
+        for fn in files:
+            sf, df = os.path.join(r, fn), os.path.join(t_dir, fn)
+            try:
+                with open(sf, "rb") as f1, open(df, "wb") as f2:
+                    f2.write(f1.read())
+            except Exception:
+                pass
+
 def proses_api_submenu(path, body_str):
     if path == "/api/impor_chid":
         import urllib.request, builtins, io, contextlib
@@ -121,8 +136,8 @@ def proses_api_submenu(path, body_str):
             for it in os.listdir(rd_asli):
                 sp = os.path.join(rd_asli, it)
                 if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                    shutil.copytree(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
-                    shutil.copytree(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    _salin_dir_tanpa_stat(sp, os.path.join(sbx_pd, it))
+                    _salin_dir_tanpa_stat(sp, os.path.join(sbx_psn, it))
                 elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
                     shutil.copyfile(sp, os.path.join(sbx_pd, it))
             for _tf in ("tokens.txt", "token.txt"):
@@ -245,7 +260,7 @@ def proses_api_submenu(path, body_str):
                         for it in os.listdir(base_src):
                             sp = os.path.join(base_src, it)
                             if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                                shutil.copytree(sp, os.path.join(rd_asli, it), dirs_exist_ok=True)
+                                _salin_dir_tanpa_stat(sp, os.path.join(rd_asli, it)); _salin_dir_tanpa_stat(sp, os.path.join(rd_asli, "pesan", it))
                 _cp_sync = os.path.join(rd_asli, "config.json")
                 _cfg_s = json.load(open(_cp_sync, encoding="utf-8")) if os.path.exists(_cp_sync) else {"channels": {}}
                 _ch_s = _cfg_s.setdefault("channels", {})
