@@ -1,9 +1,9 @@
 
-def _salin_hasil_sandbox_aman(src_dir, dst_dir):
+def _salin_hasil_sandbox_aman(src_dir, dst_dir, **kwargs):
     import os
     skip_dirs = {"ota_updates", "post-dc", "__pycache__", ".git", "backup"}
     for root, dirs, files in os.walk(src_dir):
-        dirs[:] = [d for d in dirs if d not in skip_dirs and not d.startswith("vcr_sandbox")]
+        dirs[:] = [d for d in dirs if d not in skip_dirs and not d.lstrip(".").startswith("vcr_sandbox")]
         rel = os.path.relpath(root, src_dir)
         target_root = dst_dir if rel == "." else os.path.join(dst_dir, rel)
         os.makedirs(target_root, exist_ok=True)
@@ -22,6 +22,7 @@ def _salin_hasil_sandbox_aman(src_dir, dst_dir):
                     fd.write(fs.read())
             except Exception as e:
                 print(f"[WARN] Lewati {f}: {e}")
+
 
 import ssl, urllib.request
 import tempfile
@@ -122,8 +123,8 @@ def proses_api_submenu(path, body_str):
             for it in os.listdir(rd_asli):
                 sp = os.path.join(rd_asli, it)
                 if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                    _salin_hasil_sandbox_aman(sp, os.path.join(sbx_pd), copy_function=shutil.copyfile, dirs_exist_ok=True)
-                    _salin_hasil_sandbox_aman(sp, os.path.join(sbx_psn), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    _salin_hasil_sandbox_aman(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    _salin_hasil_sandbox_aman(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
                 elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
                     shutil.copyfile(sp, os.path.join(sbx_pd, it))
             for _tf in ("tokens.txt", "token.txt"):
