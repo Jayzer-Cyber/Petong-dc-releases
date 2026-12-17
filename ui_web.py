@@ -1519,3 +1519,7 @@ setTimeout(cekOtaOtomatis, 2500);
 })();
 </script>
 </body></html>"""
+
+
+def ambil_html_ui(*args, **kwargs):
+    return _HTML_APP
