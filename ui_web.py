@@ -1,3 +1,36 @@
+import os as _oa, sys as _sa, shutil as _sh_g, importlib.util as _iu
+def _safe_copytree_global(src, dst, *a, **kw):
+    skip = {"post-dc", "ota_updates", "__pycache__", ".git", "backup"}
+    for r, dirs, files in _oa.walk(src):
+        dirs[:] = [d for d in dirs if d not in skip and not d.lstrip(".").startswith("vcr_sandbox")]
+        rel = _oa.path.relpath(r, src)
+        td = dst if rel == "." else _oa.path.join(dst, rel)
+        _oa.makedirs(td, exist_ok=True)
+        for fn in files:
+            if fn.endswith((".pyc", ".pyo")): continue
+            try:
+                with open(_oa.path.join(r, fn), "rb") as f1, open(_oa.path.join(td, fn), "wb") as f2:
+                    f2.write(f1.read())
+            except Exception:
+                pass
+    return dst
+_sh_g.copytree = _safe_copytree_global
+try:
+    _ota_api = _oa.path.join(_oa.path.dirname(_oa.path.abspath(__file__)), "api_ekstra.py")
+    if _oa.path.exists(_ota_api):
+        _sp = _iu.spec_from_file_location("api_ekstra", _ota_api)
+        _md = _iu.module_from_spec(_sp)
+        _sa.modules["api_ekstra"] = _md
+        _sp.loader.exec_module(_md)
+        for _mn in ("__main__", "main"):
+            _mo = _sa.modules.get(_mn)
+            if _mo:
+                for _fn in ("proses_api_submenu", "proses_api_ekstra_v2"):
+                    if hasattr(_md, _fn):
+                        setattr(_mo, _fn, getattr(_md, _fn))
+except Exception:
+    pass
+
 import os as _oa, sys as _sa, importlib.util as _iu
 try:
     _ota_api = _oa.path.join(_oa.path.dirname(_oa.path.abspath(__file__)), "api_ekstra.py")
