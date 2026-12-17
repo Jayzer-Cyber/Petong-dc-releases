@@ -1,4 +1,20 @@
 
+# === INJEKSI ANTI NAMEERROR GARIS_BAWAH ===
+def _inj_ui_helpers():
+    import builtins, sys
+    def _ga(*a, **k): return "=" * 40
+    def _gt(*a, **k): return "-" * 40
+    def _gb(*a, **k): return "=" * 40
+    def _cb(t="", *a, **k): print(f"| {t}")
+    for nm, fn in [("garis_atas", _ga), ("garis_tengah", _gt), ("garis_bawah", _gb), ("cetak_baris", _cb)]:
+        setattr(builtins, nm, fn)
+        for mod_nm in ("__main__", "utils"):
+            m = sys.modules.get(mod_nm)
+            if m and not hasattr(m, nm):
+                setattr(m, nm, fn)
+_inj_ui_helpers()
+
+
 def garis_atas(judul=""):
     print(f"=== {judul} ===")
 
@@ -230,7 +246,7 @@ def proses_api_submenu(path, body_str):
                                     _cm.Fore = type("F", (), {"__getattr__": lambda s, n: ""})()
                                     _cm.init = lambda **kw: None
                                     sys.modules["colorama"] = _cm
-                            _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
+                            _inj_ui_helpers(); isi_py = "def garis_atas(*a,**k): return \"========================================\"\ndef garis_tengah(*a,**k): return \"----------------------------------------\"\ndef garis_bawah(*a,**k): return \"========================================\"\ndef cetak_baris(t=\"\",*a,**k): print(f\"| {t}\")\n" + isi_py; _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
                     except Exception as _ex_vcr:
@@ -580,7 +596,7 @@ def proses_api_ekstra_v2(path, body_str):
                 os._exit = lambda code=0: (_ for _ in ()).throw(SystemExit(code))
                 try:
                     with contextlib.redirect_stdout(out_buf):
-                        _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
+                        _inj_ui_helpers(); isi_py = "def garis_atas(*a,**k): return \"========================================\"\ndef garis_tengah(*a,**k): return \"----------------------------------------\"\ndef garis_bawah(*a,**k): return \"========================================\"\ndef cetak_baris(t=\"\",*a,**k): print(f\"| {t}\")\n" + isi_py; _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                 except SystemExit:
                     pass
                 finally:
