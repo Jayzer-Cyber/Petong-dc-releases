@@ -52,6 +52,40 @@ def _ota_repair_storage():
 
 _ota_repair_storage()
 
+def _sync_chid_cfg_ke_pesan(_rd_target):
+    import os as _os, json as _js
+    _cp = _os.path.join(_rd_target, "config.json")
+    _pd = _os.path.join(_rd_target, "pesan")
+    if not _os.path.isfile(_cp) or not _os.path.isdir(_pd):
+        return 0
+    _jml = 0
+    try:
+        _cm = _js.load(open(_cp, "r", encoding="utf-8")).get("channels", {})
+        for _raw_key, _inf in _cm.items():
+            if not isinstance(_inf, dict):
+                continue
+            _cid = str(_raw_key).split(":", 1)[0].strip()
+            if not _cid.isdigit():
+                continue
+            _rel = str(_inf.get("file", "")).replace("\\", "/").lstrip("/")
+            if _rel.startswith("pesan/"):
+                _rel = _rel[6:]
+            if not _rel:
+                continue
+            _tf = _os.path.join(_pd, _rel)
+            if _os.path.isfile(_tf):
+                _old = open(_tf, "r", encoding="utf-8", errors="ignore").read()
+                if not _old.strip().startswith(f"CHID:{_cid}"):
+                    _rest = [b for b in _old.splitlines() if not b.strip().startswith("CHID:")]
+                    with open(_tf, "w", encoding="utf-8") as _fw:
+                        _fw.write((f"CHID:{_cid}\n" + "\n".join(_rest).strip()).strip() + "\n")
+                    _jml += 1
+    except Exception:
+        pass
+    return _jml
+
+for _kr_sync in (os.getcwd(), "/sdcard/PetongDC/petong_data", os.path.dirname(os.path.dirname(os.path.abspath(__file__)))): _sync_chid_cfg_ke_pesan(_kr_sync)
+
 HTML_APP = r"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Petong DC</title>
