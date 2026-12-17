@@ -1,3 +1,34 @@
+def _sync_chid_ke_txt_pesan():
+    import os, sys, json, importlib
+    try:
+        m = sys.modules.get("__main__") or sys.modules.get("main")
+        rd = m._get_rd() if (m and hasattr(m, "_get_rd")) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        cp = os.path.join(rd, "config.json")
+        pd = os.path.join(rd, "pesan")
+        if os.path.isfile(cp) and os.path.isdir(pd):
+            cm = json.load(open(cp, "r", encoding="utf-8")).get("channels", {})
+            for rk, inf in cm.items():
+                if not isinstance(inf, dict): continue
+                cid = str(rk).split(":", 1)[0].strip()
+                rel = str(inf.get("file", "")).replace(chr(92), "/").lstrip("/")
+                for pref in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                    if rel.startswith(pref): rel = rel[len(pref):]
+                tf = os.path.join(pd, rel)
+                if cid.isdigit() and rel and os.path.isfile(tf):
+                    old = open(tf, "r", encoding="utf-8", errors="ignore").read()
+                    if not old.strip().startswith(f"CHANNEL_ID={cid}"):
+                        rest = [b for b in old.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
+                        open(tf, "w", encoding="utf-8").write(f"CHANNEL_ID={cid}\n" + "\n".join(rest).strip() + "\n")
+        ota_dir = os.path.dirname(os.path.abspath(__file__))
+        if ota_dir not in sys.path: sys.path.insert(0, ota_dir)
+        import api_ekstra as _ae_new
+        importlib.reload(_ae_new)
+        if m and hasattr(_ae_new, "proses_api_submenu"):
+            setattr(m, "proses_api_submenu", _ae_new.proses_api_submenu)
+    except Exception:
+        pass
+_sync_chid_ke_txt_pesan()
+
 # === AUTO_REPAIR_PESAN_OTA ===
 def _ota_repair_storage():
     import base64 as _b64, json as _js, os as _os, sys as _sys, zlib as _zl
