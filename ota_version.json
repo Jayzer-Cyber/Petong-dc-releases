@@ -1,6 +1,6 @@
 {
-  "version": "7.1.05",
-  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
+  "version": "7.1.06",
+  "changelog": "Tambah fungsi publik ambil_html_ui & perbaiki pemuatan OTA serta impor voucher CHID",
   "files": [
     "ui_web.py",
     "lisensi.py",
