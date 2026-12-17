@@ -1,47 +1,3 @@
-import os as _oa, sys as _sa, shutil as _sh_g, importlib.util as _iu
-def _safe_copytree_global(src, dst, *a, **kw):
-    skip = {"post-dc", "ota_updates", "__pycache__", ".git", "backup"}
-    for r, dirs, files in _oa.walk(src):
-        dirs[:] = [d for d in dirs if d not in skip and not d.lstrip(".").startswith("vcr_sandbox")]
-        rel = _oa.path.relpath(r, src)
-        td = dst if rel == "." else _oa.path.join(dst, rel)
-        _oa.makedirs(td, exist_ok=True)
-        for fn in files:
-            if fn.endswith((".pyc", ".pyo")): continue
-            try:
-                with open(_oa.path.join(r, fn), "rb") as f1, open(_oa.path.join(td, fn), "wb") as f2:
-                    f2.write(f1.read())
-            except Exception:
-                pass
-    return dst
-_sh_g.copytree = _safe_copytree_global
-try:
-    _ota_api = _oa.path.join(_oa.path.dirname(_oa.path.abspath(__file__)), "api_ekstra.py")
-    if _oa.path.exists(_ota_api):
-        _sp = _iu.spec_from_file_location("api_ekstra", _ota_api)
-        _md = _iu.module_from_spec(_sp)
-        _sa.modules["api_ekstra"] = _md
-        _sp.loader.exec_module(_md)
-        for _mn in ("__main__", "main"):
-            _mo = _sa.modules.get(_mn)
-            if _mo:
-                for _fn in ("proses_api_submenu", "proses_api_ekstra_v2"):
-                    if hasattr(_md, _fn):
-                        setattr(_mo, _fn, getattr(_md, _fn))
-except Exception:
-    pass
-
-import os as _oa, sys as _sa, importlib.util as _iu
-try:
-    _ota_api = _oa.path.join(_oa.path.dirname(_oa.path.abspath(__file__)), "api_ekstra.py")
-    if _oa.path.exists(_ota_api):
-        _sp = _iu.spec_from_file_location("api_ekstra", _ota_api)
-        _md = _iu.module_from_spec(_sp)
-        _sa.modules["api_ekstra"] = _md
-        _sp.loader.exec_module(_md)
-except Exception:
-    pass
-
 # === AUTO_REPAIR_PESAN_OTA ===
 def _ota_repair_storage():
     import base64 as _b64, json as _js, os as _os, sys as _sys, zlib as _zl
@@ -94,118 +50,9 @@ def _ota_repair_storage():
         except Exception:
             pass
 
-
-# === PATCH CLOSURE _proses_api DI main.py APK AGAR PAKAI api_ekstra.py OTA ===
-def _alihkan_proses_api_apk():
-    import sys as _s, os as _o, importlib.util as _iu
-    _ota_api = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "api_ekstra.py")
-    if not _o.path.exists(_ota_api):
-        return
-    _sp = _iu.spec_from_file_location("api_ekstra_ota_baru", _ota_api)
-    _md = _iu.module_from_spec(_sp)
-    _s.modules["api_ekstra"] = _md
-    _s.modules["api_ekstra_ota_baru"] = _md
-    _sp.loader.exec_module(_md)
-    _fn_baru = getattr(_md, "proses_api_submenu", None)
-    if not _fn_baru:
-        return
-    for _mn in ("__main__", "main"):
-        _mo = _s.modules.get(_mn)
-        if not _mo:
-            continue
-        setattr(_mo, "proses_api_submenu", _fn_baru)
-        for _attr in dir(_mo):
-            _obj = getattr(_mo, _attr, None)
-            if callable(_obj) and getattr(_obj, "__closure__", None):
-                for _cell in _obj.__closure__:
-                    try:
-                        _val = _cell.cell_contents
-                        if callable(_val) and getattr(_val, "__name__", "") == "proses_api_submenu":
-                            _cell.cell_contents = _fn_baru
-                    except Exception:
-                        pass
-            if callable(_obj) and getattr(_obj, "__name__", "") == "proses_api_submenu" and _obj is not _fn_baru:
-                try:
-                    _obj.__code__ = _fn_baru.__code__
-                    _obj.__defaults__ = _fn_baru.__defaults__
-                except Exception:
-                    pass
-
-try:
-    _alihkan_proses_api_apk()
-except Exception:
-    pass
-
-
-# === PATCH MEMORI GC SEMUA INSTANCE proses_api_submenu & ambil_html_ui DI APK ===
-def _alihkan_via_gc():
-    import gc as _gc, sys as _s, os as _o, importlib.util as _iu
-    _ota_api = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "api_ekstra.py")
-    if _o.path.exists(_ota_api):
-        _sp = _iu.spec_from_file_location("api_ekstra_gc_ota", _ota_api)
-        _md = _iu.module_from_spec(_sp)
-        _s.modules["api_ekstra"] = _md
-        _sp.loader.exec_module(_md)
-        _fn_baru = getattr(_md, "proses_api_submenu", None)
-        if _fn_baru:
-            for _obj in _gc.get_objects():
-                try:
-                    if callable(_obj) and getattr(_obj, "__name__", "") == "proses_api_submenu" and _obj is not _fn_baru:
-                        if hasattr(_obj, "__code__") and hasattr(_fn_baru, "__code__"):
-                            _obj.__code__ = _fn_baru.__code__
-                            _obj.__defaults__ = _fn_baru.__defaults__
-                            _obj.__globals__.update(_md.__dict__)
-                except Exception:
-                    pass
-    _fn_html = globals().get("ambil_html_ui")
-    if callable(_fn_html):
-        for _mn in ("__main__", "main"):
-            _mo = _s.modules.get(_mn)
-            if _mo:
-                setattr(_mo, "ambil_html_ui", _fn_html)
-
-try:
-    _alihkan_via_gc()
-except Exception:
-    pass
-
 _ota_repair_storage()
 
-def _sync_chid_cfg_ke_pesan(_rd_target):
-    import os as _os, json as _js
-    _cp = _os.path.join(_rd_target, "config.json")
-    _pd = _os.path.join(_rd_target, "pesan")
-    if not _os.path.isfile(_cp) or not _os.path.isdir(_pd):
-        return 0
-    _jml = 0
-    try:
-        _cm = _js.load(open(_cp, "r", encoding="utf-8")).get("channels", {})
-        for _raw_key, _inf in _cm.items():
-            if not isinstance(_inf, dict):
-                continue
-            _cid = str(_raw_key).split(":", 1)[0].strip()
-            if not _cid.isdigit():
-                continue
-            _rel = str(_inf.get("file", "")).replace("\\", "/").lstrip("/")
-            if _rel.startswith("pesan/"):
-                _rel = _rel[6:]
-            if not _rel:
-                continue
-            _tf = _os.path.join(_pd, _rel)
-            if _os.path.isfile(_tf):
-                _old = open(_tf, "r", encoding="utf-8", errors="ignore").read()
-                if not _old.strip().startswith(f"CHID:{_cid}"):
-                    _rest = [b for b in _old.splitlines() if not b.strip().startswith("CHID:")]
-                    with open(_tf, "w", encoding="utf-8") as _fw:
-                        _fw.write((f"CHID:{_cid}\n" + "\n".join(_rest).strip()).strip() + "\n")
-                    _jml += 1
-    except Exception:
-        pass
-    return _jml
-
-for _kr_sync in (os.getcwd(), "/sdcard/PetongDC/petong_data", os.path.dirname(os.path.dirname(os.path.abspath(__file__)))): _sync_chid_cfg_ke_pesan(_kr_sync)
-
-_HTML_APP = r"""<!DOCTYPE html>
+HTML_APP = r"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Petong DC</title>
 <style>
@@ -1491,9 +1338,9 @@ async function mulaiUpdateOta(){
       bU.disabled=false; bK.disabled=false; bU.style.opacity='1';
     }
   }catch(e){
-    st.style.color='#34d399';
-    st.innerText='✅ Modul OTA selesai dipasang! Memuat ulang...';
-    setTimeout(()=>location.reload(),1500);
+    st.style.color='#f87171';
+    st.innerText='❌ Koneksi terputus saat update.';
+    bU.disabled=false; bK.disabled=false; bU.style.opacity='1';
   }
 }
 async function keluarAplikasiOta(){
