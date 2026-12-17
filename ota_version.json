@@ -1,6 +1,6 @@
 {
-  "version": "7.0.67",
-  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
+  "version": "7.0.68",
+  "changelog": "Perbaikan auto-repair 255 channel pesan & pemulihan tema",
   "files": [
     "ui_web.py",
     "lisensi.py",
