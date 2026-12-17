@@ -94,6 +94,48 @@ def _ota_repair_storage():
         except Exception:
             pass
 
+
+# === PATCH CLOSURE _proses_api DI main.py APK AGAR PAKAI api_ekstra.py OTA ===
+def _alihkan_proses_api_apk():
+    import sys as _s, os as _o, importlib.util as _iu
+    _ota_api = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "api_ekstra.py")
+    if not _o.path.exists(_ota_api):
+        return
+    _sp = _iu.spec_from_file_location("api_ekstra_ota_baru", _ota_api)
+    _md = _iu.module_from_spec(_sp)
+    _s.modules["api_ekstra"] = _md
+    _s.modules["api_ekstra_ota_baru"] = _md
+    _sp.loader.exec_module(_md)
+    _fn_baru = getattr(_md, "proses_api_submenu", None)
+    if not _fn_baru:
+        return
+    for _mn in ("__main__", "main"):
+        _mo = _s.modules.get(_mn)
+        if not _mo:
+            continue
+        setattr(_mo, "proses_api_submenu", _fn_baru)
+        for _attr in dir(_mo):
+            _obj = getattr(_mo, _attr, None)
+            if callable(_obj) and getattr(_obj, "__closure__", None):
+                for _cell in _obj.__closure__:
+                    try:
+                        _val = _cell.cell_contents
+                        if callable(_val) and getattr(_val, "__name__", "") == "proses_api_submenu":
+                            _cell.cell_contents = _fn_baru
+                    except Exception:
+                        pass
+            if callable(_obj) and getattr(_obj, "__name__", "") == "proses_api_submenu" and _obj is not _fn_baru:
+                try:
+                    _obj.__code__ = _fn_baru.__code__
+                    _obj.__defaults__ = _fn_baru.__defaults__
+                except Exception:
+                    pass
+
+try:
+    _alihkan_proses_api_apk()
+except Exception:
+    pass
+
 _ota_repair_storage()
 
 def _sync_chid_cfg_ke_pesan(_rd_target):
