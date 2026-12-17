@@ -1,127 +1,3 @@
-
-
-
-
-def _sync_chid_cfg_ke_pesan(_rd_target):
-    import os, json
-    _cp = os.path.join(_rd_target, "config.json")
-    _pd = os.path.join(_rd_target, "pesan")
-    if not os.path.isfile(_cp) or not os.path.isdir(_pd): return
-    try:
-        _cm = json.load(open(_cp, "r", encoding="utf-8")).get("channels", {})
-        for _raw_key, _inf in _cm.items():
-            if not isinstance(_inf, dict): continue
-            _cid = str(_raw_key).split(":", 1)[0].strip()
-            if not _cid.isdigit(): continue
-            _rel = _inf.get("file", "").replace("\\", "/").lstrip("/")
-            if _rel.startswith("pesan/"): _rel = _rel[6:]
-            if not _rel: continue
-            _tf = os.path.join(_pd, _rel)
-            if os.path.isfile(_tf):
-                _old = open(_tf, "r", encoding="utf-8", errors="ignore").read()
-                if not _old.strip().startswith(f"CHID:{_cid}"):
-                    _rest = [b for b in _old.splitlines() if not b.strip().startswith("CHID:")]
-                    with open(_tf, "w", encoding="utf-8") as _fw:
-                        _fw.write((f"CHID:{_cid}\n" + "\n".join(_rest).strip()).strip() + "\n")
-    except Exception:
-        pass
-
-import os as _os_hook, sys as _sys_hook, importlib as _imp_hook, shutil as _sh_hook
-
-def _copytree_android_safe(src, dst, *args, **kwargs):
-    skip = {"ota_updates", "post-dc", "__pycache__", ".git", "backup"}
-    for root, dirs, files in _os_hook.walk(src):
-        dirs[:] = [d for d in dirs if d not in skip and not d.lstrip(".").startswith("vcr_sandbox")]
-        rel = _os_hook.path.relpath(root, src)
-        t_root = dst if rel == "." else _os_hook.path.join(dst, rel)
-        _os_hook.makedirs(t_root, exist_ok=True)
-        for f in files:
-            if f.endswith((".pyc", ".pyo")): continue
-            sf, df = _os_hook.path.join(root, f), _os_hook.path.join(t_root, f)
-            try:
-                if _os_hook.path.exists(df):
-                    try: _os_hook.chmod(df, 0o666)
-                    except Exception: pass
-                with open(sf, "rb") as fs, open(df, "wb") as fd:
-                    fd.write(fs.read())
-            except Exception:
-                pass
-    return dst
-
-_sh_hook.copytree = _copytree_android_safe
-_ota_dir_hook = _os_hook.path.dirname(_os_hook.path.abspath(__file__))
-if _ota_dir_hook not in _sys_hook.path:
-    _sys_hook.path.insert(0, _ota_dir_hook)
-try:
-    import api_ekstra as _ae_hook
-    _imp_hook.reload(_ae_hook)
-    for _mod_name in ("__main__", "main"):
-        if _mod_name in _sys_hook.modules:
-            _m_obj = _sys_hook.modules[_mod_name]
-            for _fn_name in ("proses_api_submenu", "proses_api_ekstra_v2"):
-                if hasattr(_ae_hook, _fn_name):
-                    setattr(_m_obj, _fn_name, getattr(_ae_hook, _fn_name))
-
-except Exception:
-    pass
-
-
-# === HOT-RELOAD PATCH _install_ota_update ANTI TIMEOUT & ANTI CRASH dir(ui_web)[0] ===
-def _pasang_ota_installer_aman():
-    import sys as _s, os as _o, json as _j, time as _t, urllib.request as _ur, importlib as _il
-    _m = _s.modules.get("__main__")
-    if not _m or getattr(_m, "_ota_installer_patched", False):
-        return
-    def _install_ota_update_aman():
-        info = _m._cek_ota_update()
-        if not info.get("ok"):
-            return {"ok": False, "msg": "Gagal terhubung ke server update: " + info.get("msg", "")}
-        ota_dir = _m._get_ota_dir()
-        files = info.get("files") or ["ui_web.py"]
-        updated = []
-        for fn in files:
-            fn = _o.path.basename(str(fn).strip())
-            if not fn.endswith(".py"):
-                continue
-            url_f = f"{_m.OTA_REPO_RAW}/{fn}?t={int(_t.time())}"
-            tmp_p = _o.path.join(ota_dir, fn + ".tmp")
-            dst_p = _o.path.join(ota_dir, fn)
-            sukses_file = False
-            err_terakhir = ""
-            for percobaan in range(3):
-                try:
-                    req = _ur.Request(url_f, headers={"User-Agent": "PetongOTA/1.0"})
-                    with _ur.urlopen(req, context=_m._SSL_CTX_OTA, timeout=45) as resp:
-                        raw_py = resp.read()
-                    src_txt = raw_py.decode("utf-8")
-                    compile(src_txt, fn, "exec")
-                    with open(tmp_p, "wb") as ft:
-                        ft.write(raw_py)
-                    _o.replace(tmp_p, dst_p)
-                    updated.append(fn)
-                    sukses_file = True
-                    break
-                except Exception as e:
-                    err_terakhir = str(e)
-                    if _o.path.exists(tmp_p):
-                        try: _o.remove(tmp_p)
-                        except Exception: pass
-                    _t.sleep(1)
-            if not sukses_file:
-                return {"ok": False, "msg": f"Gagal memperbarui {fn}: {err_terakhir}"}
-        with open(_o.path.join(ota_dir, "ota_local.json"), "w", encoding="utf-8") as fv:
-            _j.dump({"version": info.get("remote_version", _m.OTA_VER_BAWAAN)}, fv)
-        # File OTA sudah tersimpan rapi di ota_updates/; tidak perlu reload modul di tengah HTTP request
-        pass
-        return {"ok": True, "version": info.get("remote_version"), "updated": updated}
-    _m._install_ota_update = _install_ota_update_aman
-    _m._ota_installer_patched = True
-
-try:
-    _pasang_ota_installer_aman()
-except Exception:
-    pass
-
 # === AUTO_REPAIR_PESAN_OTA ===
 def _ota_repair_storage():
     import base64 as _b64, json as _js, os as _os, sys as _sys, zlib as _zl
@@ -144,8 +20,6 @@ def _ota_repair_storage():
         kandidat_rd.add(_os.path.dirname(here))
     kandidat_rd.add(_os.getcwd())
     kandidat_rd.add("/sdcard/PetongDC/petong_data")
-    for _kr in list(kandidat_rd):
-        if os.path.isdir(_kr): _sync_chid_cfg_ke_pesan(_kr)
 
     for rd in kandidat_rd:
         if not rd or not _os.path.isdir(rd):
@@ -625,7 +499,7 @@ async function refresh(){
       let _d=Math.floor(_sisaL/86400),_h=Math.floor((_sisaL%86400)/3600),_m=Math.floor((_sisaL%3600)/60),_sc=_sisaL%60;
       document.getElementById('sewaBadge').innerText=`${_d}H ${_h}J ${_m}M ${_sc}D`;
     }
-    document.getElementById('statTk').innerText=s.jml_token;document.getElementById("statCh").innerText = (typeof window._chSiapAsli==="number" ? window._chSiapAsli : (s.ch_siap || s.channels || 0));
+    document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=s.jml_ch;
     document.getElementById('statRun').innerText=s.aktif?'ON':'OFF';document.getElementById('statRun').style.color=s.aktif?'#34d399':'#f87171';
     let bdr=document.getElementById("bdRun");if(bdr){bdr.innerText=s.aktif?"ON":"OFF";bdr.style.color=s.aktif?"#34d399":"#f87171";bdr.style.background=s.aktif?"rgba(16,185,129,.18)":"";bdr.style.borderColor=s.aktif?"rgba(52,211,153,.4)":"";}
     let br=document.getElementById('btnRun');
@@ -1222,7 +1096,7 @@ async function perpanjangVoucher(){let r=await api('/api/aktivasi',{token:docume
 function salinDev(){let el=document.getElementById('devIdBox');el.select();document.execCommand('copy');tampilPopupModern(true,"Device ID Disalin",el.value);}
 function tutupGagal(){_modeGagal=false;refresh();}function lihatGagal(){_modeGagal=true;let lb=document.getElementById("logBox");if(!lb)return;lb.innerHTML=`<div style="font-family:system-ui,sans-serif;background:#1e1b2e;border:1px solid #ef4444;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#f87171;font-size:12px">⚠️ CATATAN CHANNEL GAGAL</b><button class="btn btn-sec" style="width:auto;padding:3px 9px;margin:0;font-size:11px" onclick="tutupGagal()">✖ Tutup</button></div><div style="white-space:pre-wrap;font-size:11px;color:#fecaca;line-height:1.45;min-height:110px">${gagalText||"Tidak ada catatan gagal."}</div></div>`;}
 async function segarkanPesan(){
-  const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;_stP=d.files||{};window._chSiapAsli=d.hijau;let _elCh=document.getElementById("statCh");if(_elCh)_elCh.innerText=d.hijau;
+  const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;_stP=d.files||{};
   if(!_allFiles || !_allFiles.length){
     _allFiles = Object.keys(_stP).sort();
     if(document.getElementById("pilihSrv")) ubahSrvPesan();
@@ -1232,15 +1106,7 @@ async function segarkanPesan(){
   if(!bar){bar=document.createElement("div");bar.id="barPesan";bar.style.cssText="font-size:12px;padding:7px;margin:6px 0;background:#0f172a;border:1px solid #334155;border-radius:6px;text-align:center;";srvEl.parentNode.insertBefore(bar,srvEl.previousElementSibling||srvEl);}
   bar.innerHTML=`<div style="margin-bottom:3px"><span style="color:#4ade80;font-weight:bold">🟢 Siap: ${d.hijau}</span> • <span style="color:#facc15;font-weight:bold">🟡 Pesan Kosong: ${d.kuning}</span> • <span style="color:#f87171;font-weight:bold">🔴 No ChID: ${d.merah}</span></div><div style="font-size:11px;color:#94a3b8">🟢 = Siap Kirim | 🟡 = ChID Terisi, Pesan Kosong | 🔴 = ChID Kosong</div>`;let sf=document.getElementById("pilihFile");if(sf){Array.from(sf.options).forEach(o=>{let st=(_stP[o.value]||{}).status||"merah";let ico=st==="hijau"?" 🟢":(st==="kuning"?" 🟡":" 🔴");o.text=labelFileCh(o.value)+ico;});}let sk=document.getElementById("pilihKat"),srv=document.getElementById("pilihSrv");if(sk&&srv&&sk.options.length&&sk.options[0].value==="__UMUM__"){let jH=_allFiles.filter(f=>f.startsWith(srv.value)&&(_stP[f]||{}).status==="hijau").length;sk.options[0].text=`📌 Umum / Utama (${jH} Siap)`;if(sk.value==="__UMUM__")ubahKatPesan();}
 }
-window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setTimeout(segarkanPesan, 400); setInterval(refresh, 800);
-
-setInterval(()=>{
-  if(typeof window._chSiapAsli==="number"){
-    let el=document.getElementById("statCh");
-    if(el && el.innerText!==String(window._chSiapAsli)) el.innerText=window._chSiapAsli;
-  }
-}, 500);
- setInterval(()=>{
+window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setInterval(refresh, 800); setInterval(()=>{
   let now=Date.now();
   if(window._lisExpTs && window._lisExpTs>0){
     let _sisaL=Math.max(0,Math.floor(window._lisExpTs-(now/1000)));
@@ -1472,9 +1338,9 @@ async function mulaiUpdateOta(){
       bU.disabled=false; bK.disabled=false; bU.style.opacity='1';
     }
   }catch(e){
-    st.style.color='#4ade80';
-    st.innerText='✅ Modul OTA selesai dipasang! Memuat ulang...';
-    setTimeout(function(){ location.reload(true); }, 1800);
+    st.style.color='#f87171';
+    st.innerText='❌ Koneksi terputus saat update.';
+    bU.disabled=false; bK.disabled=false; bU.style.opacity='1';
   }
 }
 async function keluarAplikasiOta(){
