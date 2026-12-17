@@ -1,6 +1,6 @@
 {
-  "version": "7.0.69",
-  "changelog": "Perbaikan pasti pemulihan 255 file channel dari ota_updates ke parent/pesan",
+  "version": "7.0.70",
+  "changelog": "Perbaikan NameError garis_bawah saat impor voucher CHID di APK",
   "files": [
     "ui_web.py",
     "lisensi.py",
