@@ -43,7 +43,7 @@ def dapatkan_username_token(token_str):
     if token_str in _CACHE_USERNAME_TOKEN:
         return _CACHE_USERNAME_TOKEN[token_str]
     try:
-        from safety_guard import buat_headers_aman as _bha_u; r = requests.get(USER_API, headers=_bha_u(token_str), timeout=8)
+        r = requests.get(USER_API, headers={"Authorization": token_str}, timeout=8)
         if r.status_code == 200:
             uname = r.json().get("username", "me")
             _CACHE_USERNAME_TOKEN[token_str] = uname
@@ -181,8 +181,6 @@ def simpan_jadwal_config(channel_configs):
                 data["channels"][cid]["waktu_limit_dc"] = c.get("waktu_limit_dc", 0)
                 data["channels"][cid]["slowmode_terakhir"] = c.get("slowmode_terakhir", 0)
                 data["channels"][cid]["last_sent_at"] = c.get("last_sent_at", 0)
-                data["channels"][cid]["last_st"] = c.get("last_st", "")
-                data["channels"][cid]["last_ok_ts"] = c.get("last_ok_ts", 0)
         with open("config.json", "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
     except Exception:
@@ -253,8 +251,6 @@ def muat_konfigurasi():
                     "last_sent_at": float(info.get("last_sent_at", 0) or 0),
                     "slowmode_terakhir": info.get("slowmode_terakhir", 0) if info.get("waktu_berikutnya", 0) > time.time() else 0,
                     "status": "jeda" if info.get("waktu_berikutnya", 0) > time.time() else "siap",
-                    "last_st": info.get("last_st", ""),
-                    "last_ok_ts": info.get("last_ok_ts", 0),
                     "last_message_id": None, "user_id": None, "percobaan_gagal": 0,
                 }
         except FileNotFoundError:
@@ -403,15 +399,8 @@ def _worker_autopost():
             for _c_lim in channel_configs.values():
                 if _c_lim.get("waktu_limit_dc", 0) > _c_lim.get("waktu_kirim_berikutnya", 0):
                     _c_lim["waktu_kirim_berikutnya"] = _c_lim["waktu_limit_dc"]
-            if channel_configs and all(c.get("token_mati") for c in channel_configs.values()):
-                BG_STATE["last_info"] = "⛔ Auto-Post dihentikan otomatis: Semua token aktif mati / ter-skip!"
-                BG_STATE["aktif"] = False
-                BG_STATE["jeda_selesai"] = 0
-                BG_STATE["pesan_status"] = "Dihentikan otomatis (Semua token mati)"
-                print(Fore.RED + "\n[STOP OTOMATIS] Semua token aktif mati / ter-skip. Auto-Post dihentikan!", flush=True)
-                break
             siap_kirim = [(cid, c) for cid, c in channel_configs.items() if not c.get("token_mati") and _now_loop >= c["waktu_kirim_berikutnya"] and _now_loop >= c.get("waktu_limit_dc", 0)]
-            siap_kirim.sort(key=lambda item: (0 if item[1].get("last_st") in ("limit", "gagal") else 1, item[1].get("last_ok_ts", 0)))
+            siap_kirim.sort(key=lambda item: (float(item[1].get("last_sent_at", 0) or 0), float(item[1].get("waktu_kirim_berikutnya", 0) or 0), item[1]["percobaan_gagal"]))
             for idx, (ch_id, cfg) in enumerate(siap_kirim):
                 if BG_STATE["stop_event"].is_set():
                     break
@@ -463,7 +452,7 @@ def _worker_autopost():
                         msg_id = r.json().get("id")
                         terkirim_nyata, ket_verif = verifikasi_pesan_terkirim(cfg.get("real_cid", str(ch_id).partition(":")[0]), msg_id, headers)
                         if terkirim_nyata:
-                            cfg["status"] = "sukses"; cfg["last_st"] = "sukses"; cfg["last_ok_ts"] = time.time()
+                            cfg["status"] = "sukses"; cfg["last_st"] = "sukses"
                             cfg["percobaan_gagal"] = 0
                             cfg["last_message_id"] = msg_id
                             tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN)
@@ -541,18 +530,6 @@ def _worker_autopost():
                         total_429 = int(sisa) + 3 + cfg["jeda_channel"]
                         cfg["waktu_limit_dc"] = sekarang_429 + sisa + 3
                         cfg["waktu_kirim_berikutnya"] = sekarang_429 + total_429
-                        if sisa > 300:
-                            _srv_prefix = str(ch_id).partition(":")[2][:3]
-                            for _c_other_id, _c_other in channel_configs.items():
-                                if int(_c_other.get("nomor_token", 0)) == int(cfg["nomor_token"]) and not _c_other.get("token_mati"):
-                                    if not _srv_prefix or str(_c_other_id).partition(":")[2].startswith(_srv_prefix):
-                                        if _c_other.get("waktu_kirim_berikutnya", 0) <= sekarang_429:
-                                            _c_other["status"] = "limit"
-                                            _c_other["last_st"] = "limit"
-                                            _c_other["percobaan_gagal"] = 0
-                                            _c_other["waktu_limit_dc"] = sekarang_429 + sisa + 3
-                                            _c_other["waktu_kirim_berikutnya"] = sekarang_429 + int(sisa) + 3 + _c_other.get("jeda_channel", 0)
-                            simpan_jadwal_config(channel_configs)
                         if sisa > 10:
                             cfg["status"] = "limit"; cfg["last_st"] = "limit"
                             cfg["percobaan_gagal"] = 0
