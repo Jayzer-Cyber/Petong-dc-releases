@@ -15,23 +15,10 @@ for _fn_u, _fv_u in [("garis_atas", garis_atas), ("garis_tengah", garis_tengah),
 
 
 def _ambil_dir_kerja():
-    for mod_nm in ("main", "__main__"):
-        m = sys.modules.get(mod_nm)
-        if m and hasattr(m, "_get_rd"):
-            try:
-                rd_m = m._get_rd()
-                if rd_m and os.path.isdir(rd_m):
-                    return rd_m
-            except Exception:
-                pass
     t_dir = os.path.join(os.path.expanduser("~"), "post-dc")
     if os.path.exists(t_dir) and os.path.exists(os.path.join(t_dir, "config.json")):
         return t_dir
     base_app = os.path.dirname(os.path.abspath(__file__))
-    if os.path.basename(base_app) == "ota_updates":
-        return os.path.dirname(base_app)
-    if os.path.basename(base_app) == "petong_data":
-        return base_app
     d_dir = os.path.join(base_app, "petong_data")
     os.makedirs(d_dir, exist_ok=True)
     return d_dir
@@ -245,7 +232,6 @@ def proses_api_submenu(path, body_str):
                 if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
                     return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
             for it in os.listdir(sbx):
-                if it in ("ota_updates", "petong_data") or it.startswith("vcr_sandbox"): continue
                 sp_it = os.path.join(sbx, it)
                 if os.path.isdir(sp_it):
                     shutil.copytree(sp_it, os.path.join(rd_asli, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
