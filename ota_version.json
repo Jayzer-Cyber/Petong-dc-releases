@@ -1,6 +1,6 @@
 {
-  "version": "7.0.75",
-  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
+  "version": "7.0.77",
+  "changelog": "Perbaikan penyalinan sandbox voucher CHID (v7.0.77)",
   "files": [
     "ui_web.py",
     "lisensi.py",
