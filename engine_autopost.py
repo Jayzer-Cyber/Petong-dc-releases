@@ -180,6 +180,7 @@ def simpan_jadwal_config(channel_configs):
                 data["channels"][cid]["waktu_berikutnya"] = c["waktu_kirim_berikutnya"]
                 data["channels"][cid]["waktu_limit_dc"] = c.get("waktu_limit_dc", 0)
                 data["channels"][cid]["slowmode_terakhir"] = c.get("slowmode_terakhir", 0)
+                data["channels"][cid]["last_sent_at"] = c.get("last_sent_at", 0)
                 data["channels"][cid]["last_st"] = c.get("last_st", "")
                 data["channels"][cid]["last_ok_ts"] = c.get("last_ok_ts", 0)
         with open("config.json", "w", encoding="utf-8") as f:
@@ -249,6 +250,7 @@ def muat_konfigurasi():
                     "jeda_channel": int(info.get("jeda", waktu_jeda) or waktu_jeda),
                     "waktu_kirim_berikutnya": info.get("waktu_berikutnya", 0),
                     "waktu_limit_dc": info.get("waktu_limit_dc", 0),
+                    "last_sent_at": float(info.get("last_sent_at", 0) or 0),
                     "slowmode_terakhir": info.get("slowmode_terakhir", 0) if info.get("waktu_berikutnya", 0) > time.time() else 0,
                     "status": "jeda" if info.get("waktu_berikutnya", 0) > time.time() else "siap",
                     "last_st": info.get("last_st", ""),
@@ -480,6 +482,7 @@ def _worker_autopost():
                             total_jeda = slowmode_dc + jeda_aman_min + jitter_detik
                             cfg["waktu_limit_dc"] = (sekarang_ok + slowmode_dc) if slowmode_dc > 0 else 0
                             cfg["waktu_kirim_berikutnya"] = sekarang_ok + total_jeda
+                            cfg["last_sent_at"] = sekarang_ok
                             simpan_jadwal_config(channel_configs)
                             rincian = f"DC {format_waktu(slowmode_dc)} + Extra {format_waktu(cfg['jeda_channel'])}" + (f" + Jitter {jitter_detik}d" if jitter_detik > 0 else "")
                             bersihkan_layar()
