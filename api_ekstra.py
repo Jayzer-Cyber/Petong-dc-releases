@@ -1,4 +1,21 @@
 
+def garis_atas(judul=""):
+    print(f"=== {judul} ===")
+
+def garis_tengah():
+    print("-" * 40)
+
+def garis_bawah():
+    print("=" * 40)
+
+def cetak_baris(teks=""):
+    print(f"| {teks}")
+
+import builtins as _bt_ui
+for _fn_ui in (garis_atas, garis_tengah, garis_bawah, cetak_baris):
+    setattr(_bt_ui, _fn_ui.__name__, _fn_ui)
+
+
 def _salin_hasil_sandbox_aman(src_dir, dst_dir, **kwargs):
     import os
     skip_dirs = {"ota_updates", "post-dc", "__pycache__", ".git", "backup"}
