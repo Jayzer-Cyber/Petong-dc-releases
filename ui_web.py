@@ -3,10 +3,15 @@ def _sync_chid_ke_txt_pesan():
     try:
         m = sys.modules.get("__main__") or sys.modules.get("main")
         rd = m._get_rd() if (m and hasattr(m, "_get_rd")) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        cp = os.path.join(rd, "config.json")
         pd = os.path.join(rd, "pesan")
-        if os.path.isfile(cp) and os.path.isdir(pd):
-            cm = json.load(open(cp, "r", encoding="utf-8")).get("channels", {})
+        cm = {}
+        for _cand_cp in (os.path.join(rd, "config.json"), os.path.join(rd, "post-dc", "config.json"), os.path.join(pd, "config.json")):
+            if os.path.isfile(_cand_cp):
+                try:
+                    cm.update(json.load(open(_cand_cp, "r", encoding="utf-8")).get("channels", {}))
+                except Exception:
+                    pass
+        if cm and os.path.isdir(pd):
             for rk, inf in cm.items():
                 if not isinstance(inf, dict): continue
                 cid = str(rk).split(":", 1)[0].strip()
