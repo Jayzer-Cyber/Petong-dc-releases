@@ -629,7 +629,7 @@ def _worker_autopost():
                             _catat_log_gagal(ch_id, cfg, "GAGAL HTTP 404 (Channel ID Salah / Dihapus)")
                             hasil_notif = Fore.RED + f"[GAGAL 404] {label}: ID Channel tidak valid (dihentikan)."
                         else:
-                            jeda_ulang = 30 if cfg["percobaan_gagal"] <= 3 else 300
+                            jeda_ulang = 30 if cfg["percobaan_gagal"] <= 1 else 300
                             cfg["pesan_error"] = f"HTTP {r.status_code}"
                             cfg["waktu_kirim_berikutnya"] = time.time() + jeda_ulang
                             BG_STATE["last_info"] = f"❌ {label}: Gagal HTTP {r.status_code}"
@@ -640,7 +640,7 @@ def _worker_autopost():
                 except Exception as e:
                     cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                     cfg["percobaan_gagal"] += 1
-                    jeda_ulang = 15 if cfg["percobaan_gagal"] <= 3 else 120
+                    jeda_ulang = 15 if cfg["percobaan_gagal"] <= 1 else 120
                     cfg["waktu_kirim_berikutnya"] = time.time() + jeda_ulang
                     tampilkan_progress_kirim(100, "GAGAL KONEKSI TERPUTUS", Fore.RED)
                     print("")
