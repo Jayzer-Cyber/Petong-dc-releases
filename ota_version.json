@@ -1,6 +1,6 @@
 {
-  "version": "7.1.06",
-  "changelog": "Tambah fungsi publik ambil_html_ui & perbaiki pemuatan OTA serta impor voucher CHID",
+  "version": "7.1.07",
+  "changelog": "Anti Errno 13 Permission denied saat eksekusi voucher CHID",
   "files": [
     "ui_web.py",
     "lisensi.py",
