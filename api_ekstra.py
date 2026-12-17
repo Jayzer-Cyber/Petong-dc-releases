@@ -294,12 +294,12 @@ def proses_api_submenu(path, body_str):
                         for it in os.listdir(base_src):
                             sp = os.path.join(base_src, it)
                             if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                                _salin_dir_tanpa_stat(sp, os.path.join(rd_asli, it)); _salin_dir_tanpa_stat(sp, os.path.join(rd_asli, "pesan", it))
+                                _salin_dir_tanpa_stat(sp, os.path.join(rd_asli, "pesan", it))
                 _cp_sync = os.path.join(rd_asli, "config.json")
                 _cfg_s = json.load(open(_cp_sync, encoding="utf-8")) if os.path.exists(_cp_sync) else {"channels": {}}
                 _ch_s = _cfg_s.setdefault("channels", {})
-                for _r_s, _, _fs_s in os.walk(rd_asli):
-                    _rel_d = os.path.relpath(_r_s, rd_asli).replace("\\", "/")
+                for _r_s, _, _fs_s in os.walk(os.path.join(rd_asli, "pesan")):
+                    _rel_d = os.path.relpath(_r_s, os.path.join(rd_asli, "pesan")).replace("\\", "/")
                     if not _rel_d.startswith(("01_", "02_")): continue
                     for _fn_s in _fs_s:
                         if not _fn_s.endswith(".txt"): continue
@@ -406,7 +406,7 @@ def proses_api_ekstra_v2(path, body_str):
         items = []
         seen_files = set()
         for srv_dir in ("01_The_Lost_Nemo", "02_iHemo"):
-            sp = os.path.join(rd, srv_dir)
+            sp = os.path.join(rd, "pesan", srv_dir) if os.path.isdir(os.path.join(rd, "pesan", srv_dir)) else os.path.join(rd, srv_dir)
             if not os.path.isdir(sp):
                 continue
             for root_d, _, fnames in os.walk(sp):
