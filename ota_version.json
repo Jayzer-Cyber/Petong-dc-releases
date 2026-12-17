@@ -1,6 +1,6 @@
 {
-  "version": "7.0.86",
-  "changelog": "Pulihkan helper garis_bawah/atas/tengah di api_ekstra.py & bsp_apk.py anti NameError",
+  "version": "7.0.87",
+  "changelog": "Unduh ulang modul lengkap v7.0.87 setelah koneksi terputus",
   "files": [
     "ui_web.py",
     "lisensi.py",
