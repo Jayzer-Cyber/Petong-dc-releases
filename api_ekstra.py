@@ -1,61 +1,3 @@
-
-# === SINKRONISASI CHID CONFIG.JSON -> FOLDER PESAN ===
-def _sync_chid_cfg_ke_pesan(_rd_target):
-    import os as _os, json as _js
-    _cp = _os.path.join(_rd_target, "config.json")
-    _pd = _os.path.join(_rd_target, "pesan")
-    if not _os.path.isfile(_cp) or not _os.path.isdir(_pd):
-        return 0
-    _jml = 0
-    try:
-        _cm = _js.load(open(_cp, "r", encoding="utf-8")).get("channels", {})
-        for _raw_key, _inf in _cm.items():
-            if not isinstance(_inf, dict):
-                continue
-            _cid = str(_raw_key).split(":", 1)[0].strip()
-            if not _cid.isdigit():
-                continue
-            _rel = str(_inf.get("file", "")).replace("\\", "/").lstrip("/")
-            if _rel.startswith("pesan/"):
-                _rel = _rel[6:]
-            if not _rel:
-                continue
-            _tf = _os.path.join(_pd, _rel)
-            if _os.path.isfile(_tf):
-                _old = open(_tf, "r", encoding="utf-8", errors="ignore").read()
-                if not _old.strip().startswith(f"CHID:{_cid}"):
-                    _rest = [b for b in _old.splitlines() if not b.strip().startswith("CHID:")]
-                    with open(_tf, "w", encoding="utf-8") as _fw:
-                        _fw.write((f"CHID:{_cid}\n" + "\n".join(_rest).strip()).strip() + "\n")
-                    _jml += 1
-    except Exception:
-        pass
-    return _jml
-
-
-# === ANTI ERRNO 13 SANDBOX COPY ===
-import shutil as _sh_vcr, os as _os_vcr
-def _copytree_vcr_aman(src, dst, *args, **kwargs):
-    skip = {"post-dc", "ota_updates", "__pycache__", ".git", "backup"}
-    for root, dirs, files in _os_vcr.walk(src):
-        dirs[:] = [d for d in dirs if d not in skip and not d.lstrip(".").startswith("vcr_sandbox")]
-        rel = _os_vcr.path.relpath(root, src)
-        t_root = dst if rel == "." else _os_vcr.path.join(dst, rel)
-        _os_vcr.makedirs(t_root, exist_ok=True)
-        for f in files:
-            if f.endswith((".pyc", ".pyo")): continue
-            sf, df = _os_vcr.path.join(root, f), _os_vcr.path.join(t_root, f)
-            try:
-                if _os_vcr.path.exists(df):
-                    try: _os_vcr.chmod(df, 0o666)
-                    except Exception: pass
-                with open(sf, "rb") as fs, open(df, "wb") as fd:
-                    fd.write(fs.read())
-            except Exception:
-                pass
-    return dst
-_sh_vcr.copytree = _copytree_vcr_aman
-
 import ssl, urllib.request
 import tempfile
 import shutil
@@ -130,21 +72,6 @@ def _simpan_status_saklar(st):
     json.dump(st, open(p, "w", encoding="utf-8"), indent=2)
 
 
-
-def _salin_dir_tanpa_stat(src, dst):
-    for r, dirs, files in os.walk(src):
-        dirs[:] = [d for d in dirs if d not in ("post-dc", "ota_updates", "__pycache__", ".git", "backup") and not d.lstrip(".").startswith("vcr_sandbox")]
-        rel = os.path.relpath(r, src)
-        t_dir = dst if rel == "." else os.path.join(dst, rel)
-        os.makedirs(t_dir, exist_ok=True)
-        for fn in files:
-            sf, df = os.path.join(r, fn), os.path.join(t_dir, fn)
-            try:
-                with open(sf, "rb") as f1, open(df, "wb") as f2:
-                    f2.write(f1.read())
-            except Exception:
-                pass
-
 def proses_api_submenu(path, body_str):
     if path == "/api/impor_chid":
         import urllib.request, builtins, io, contextlib
@@ -170,8 +97,8 @@ def proses_api_submenu(path, body_str):
             for it in os.listdir(rd_asli):
                 sp = os.path.join(rd_asli, it)
                 if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                    _salin_dir_tanpa_stat(sp, os.path.join(sbx_pd, it))
-                    _salin_dir_tanpa_stat(sp, os.path.join(sbx_psn, it))
+                    shutil.copytree(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    shutil.copytree(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
                 elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
                     shutil.copyfile(sp, os.path.join(sbx_pd, it))
             for _tf in ("tokens.txt", "token.txt"):
@@ -209,20 +136,6 @@ def proses_api_submenu(path, body_str):
 
             cwd_lama = os.getcwd()
             home_lama = os.environ.get("HOME", "")
-            import shutil as _sh_vcr
-            def _safe_ct_vcr(src, dst, symlinks=False, ignore=None, copy_function=None, ignore_dangling_symlinks=False, dirs_exist_ok=False):
-                os.makedirs(dst, exist_ok=True)
-                for _it in os.listdir(src):
-                    if _it == "ota_updates" or _it.startswith("vcr_sandbox"): continue
-                    _sp, _dp = os.path.join(src, _it), os.path.join(dst, _it)
-                    if os.path.isdir(_sp): _safe_ct_vcr(_sp, _dp, dirs_exist_ok=True)
-                    else:
-                        try: _sh_vcr.copyfile(_sp, _dp)
-                        except Exception: pass
-                return dst
-            _sh_vcr.copytree = _safe_ct_vcr
-            _sh_vcr.copystat = lambda *a, **k: None
-            _sh_vcr.copymode = lambda *a, **k: None
             os.environ["HOME"] = sbx
             try:
                 import lisensi as _lis_vcr
@@ -308,12 +221,12 @@ def proses_api_submenu(path, body_str):
                         for it in os.listdir(base_src):
                             sp = os.path.join(base_src, it)
                             if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                                _salin_dir_tanpa_stat(sp, os.path.join(rd_asli, "pesan", it))
+                                shutil.copytree(sp, os.path.join(rd_asli, it), dirs_exist_ok=True)
                 _cp_sync = os.path.join(rd_asli, "config.json")
                 _cfg_s = json.load(open(_cp_sync, encoding="utf-8")) if os.path.exists(_cp_sync) else {"channels": {}}
                 _ch_s = _cfg_s.setdefault("channels", {})
-                for _r_s, _, _fs_s in os.walk(os.path.join(rd_asli, "pesan")):
-                    _rel_d = os.path.relpath(_r_s, os.path.join(rd_asli, "pesan")).replace("\\", "/")
+                for _r_s, _, _fs_s in os.walk(rd_asli):
+                    _rel_d = os.path.relpath(_r_s, rd_asli).replace("\\", "/")
                     if not _rel_d.startswith(("01_", "02_")): continue
                     for _fn_s in _fs_s:
                         if not _fn_s.endswith(".txt"): continue
@@ -328,7 +241,7 @@ def proses_api_submenu(path, body_str):
                                         del _ch_s[_ok]
                                     _ch_s.setdefault(f"{_cid_v}:{_rel_f}", {"file": _rel_f, "jeda": 0, "token_ke": 1})
                 json.dump(_cfg_s, open(_cp_sync, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-                _sync_chid_cfg_ke_pesan(rd_asli); _jml_sesudah = len(_ch_s)
+                _jml_sesudah = len(_ch_s)
                 if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
                     return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
             sbx_root_hasil = os.path.join(sbx, "post-dc") if os.path.isdir(os.path.join(sbx, "post-dc")) else sbx
@@ -337,7 +250,7 @@ def proses_api_submenu(path, body_str):
                     continue
                 sp_it = os.path.join(sbx_root_hasil, it)
                 if os.path.isdir(sp_it):
-                    _salin_dir_tanpa_stat(sp_it, os.path.join(rd_asli), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    shutil.copytree(sp_it, os.path.join(rd_asli, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
             cfg_sbx = os.path.join(sbx_root_hasil, "config.json") if os.path.exists(os.path.join(sbx_root_hasil, "config.json")) else os.path.join(sbx, "config.json")
             cfg_asli = os.path.join(rd_asli, "config.json")
             if os.path.exists(cfg_sbx):
@@ -420,7 +333,7 @@ def proses_api_ekstra_v2(path, body_str):
         items = []
         seen_files = set()
         for srv_dir in ("01_The_Lost_Nemo", "02_iHemo"):
-            sp = os.path.join(rd, "pesan", srv_dir) if os.path.isdir(os.path.join(rd, "pesan", srv_dir)) else os.path.join(rd, srv_dir)
+            sp = os.path.join(rd, srv_dir)
             if not os.path.isdir(sp):
                 continue
             for root_d, _, fnames in os.walk(sp):
@@ -577,13 +490,13 @@ def proses_api_ekstra_v2(path, body_str):
             for it in os.listdir(src_pesan):
                 if it.startswith(("01_", "02_")):
                     sp, dp = os.path.join(src_pesan, it), os.path.join(sbx, it)
-                    if os.path.isdir(sp): _salin_dir_tanpa_stat(sp, dp)
+                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
             for it in ("tokens.txt", "token.txt", "config.json"):
                 sp, dp = os.path.join(rd_asli, it), os.path.join(sbx, it)
                 if os.path.isfile(sp): shutil.copy2(sp, dp)
             if False:
                 if True:
-                    if os.path.isdir(sp): _salin_dir_tanpa_stat(sp, dp)
+                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
                     else: shutil.copy2(sp, dp)
             cwd_lama = os.getcwd()
             os.chdir(sbx)
