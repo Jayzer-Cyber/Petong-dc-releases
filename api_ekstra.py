@@ -1,68 +1,3 @@
-
-# === INJEKSI ANTI NAMEERROR GARIS_BAWAH ===
-def _inj_ui_helpers():
-    import builtins, sys
-    def _ga(*a, **k): return "=" * 40
-    def _gt(*a, **k): return "-" * 40
-    def _gb(*a, **k): return "=" * 40
-    def _cb(t="", *a, **k): print(f"| {t}")
-    try:
-        import utils as _u_mod
-    except Exception:
-        _u_mod = None
-    for nm, fn in [("garis_atas", _ga), ("garis_tengah", _gt), ("garis_bawah", _gb), ("cetak_baris", _cb)]:
-        setattr(builtins, nm, fn)
-        if _u_mod and not hasattr(_u_mod, nm):
-            setattr(_u_mod, nm, fn)
-        for mod_nm in ("__main__", "utils"):
-            m = sys.modules.get(mod_nm)
-            if m and not hasattr(m, nm):
-                setattr(m, nm, fn)
-_inj_ui_helpers()
-
-
-def garis_atas(judul=""):
-    print(f"=== {judul} ===")
-
-def garis_tengah():
-    print("-" * 40)
-
-def garis_bawah():
-    print("=" * 40)
-
-def cetak_baris(teks=""):
-    print(f"| {teks}")
-
-import builtins as _bt_ui
-for _fn_ui in (garis_atas, garis_tengah, garis_bawah, cetak_baris):
-    setattr(_bt_ui, _fn_ui.__name__, _fn_ui)
-
-
-def _salin_hasil_sandbox_aman(src_dir, dst_dir, **kwargs):
-    import os
-    skip_dirs = {"ota_updates", "post-dc", "__pycache__", ".git", "backup"}
-    for root, dirs, files in os.walk(src_dir):
-        dirs[:] = [d for d in dirs if d not in skip_dirs and not d.lstrip(".").startswith("vcr_sandbox")]
-        rel = os.path.relpath(root, src_dir)
-        target_root = dst_dir if rel == "." else os.path.join(dst_dir, rel)
-        os.makedirs(target_root, exist_ok=True)
-        for f in files:
-            if f.endswith((".pyc", ".pyo")):
-                continue
-            s_file = os.path.join(root, f)
-            d_file = os.path.join(target_root, f)
-            try:
-                if os.path.exists(d_file):
-                    try:
-                        os.chmod(d_file, 0o666)
-                    except Exception:
-                        pass
-                with open(s_file, "rb") as fs, open(d_file, "wb") as fd:
-                    fd.write(fs.read())
-            except Exception as e:
-                print(f"[WARN] Lewati {f}: {e}")
-
-
 import ssl, urllib.request
 import tempfile
 import shutil
@@ -162,8 +97,8 @@ def proses_api_submenu(path, body_str):
             for it in os.listdir(rd_asli):
                 sp = os.path.join(rd_asli, it)
                 if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                    _salin_hasil_sandbox_aman(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
-                    _salin_hasil_sandbox_aman(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    shutil.copytree(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    shutil.copytree(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
                 elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
                     shutil.copyfile(sp, os.path.join(sbx_pd, it))
             for _tf in ("tokens.txt", "token.txt"):
@@ -252,7 +187,7 @@ def proses_api_submenu(path, body_str):
                                     _cm.Fore = type("F", (), {"__getattr__": lambda s, n: ""})()
                                     _cm.init = lambda **kw: None
                                     sys.modules["colorama"] = _cm
-                            _inj_ui_helpers(); isi_py = "def garis_atas(*a,**k): return \"========================================\"\ndef garis_tengah(*a,**k): return \"----------------------------------------\"\ndef garis_bawah(*a,**k): return \"========================================\"\ndef cetak_baris(t=\"\",*a,**k): print(f\"| {t}\")\n" + isi_py; _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
+                            _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
                     except Exception as _ex_vcr:
@@ -286,7 +221,7 @@ def proses_api_submenu(path, body_str):
                         for it in os.listdir(base_src):
                             sp = os.path.join(base_src, it)
                             if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                                _salin_hasil_sandbox_aman(sp, os.path.join(rd_asli), dirs_exist_ok=True)
+                                shutil.copytree(sp, os.path.join(rd_asli, it), dirs_exist_ok=True)
                 _cp_sync = os.path.join(rd_asli, "config.json")
                 _cfg_s = json.load(open(_cp_sync, encoding="utf-8")) if os.path.exists(_cp_sync) else {"channels": {}}
                 _ch_s = _cfg_s.setdefault("channels", {})
@@ -310,19 +245,12 @@ def proses_api_submenu(path, body_str):
                 if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
                     return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
             sbx_root_hasil = os.path.join(sbx, "post-dc") if os.path.isdir(os.path.join(sbx, "post-dc")) else sbx
-            psn_asli = os.path.join(rd_asli, "pesan")
-            os.makedirs(psn_asli, exist_ok=True)
-            for _src_base in (sbx_root_hasil, os.path.join(sbx_root_hasil, "pesan")):
-                if not os.path.isdir(_src_base): continue
-                for it in os.listdir(_src_base):
-                    if not it.startswith(("01_", "02_")): continue
-                    sp_it = os.path.join(_src_base, it)
-                    if os.path.isdir(sp_it):
-                        _salin_hasil_sandbox_aman(sp_it, os.path.join(psn_asli, it))
-                        _salin_hasil_sandbox_aman(sp_it, os.path.join(rd_asli, it))
-            for _nyasar in os.listdir(rd_asli):
-                if _nyasar[:3].isdigit() and "_" in _nyasar and not _nyasar.startswith(("01_", "02_")):
-                    shutil.rmtree(os.path.join(rd_asli, _nyasar), ignore_errors=True)
+            for it in os.listdir(sbx_root_hasil):
+                if not it.startswith(("01_", "02_")):
+                    continue
+                sp_it = os.path.join(sbx_root_hasil, it)
+                if os.path.isdir(sp_it):
+                    shutil.copytree(sp_it, os.path.join(rd_asli, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
             cfg_sbx = os.path.join(sbx_root_hasil, "config.json") if os.path.exists(os.path.join(sbx_root_hasil, "config.json")) else os.path.join(sbx, "config.json")
             cfg_asli = os.path.join(rd_asli, "config.json")
             if os.path.exists(cfg_sbx):
@@ -339,27 +267,6 @@ def proses_api_submenu(path, body_str):
                 except Exception:
                     shutil.copy2(cfg_sbx, cfg_asli)
             shutil.rmtree(sbx, ignore_errors=True)
-            # Sinkronisasi paksa seluruh CHID bersih dari config.json ke file .txt di folder pesan/
-            try:
-                _cfg_final = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
-                _ch_map = _cfg_final.get("channels", {}) if isinstance(_cfg_final, dict) else {}
-                _psn_dir = os.path.join(rd_asli, "pesan")
-                for _raw_key, _info in _ch_map.items():
-                    if not isinstance(_info, dict): continue
-                    _cid = str(_raw_key).split(":", 1)[0].strip()
-                    if not _cid.isdigit(): continue
-                    _rel = _info.get("file", "").replace("\\", "/").lstrip("/")
-                    if _rel.startswith("pesan/"): _rel = _rel[6:]
-                    if not _rel: continue
-                    _target_txt = os.path.join(_psn_dir, _rel)
-                    if os.path.isfile(_target_txt):
-                        _isi_lama = open(_target_txt, "r", encoding="utf-8", errors="ignore").read()
-                        _baris = [b for b in _isi_lama.splitlines() if not b.strip().startswith("CHID:")]
-                        _isi_baru = f"CHID:{_cid}\n" + "\n".join(_baris).strip()
-                        with open(_target_txt, "w", encoding="utf-8") as _fw:
-                            _fw.write(_isi_baru.strip() + "\n")
-            except Exception:
-                pass
             _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("01_"))
             _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("02_"))
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
@@ -583,13 +490,13 @@ def proses_api_ekstra_v2(path, body_str):
             for it in os.listdir(src_pesan):
                 if it.startswith(("01_", "02_")):
                     sp, dp = os.path.join(src_pesan, it), os.path.join(sbx, it)
-                    if os.path.isdir(sp): _salin_hasil_sandbox_aman(sp, dp)
+                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
             for it in ("tokens.txt", "token.txt", "config.json"):
                 sp, dp = os.path.join(rd_asli, it), os.path.join(sbx, it)
                 if os.path.isfile(sp): shutil.copy2(sp, dp)
             if False:
                 if True:
-                    if os.path.isdir(sp): _salin_hasil_sandbox_aman(sp, dp)
+                    if os.path.isdir(sp): shutil.copytree(sp, dp, dirs_exist_ok=True)
                     else: shutil.copy2(sp, dp)
             cwd_lama = os.getcwd()
             os.chdir(sbx)
@@ -602,7 +509,7 @@ def proses_api_ekstra_v2(path, body_str):
                 os._exit = lambda code=0: (_ for _ in ()).throw(SystemExit(code))
                 try:
                     with contextlib.redirect_stdout(out_buf):
-                        _inj_ui_helpers(); isi_py = "def garis_atas(*a,**k): return \"========================================\"\ndef garis_tengah(*a,**k): return \"----------------------------------------\"\ndef garis_bawah(*a,**k): return \"========================================\"\ndef cetak_baris(t=\"\",*a,**k): print(f\"| {t}\")\n" + isi_py; _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
+                        _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                 except SystemExit:
                     pass
                 finally:
