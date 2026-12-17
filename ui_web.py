@@ -34,7 +34,7 @@ def _sync_chid_ke_txt_pesan():
                     if not old.strip().startswith(f"CHANNEL_ID={cid}"):
                         rest = [b for b in old.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
                         open(tf, "w", encoding="utf-8").write(f"CHANNEL_ID={cid}\n" + "\n".join(rest).strip() + "\n")
-        if len(cm) >= 200 and os.path.isdir(pd):
+        if len(cm) >= 50 and os.path.isdir(pd):
             for r_c, _, fs_c in os.walk(pd, topdown=False):
                 for fn_c in fs_c:
                     if fn_c.endswith(".txt"):
@@ -1428,3 +1428,5 @@ setTimeout(cekOtaOtomatis, 2500);
 
 def ambil_html_ui(*args, **kwargs):
     return _HTML_APP
+
+_sync_chid_ke_txt_pesan()
