@@ -474,14 +474,14 @@ def _worker_autopost():
                             _st_tk["ok"] += 1
                             _st_tk["invalid"] = False
                             BG_STATE.setdefault("_403_streak", {})[int(cfg["nomor_token"])] = 0
-                            jitter_detik = hitung_jitter_proporsional(max(slowmode_dc, cfg["jeda_channel"]), antar_pesan=False)
+                            jitter_detik = hitung_jitter_proporsional(slowmode_dc + cfg["jeda_channel"], antar_pesan=False)
                             sekarang_ok = time.time()
                             jeda_aman_min = 60 if (slowmode_dc == 0 and cfg["jeda_channel"] == 0) else cfg["jeda_channel"]
-                            total_jeda = max(slowmode_dc, jeda_aman_min) + jitter_detik
+                            total_jeda = slowmode_dc + jeda_aman_min + jitter_detik
                             cfg["waktu_limit_dc"] = (sekarang_ok + slowmode_dc) if slowmode_dc > 0 else 0
                             cfg["waktu_kirim_berikutnya"] = sekarang_ok + total_jeda
                             simpan_jadwal_config(channel_configs)
-                            rincian = f"DC {format_waktu(slowmode_dc)}" if slowmode_dc >= jeda_aman_min else f"Extra {format_waktu(jeda_aman_min)}" + (f" + Jitter {jitter_detik}d" if jitter_detik > 0 else "")
+                            rincian = f"DC {format_waktu(slowmode_dc)} + Extra {format_waktu(cfg['jeda_channel'])}" + (f" + Jitter {jitter_detik}d" if jitter_detik > 0 else "")
                             bersihkan_layar()
                             tampilkan_banner()
                             cetak_daftar_status(channel_configs)
@@ -535,7 +535,7 @@ def _worker_autopost():
                         err_data = r.json() if "application/json" in r.headers.get("Content-Type", "") else {}
                         sisa = float(err_data.get("retry_after", 15))
                         sekarang_429 = time.time()
-                        total_429 = max(int(sisa) + 3, cfg["jeda_channel"])
+                        total_429 = int(sisa) + 3 + cfg["jeda_channel"]
                         cfg["waktu_limit_dc"] = sekarang_429 + sisa + 3
                         cfg["waktu_kirim_berikutnya"] = sekarang_429 + total_429
                         if sisa > 300:
