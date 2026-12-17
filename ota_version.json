@@ -1,6 +1,6 @@
 {
-  "version": "7.0.83",
-  "changelog": "Perbaiki sintaks JS loading 0",
+  "version": "7.0.84",
+  "changelog": "Bersihkan baris JS statCh agar tidak SyntaxError saat loading",
   "files": [
     "ui_web.py",
     "lisensi.py",
