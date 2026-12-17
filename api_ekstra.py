@@ -278,7 +278,16 @@ def proses_api_submenu(path, body_str):
                         for k_c, v_c in d_sbx.items():
                             if k_c != "channels" and k_c not in d_asli:
                                 d_asli[k_c] = v_c
+                        for _r_s, _dirs_s, _ in os.walk(sbx):
+                            for _dn_s in _dirs_s:
+                                if _dn_s.startswith(("01_", "02_")):
+                                    _salin_dir_tanpa_stat(os.path.join(_r_s, _dn_s), os.path.join(rd_asli, "pesan", _dn_s))
+                        for _k_c, _v_c in list(d_asli.get("channels", {}).items()):
+                            if isinstance(_v_c, dict) and str(_v_c.get("file", "")).startswith("pesan/"):
+                                _v_c["file"] = str(_v_c["file"])[6:]
                         json.dump(d_asli, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                        os.makedirs(os.path.join(rd_asli, "pesan"), exist_ok=True)
+                        json.dump(d_asli, open(os.path.join(rd_asli, "pesan", "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
                 except Exception:
                     shutil.copy2(cfg_sbx, cfg_asli)
             shutil.rmtree(sbx, ignore_errors=True)
