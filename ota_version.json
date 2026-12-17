@@ -1,6 +1,6 @@
 {
-  "version": "7.0.64",
-  "changelog": "Perketat pengaman rate-limit 1x 429 langsung cooldown 2 jam (7200d) & batas gagal umum 1x",
+  "version": "7.0.65",
+  "changelog": "Tambahkan sistem rotasi giliran antrean channel (FIFO / Least-Recently-Sent berbasis last_sent_at) untuk mencegah channel terjebak limit berulang",
   "files": [
     "ui_web.py",
     "lisensi.py",
