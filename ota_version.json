@@ -1,14 +1,11 @@
 {
-  "version": "7.0.59",
-  "changelog": "• Pembersihan UI menu Restore & stabilisasi sistem",
+  "version": "7.0.72",
+  "changelog": "Perbaikan namespace exec voucher CHID (garis_bawah/atas/tengah) di APK",
   "files": [
     "ui_web.py",
+    "lisensi.py",
     "engine_autopost.py",
     "api_ekstra.py",
-    "utils.py",
-    "catcher.py",
-    "vend_finder.py",
-    "vend_sniper.py",
-    "sniper_radar.py"
+    "safety_guard.py"
   ]
 }
