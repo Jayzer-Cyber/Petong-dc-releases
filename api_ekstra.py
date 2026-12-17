@@ -300,6 +300,27 @@ def proses_api_submenu(path, body_str):
                 except Exception:
                     shutil.copy2(cfg_sbx, cfg_asli)
             shutil.rmtree(sbx, ignore_errors=True)
+            # Sinkronisasi paksa seluruh CHID bersih dari config.json ke file .txt di folder pesan/
+            try:
+                _cfg_final = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
+                _ch_map = _cfg_final.get("channels", {}) if isinstance(_cfg_final, dict) else {}
+                _psn_dir = os.path.join(rd_asli, "pesan")
+                for _raw_key, _info in _ch_map.items():
+                    if not isinstance(_info, dict): continue
+                    _cid = str(_raw_key).split(":", 1)[0].strip()
+                    if not _cid.isdigit(): continue
+                    _rel = _info.get("file", "").replace("\\", "/").lstrip("/")
+                    if _rel.startswith("pesan/"): _rel = _rel[6:]
+                    if not _rel: continue
+                    _target_txt = os.path.join(_psn_dir, _rel)
+                    if os.path.isfile(_target_txt):
+                        _isi_lama = open(_target_txt, "r", encoding="utf-8", errors="ignore").read()
+                        _baris = [b for b in _isi_lama.splitlines() if not b.strip().startswith("CHID:")]
+                        _isi_baru = f"CHID:{_cid}\n" + "\n".join(_baris).strip()
+                        with open(_target_txt, "w", encoding="utf-8") as _fw:
+                            _fw.write(_isi_baru.strip() + "\n")
+            except Exception:
+                pass
             _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("01_"))
             _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("02_"))
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
