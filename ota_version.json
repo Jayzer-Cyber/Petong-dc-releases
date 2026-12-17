@@ -1,6 +1,6 @@
 {
-  "version": "7.0.80",
-  "changelog": "Sinkronisasi patch ui_web.py & api_ekstra.py anti Errno 13 ke rilis OTA",
+  "version": "7.0.81",
+  "changelog": "Salin hasil impor voucher CHID langsung ke folder pesan/ agar terbaca di UI APK",
   "files": [
     "ui_web.py",
     "lisensi.py",
