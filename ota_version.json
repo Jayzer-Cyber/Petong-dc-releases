@@ -1,6 +1,6 @@
 {
-  "version": "7.0.82",
-  "changelog": "Sinkronisasi indikator Ch Siap di tab Auto (32) dengan tab Pesan",
+  "version": "7.0.83",
+  "changelog": "Perbaiki sintaks JS loading 0",
   "files": [
     "ui_web.py",
     "lisensi.py",
