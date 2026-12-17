@@ -538,7 +538,7 @@ async function refresh(){
       let _d=Math.floor(_sisaL/86400),_h=Math.floor((_sisaL%86400)/3600),_m=Math.floor((_sisaL%3600)/60),_sc=_sisaL%60;
       document.getElementById('sewaBadge').innerText=`${_d}H ${_h}J ${_m}M ${_sc}D`;
     }
-    document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=(typeof window._chSiapAsli===\"number\"?window._chSiapAsli:(s.jml_ch));
+    document.getElementById('statTk').innerText=s.jml_token;document.getElementById("statCh").innerText = (typeof window._chSiapAsli==="number" ? window._chSiapAsli : (s.ch_siap || s.channels || 0));
     document.getElementById('statRun').innerText=s.aktif?'ON':'OFF';document.getElementById('statRun').style.color=s.aktif?'#34d399':'#f87171';
     let bdr=document.getElementById("bdRun");if(bdr){bdr.innerText=s.aktif?"ON":"OFF";bdr.style.color=s.aktif?"#34d399":"#f87171";bdr.style.background=s.aktif?"rgba(16,185,129,.18)":"";bdr.style.borderColor=s.aktif?"rgba(52,211,153,.4)":"";}
     let br=document.getElementById('btnRun');
