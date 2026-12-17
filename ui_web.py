@@ -27,11 +27,26 @@ def _ota_repair_storage():
         try:
             pesan_dir = _os.path.join(rd, "pesan")
             _os.makedirs(pesan_dir, exist_ok=True)
+            _valid_set = set()
             for _rel in _tpl_files:
                 _fp = _os.path.join(pesan_dir, *_rel.split("/"))
+                _valid_set.add(_os.path.normpath(_fp))
                 if not _os.path.exists(_fp):
                     _os.makedirs(_os.path.dirname(_fp), exist_ok=True)
                     open(_fp, "w", encoding="utf-8").close()
+            if _valid_set:
+                for _r_c, _, _fs_c in _os.walk(pesan_dir, topdown=False):
+                    for _fn_c in _fs_c:
+                        if _fn_c.endswith(".txt"):
+                            _fp_c = _os.path.normpath(_os.path.join(_r_c, _fn_c))
+                            if _fp_c not in _valid_set and _os.path.getsize(_fp_c) == 0:
+                                try: _os.remove(_fp_c)
+                                except Exception: pass
+                    if _r_c != pesan_dir:
+                        try:
+                            if not _os.listdir(_r_c):
+                                _os.rmdir(_r_c)
+                        except Exception: pass
         except Exception:
             pass
 
