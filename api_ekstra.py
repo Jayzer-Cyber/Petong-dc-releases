@@ -4,8 +4,14 @@ import shutil
 import sys
 import os, json, re
 
-def garis_bawah(*args, **kwargs):
-    return "-" * 40
+def garis_atas(*args, **kwargs): return "=" * 40
+def garis_tengah(*args, **kwargs): return "-" * 40
+def garis_bawah(*args, **kwargs): return "-" * 40
+def cetak_baris(*args, **kwargs): pass
+import builtins as _bt_ui
+for _fn_u, _fv_u in [("garis_atas", garis_atas), ("garis_tengah", garis_tengah), ("garis_bawah", garis_bawah), ("cetak_baris", cetak_baris)]:
+    if not hasattr(_bt_ui, _fn_u):
+        setattr(_bt_ui, _fn_u, _fv_u)
 
 
 def _ambil_dir_kerja():
@@ -168,7 +174,7 @@ def proses_api_submenu(path, body_str):
                                     _cm.Fore = type("F", (), {"__getattr__": lambda s, n: ""})()
                                     _cm.init = lambda **kw: None
                                     sys.modules["colorama"] = _cm
-                            _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0]}; exec(isi_py, _vcr_ns, _vcr_ns)
+                            _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
                     except Exception as _ex_vcr:
@@ -487,7 +493,7 @@ def proses_api_ekstra_v2(path, body_str):
                 os._exit = lambda code=0: (_ for _ in ()).throw(SystemExit(code))
                 try:
                     with contextlib.redirect_stdout(out_buf):
-                        _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0]}; exec(isi_py, _vcr_ns, _vcr_ns)
+                        _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                 except SystemExit:
                     pass
                 finally:
