@@ -6,8 +6,14 @@ def _inj_ui_helpers():
     def _gt(*a, **k): return "-" * 40
     def _gb(*a, **k): return "=" * 40
     def _cb(t="", *a, **k): print(f"| {t}")
+    try:
+        import utils as _u_mod
+    except Exception:
+        _u_mod = None
     for nm, fn in [("garis_atas", _ga), ("garis_tengah", _gt), ("garis_bawah", _gb), ("cetak_baris", _cb)]:
         setattr(builtins, nm, fn)
+        if _u_mod and not hasattr(_u_mod, nm):
+            setattr(_u_mod, nm, fn)
         for mod_nm in ("__main__", "utils"):
             m = sys.modules.get(mod_nm)
             if m and not hasattr(m, nm):
