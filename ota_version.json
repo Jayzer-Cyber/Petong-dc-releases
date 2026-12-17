@@ -1,10 +1,11 @@
 {
-  "version": "7.0.63",
-  "changelog": "Kembalikan rumus jeda DC + 5 menit (300d) dan default impor CHID 300d",
+  "version": "7.0.64",
+  "changelog": "Perketat pengaman rate-limit 1x 429 langsung cooldown 2 jam (7200d) & batas gagal umum 1x",
   "files": [
     "ui_web.py",
     "lisensi.py",
     "engine_autopost.py",
-    "api_ekstra.py"
+    "api_ekstra.py",
+    "safety_guard.py"
   ]
 }
