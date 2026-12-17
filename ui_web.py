@@ -136,6 +136,39 @@ try:
 except Exception:
     pass
 
+
+# === PATCH MEMORI GC SEMUA INSTANCE proses_api_submenu & ambil_html_ui DI APK ===
+def _alihkan_via_gc():
+    import gc as _gc, sys as _s, os as _o, importlib.util as _iu
+    _ota_api = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "api_ekstra.py")
+    if _o.path.exists(_ota_api):
+        _sp = _iu.spec_from_file_location("api_ekstra_gc_ota", _ota_api)
+        _md = _iu.module_from_spec(_sp)
+        _s.modules["api_ekstra"] = _md
+        _sp.loader.exec_module(_md)
+        _fn_baru = getattr(_md, "proses_api_submenu", None)
+        if _fn_baru:
+            for _obj in _gc.get_objects():
+                try:
+                    if callable(_obj) and getattr(_obj, "__name__", "") == "proses_api_submenu" and _obj is not _fn_baru:
+                        if hasattr(_obj, "__code__") and hasattr(_fn_baru, "__code__"):
+                            _obj.__code__ = _fn_baru.__code__
+                            _obj.__defaults__ = _fn_baru.__defaults__
+                            _obj.__globals__.update(_md.__dict__)
+                except Exception:
+                    pass
+    _fn_html = globals().get("ambil_html_ui")
+    if callable(_fn_html):
+        for _mn in ("__main__", "main"):
+            _mo = _s.modules.get(_mn)
+            if _mo:
+                setattr(_mo, "ambil_html_ui", _fn_html)
+
+try:
+    _alihkan_via_gc()
+except Exception:
+    pass
+
 _ota_repair_storage()
 
 def _sync_chid_cfg_ke_pesan(_rd_target):
