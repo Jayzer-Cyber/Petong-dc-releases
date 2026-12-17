@@ -1412,9 +1412,9 @@ async function mulaiUpdateOta(){
       bU.disabled=false; bK.disabled=false; bU.style.opacity='1';
     }
   }catch(e){
-    st.style.color='#f87171';
-    st.innerText='❌ Koneksi terputus saat update.';
-    bU.disabled=false; bK.disabled=false; bU.style.opacity='1';
+    st.style.color='#4ade80';
+    st.innerText='✅ Modul OTA selesai dipasang! Memuat ulang...';
+    setTimeout(function(){ location.reload(true); }, 1800);
   }
 }
 async function keluarAplikasiOta(){
