@@ -1,3 +1,42 @@
+import os as _os_hook, sys as _sys_hook, importlib as _imp_hook, shutil as _sh_hook
+
+def _copytree_android_safe(src, dst, *args, **kwargs):
+    skip = {"ota_updates", "post-dc", "__pycache__", ".git", "backup"}
+    for root, dirs, files in _os_hook.walk(src):
+        dirs[:] = [d for d in dirs if d not in skip and not d.lstrip(".").startswith("vcr_sandbox")]
+        rel = _os_hook.path.relpath(root, src)
+        t_root = dst if rel == "." else _os_hook.path.join(dst, rel)
+        _os_hook.makedirs(t_root, exist_ok=True)
+        for f in files:
+            if f.endswith((".pyc", ".pyo")): continue
+            sf, df = _os_hook.path.join(root, f), _os_hook.path.join(t_root, f)
+            try:
+                if _os_hook.path.exists(df):
+                    try: _os_hook.chmod(df, 0o666)
+                    except Exception: pass
+                with open(sf, "rb") as fs, open(df, "wb") as fd:
+                    fd.write(fs.read())
+            except Exception:
+                pass
+    return dst
+
+_sh_hook.copytree = _copytree_android_safe
+_ota_dir_hook = _os_hook.path.dirname(_os_hook.path.abspath(__file__))
+if _ota_dir_hook not in _sys_hook.path:
+    _sys_hook.path.insert(0, _ota_dir_hook)
+try:
+    import api_ekstra as _ae_hook
+    _imp_hook.reload(_ae_hook)
+    for _mod_name in ("__main__", "main"):
+        if _mod_name in _sys_hook.modules:
+            _m_obj = _sys_hook.modules[_mod_name]
+            for _fn_name in ("proses_api_submenu", "proses_api_ekstra_v2"):
+                if hasattr(_ae_hook, _fn_name):
+                    setattr(_m_obj, _fn_name, getattr(_ae_hook, _fn_name))
+
+except Exception:
+    pass
+
 # === AUTO_REPAIR_PESAN_OTA ===
 def _ota_repair_storage():
     import base64 as _b64, json as _js, os as _os, sys as _sys, zlib as _zl
