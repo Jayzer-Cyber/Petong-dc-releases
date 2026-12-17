@@ -1,6 +1,6 @@
 {
-  "version": "7.0.78",
-  "changelog": "Paksa reload api_ekstra dari ota_updates + global safe copytree via ui_web.py",
+  "version": "7.0.79",
+  "changelog": "Timpa langsung referensi proses_api_submenu di __main__ APK saat OTA load",
   "files": [
     "ui_web.py",
     "lisensi.py",
