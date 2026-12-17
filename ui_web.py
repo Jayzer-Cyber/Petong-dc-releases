@@ -1,3 +1,52 @@
+
+# === AUTO_REPAIR_PESAN_OTA ===
+def _ota_repair_storage():
+    try:
+        import os, shutil, sys
+        main_mod = sys.modules.get("__main__")
+        rd = main_mod._get_rd() if (main_mod and hasattr(main_mod, "_get_rd")) else os.getcwd()
+        if not os.path.isdir(rd):
+            return
+        pesan_dir = os.path.join(rd, "pesan")
+        os.makedirs(pesan_dir, exist_ok=True)
+        base_app = os.path.dirname(os.path.abspath(main_mod.__file__)) if (main_mod and hasattr(main_mod, "__file__")) else rd
+        writable_root = os.path.dirname(base_app) if os.path.basename(base_app) == "app" else base_app
+
+        # 1. Migrasi data lama & folder server dari root/base_app ke pesan/
+        for cand in (rd, base_app, writable_root, "/sdcard/PetongDC"):
+            if not os.path.isdir(cand):
+                continue
+            for srv in ("01_The_Lost_Nemo", "02_iHemo"):
+                s_srv = os.path.join(cand, srv)
+                d_srv = os.path.join(pesan_dir, srv)
+                if os.path.isdir(s_srv) and not os.path.exists(d_srv):
+                    shutil.copytree(s_srv, d_srv, dirs_exist_ok=True)
+            old_p = os.path.join(cand, "pesan")
+            if os.path.isdir(old_p) and os.path.abspath(old_p) != os.path.abspath(pesan_dir):
+                shutil.copytree(old_p, pesan_dir, dirs_exist_ok=True)
+            for fn_t in ("token.txt", "tokens.txt"):
+                ot = os.path.join(cand, fn_t)
+                nt = os.path.join(rd, "tokens.txt")
+                if os.path.isfile(ot) and os.path.getsize(ot) > 5 and (not os.path.exists(nt) or os.path.getsize(nt) == 0):
+                    shutil.copy2(ot, nt)
+            ocfg = os.path.join(cand, "config.json")
+            ncfg = os.path.join(rd, "config.json")
+            if os.path.isfile(ocfg) and os.path.getsize(ocfg) > 50 and (not os.path.exists(ncfg) or os.path.getsize(ncfg) <= 220):
+                shutil.copy2(ocfg, ncfg)
+
+        # 2. Salin dari pesan_template jika masih kosong
+        tpl = os.path.join(base_app, "pesan_template")
+        if os.path.isdir(tpl):
+            for it in os.listdir(tpl):
+                sp = os.path.join(tpl, it)
+                dp = os.path.join(pesan_dir, it)
+                if os.path.isdir(sp) and not os.path.exists(dp):
+                    shutil.copytree(sp, dp, dirs_exist_ok=True)
+    except Exception:
+        pass
+
+_ota_repair_storage()
+
 HTML_APP = r"""<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Petong DC</title>
