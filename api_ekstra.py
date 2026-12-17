@@ -1,4 +1,38 @@
 
+# === SINKRONISASI CHID CONFIG.JSON -> FOLDER PESAN ===
+def _sync_chid_cfg_ke_pesan(_rd_target):
+    import os as _os, json as _js
+    _cp = _os.path.join(_rd_target, "config.json")
+    _pd = _os.path.join(_rd_target, "pesan")
+    if not _os.path.isfile(_cp) or not _os.path.isdir(_pd):
+        return 0
+    _jml = 0
+    try:
+        _cm = _js.load(open(_cp, "r", encoding="utf-8")).get("channels", {})
+        for _raw_key, _inf in _cm.items():
+            if not isinstance(_inf, dict):
+                continue
+            _cid = str(_raw_key).split(":", 1)[0].strip()
+            if not _cid.isdigit():
+                continue
+            _rel = str(_inf.get("file", "")).replace("\\", "/").lstrip("/")
+            if _rel.startswith("pesan/"):
+                _rel = _rel[6:]
+            if not _rel:
+                continue
+            _tf = _os.path.join(_pd, _rel)
+            if _os.path.isfile(_tf):
+                _old = open(_tf, "r", encoding="utf-8", errors="ignore").read()
+                if not _old.strip().startswith(f"CHID:{_cid}"):
+                    _rest = [b for b in _old.splitlines() if not b.strip().startswith("CHID:")]
+                    with open(_tf, "w", encoding="utf-8") as _fw:
+                        _fw.write((f"CHID:{_cid}\n" + "\n".join(_rest).strip()).strip() + "\n")
+                    _jml += 1
+    except Exception:
+        pass
+    return _jml
+
+
 # === ANTI ERRNO 13 SANDBOX COPY ===
 import shutil as _sh_vcr, os as _os_vcr
 def _copytree_vcr_aman(src, dst, *args, **kwargs):
@@ -280,7 +314,7 @@ def proses_api_submenu(path, body_str):
                                         del _ch_s[_ok]
                                     _ch_s.setdefault(f"{_cid_v}:{_rel_f}", {"file": _rel_f, "jeda": 0, "token_ke": 1})
                 json.dump(_cfg_s, open(_cp_sync, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-                _jml_sesudah = len(_ch_s)
+                _sync_chid_cfg_ke_pesan(rd_asli); _jml_sesudah = len(_ch_s)
                 if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
                     return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
             sbx_root_hasil = os.path.join(sbx, "post-dc") if os.path.isdir(os.path.join(sbx, "post-dc")) else sbx
