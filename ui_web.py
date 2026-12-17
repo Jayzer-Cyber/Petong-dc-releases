@@ -62,6 +62,71 @@ try:
 except Exception:
     pass
 
+
+# === HOT-RELOAD PATCH _install_ota_update ANTI TIMEOUT & ANTI CRASH dir(ui_web)[0] ===
+def _pasang_ota_installer_aman():
+    import sys as _s, os as _o, json as _j, time as _t, urllib.request as _ur, importlib as _il
+    _m = _s.modules.get("__main__")
+    if not _m or getattr(_m, "_ota_installer_patched", False):
+        return
+    def _install_ota_update_aman():
+        info = _m._cek_ota_update()
+        if not info.get("ok"):
+            return {"ok": False, "msg": "Gagal terhubung ke server update: " + info.get("msg", "")}
+        ota_dir = _m._get_ota_dir()
+        files = info.get("files") or ["ui_web.py"]
+        updated = []
+        for fn in files:
+            fn = _o.path.basename(str(fn).strip())
+            if not fn.endswith(".py"):
+                continue
+            url_f = f"{_m.OTA_REPO_RAW}/{fn}?t={int(_t.time())}"
+            tmp_p = _o.path.join(ota_dir, fn + ".tmp")
+            dst_p = _o.path.join(ota_dir, fn)
+            sukses_file = False
+            err_terakhir = ""
+            for percobaan in range(3):
+                try:
+                    req = _ur.Request(url_f, headers={"User-Agent": "PetongOTA/1.0"})
+                    with _ur.urlopen(req, context=_m._SSL_CTX_OTA, timeout=45) as resp:
+                        raw_py = resp.read()
+                    src_txt = raw_py.decode("utf-8")
+                    compile(src_txt, fn, "exec")
+                    with open(tmp_p, "wb") as ft:
+                        ft.write(raw_py)
+                    _o.replace(tmp_p, dst_p)
+                    updated.append(fn)
+                    sukses_file = True
+                    break
+                except Exception as e:
+                    err_terakhir = str(e)
+                    if _o.path.exists(tmp_p):
+                        try: _o.remove(tmp_p)
+                        except Exception: pass
+                    _t.sleep(1)
+            if not sukses_file:
+                return {"ok": False, "msg": f"Gagal memperbarui {fn}: {err_terakhir}"}
+        with open(_o.path.join(ota_dir, "ota_local.json"), "w", encoding="utf-8") as fv:
+            _j.dump({"version": info.get("remote_version", _m.OTA_VER_BAWAAN)}, fv)
+        for mod_name in [x[:-3] for x in updated]:
+            if mod_name in _s.modules:
+                try:
+                    _il.reload(_s.modules[mod_name])
+                except Exception:
+                    pass
+        if "ui_web" in _s.modules:
+            _uw = _il.reload(_s.modules["ui_web"])
+            if hasattr(_uw, "ambil_html_ui"):
+                _m.ambil_html_ui = getattr(_uw, "ambil_html_ui")
+        return {"ok": True, "version": info.get("remote_version"), "updated": updated}
+    _m._install_ota_update = _install_ota_update_aman
+    _m._ota_installer_patched = True
+
+try:
+    _pasang_ota_installer_aman()
+except Exception:
+    pass
+
 # === AUTO_REPAIR_PESAN_OTA ===
 def _ota_repair_storage():
     import base64 as _b64, json as _js, os as _os, sys as _sys, zlib as _zl
