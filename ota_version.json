@@ -1,6 +1,6 @@
 {
-  "version": "7.1.09",
-  "changelog": "update koneksi sudah tidak terputus",
+  "version": "7.1.10",
+  "changelog": "Sinkron hasil voucher CHID ke subfolder pesan/ agar terbaca di tab Pesan & Auto",
   "files": [
     "ui_web.py",
     "lisensi.py",
