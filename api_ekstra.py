@@ -281,42 +281,89 @@ def proses_api_submenu(path, body_str):
                 os.chdir(cwd_lama)
             _tujuan_psn = os.path.join(rd_asli, "pesan")
             os.makedirs(_tujuan_psn, exist_ok=True)
-            _norm_k = lambda t: "/".join(re.match(r"^(\d+)", x.strip()).group(1).zfill(2) if re.match(r"^(\d+)", x.strip()) else re.sub(r"[^a-z0-9]", "", x.lower()) for x in str(t).replace("\\", "/").split("/") if x.strip() and x.strip() != "pesan")
-            _peta_cid = {}
+            _SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+            def _norm_seg(seg):
+                s = str(seg).translate(_SUP_MAP).lower().strip()
+                if s.endswith(".txt"):
+                    s = s[:-4]
+                s = re.sub(r"^\d+[\_\-\.\s]+", "", s)
+                s = re.sub(r"[^a-z0-9]", "", s)
+                return s
+            def _norm_pair(rel_path):
+                parts = [x for x in str(rel_path).replace("\\", "/").split("/") if x and x not in (".", "pesan", "post-dc")]
+                if len(parts) >= 2:
+                    return (_norm_seg(parts[-2]), _norm_seg(parts[-1]))
+                elif len(parts) == 1:
+                    return ("", _norm_seg(parts[0]))
+                return ("", "")
+            _peta_pair = {}
+            _peta_single = {}
+            def _simpan_peta(rel_path, cid):
+                cid = str(cid).strip()
+                if not cid.isdigit():
+                    return
+                kat_n, ch_n = _norm_pair(rel_path)
+                if ch_n:
+                    if kat_n:
+                        _peta_pair[(kat_n, ch_n)] = cid
+                    if ch_n not in _peta_single:
+                        _peta_single[ch_n] = cid
             for _b in (sbx, sbx_psn, sbx_pd, os.path.join(sbx, "post-dc"), os.path.join(sbx, "pesan")):
-                if not _b or not os.path.isdir(_b): continue
+                if not _b or not os.path.isdir(_b):
+                    continue
                 for _r, _, _fs in os.walk(_b):
                     for _fn in _fs:
+                        _fp = os.path.join(_r, _fn)
+                        _rel = os.path.relpath(_fp, _b).replace("\\", "/")
                         if _fn.endswith(".txt"):
-                            _fp = os.path.join(_r, _fn)
-                            _rel = os.path.relpath(_fp, _b).replace("\\", "/")
-                            for _ln in open(_fp, encoding="utf-8", errors="ignore"):
-                                if _ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")):
-                                    _cv = _ln.strip().split("=", 1)[1].strip()
-                                    if _cv.isdigit(): _nk1 = _norm_k(_rel[:-4]); _peta_cid[_nk1] = _cv; _peta_cid["/".join(_nk1.split("/")[-2:])] = _cv
+                            try:
+                                for _ln in open(_fp, encoding="utf-8", errors="ignore"):
+                                    if _ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")):
+                                        _cv = _ln.strip().split("=", 1)[1].strip()
+                                        if _cv.isdigit():
+                                            _simpan_peta(_rel, _cv)
+                            except Exception:
+                                pass
                         elif _fn == "config.json":
                             try:
-                                _d = json.load(open(os.path.join(_r, _fn), encoding="utf-8"))
+                                _d = json.load(open(_fp, encoding="utf-8"))
                                 for _k, _v in (_d.get("channels") or {}).items():
                                     _cv = _k.split(":", 1)[0].strip() if ":" in str(_k) else (str(_v.get("channel_id") or _v.get("chid") or _v).strip() if isinstance(_v, dict) else str(_v).strip())
                                     _rf = _k.split(":", 1)[1].strip() if ":" in str(_k) else (_v.get("file", _k) if isinstance(_v, dict) else str(_k))
-                                    if _cv.isdigit(): _nk2 = _norm_k(_rf[:-4] if _rf.endswith(".txt") else _rf); _peta_cid[_nk2] = _cv; _peta_cid["/".join(_nk2.split("/")[-2:])] = _cv
-                            except Exception: pass
+                                    if _cv.isdigit():
+                                        _simpan_peta(_rf, _cv)
+                            except Exception:
+                                pass
+            _srv_pref = "01_" if str(srv_kode) == "1" else "02_"
             _ch_s = {}
+            for _cp_in in (os.path.join(rd_asli, "config.json"), os.path.join(_tujuan_psn, "config.json")):
+                if os.path.exists(_cp_in):
+                    try:
+                        _old_ch = json.load(open(_cp_in, encoding="utf-8")).get("channels", {})
+                        for _ok, _ov in _old_ch.items():
+                            if isinstance(_ov, dict) and not str(_ov.get("file", "")).startswith(_srv_pref):
+                                _ch_s[_ok] = _ov
+                    except Exception:
+                        pass
+            _peta_cid = _peta_pair
             for _r_s, _, _fs_s in os.walk(_tujuan_psn):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
-                if _rel_d == "." or not _rel_d.startswith("01_" if str(srv_kode) == "1" else "02_"): continue
-                for _fn_s in _fs_s:
-                    if not _fn_s.endswith(".txt"): continue
+                if _rel_d == "." or not _rel_d.startswith(_srv_pref):
+                    continue
+                for _fn_s in sorted(_fs_s):
+                    if not _fn_s.endswith(".txt"):
+                        continue
                     _fp_s = os.path.join(_r_s, _fn_s)
                     _rel_f = f"{_rel_d}/{_fn_s}"
-                    _nk_t = _norm_k(_rel_f[:-4]); _cid_v = _peta_cid.get(_nk_t) or _peta_cid.get("/".join(_nk_t.split("/")[-2:])) or ""
+                    _kat_t, _ch_t = _norm_pair(_rel_f)
+                    _cid_v = _peta_pair.get((_kat_t, _ch_t)) or _peta_single.get(_ch_t) or ""
                     _isi_lama = open(_fp_s, encoding="utf-8", errors="ignore").read().splitlines() if os.path.exists(_fp_s) else []
                     if not _cid_v:
                         for _ln in _isi_lama:
                             if _ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")):
                                 _tmp = _ln.strip().split("=", 1)[1].strip()
-                                if _tmp.isdigit(): _cid_v = _tmp
+                                if _tmp.isdigit():
+                                    _cid_v = _tmp
                     if _cid_v.isdigit():
                         _sisa = [x for x in _isi_lama if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
                         open(_fp_s, "w", encoding="utf-8").write("\n".join([f"CHANNEL_ID={_cid_v}"] + _sisa).strip() + "\n")
