@@ -109,13 +109,18 @@ def proses_api_submenu(path, body_str):
             sbx_pd = os.path.join(sbx, "post-dc")
             sbx_psn = os.path.join(sbx_pd, "pesan")
             os.makedirs(sbx_psn, exist_ok=True)
-            for it in os.listdir(rd_asli):
-                sp = os.path.join(rd_asli, it)
+            _sumber_pesan = os.path.join(rd_asli, "pesan") if os.path.isdir(os.path.join(rd_asli, "pesan")) else rd_asli
+            for it in os.listdir(_sumber_pesan):
+                sp = os.path.join(_sumber_pesan, it)
                 if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                    shutil.copytree(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
-                    shutil.copytree(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
-                elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
-                    shutil.copyfile(sp, os.path.join(sbx_pd, it))
+                    _salin_dir_tanpa_stat(sp, os.path.join(sbx_pd, it))
+                    _salin_dir_tanpa_stat(sp, os.path.join(sbx_psn, it))
+            _cfg_sbx_init = os.path.join(sbx_pd, "config.json")
+            _cfg_asal = os.path.join(rd_asli, "config.json") if os.path.isfile(os.path.join(rd_asli, "config.json")) else os.path.join(_sumber_pesan, "config.json")
+            if os.path.isfile(_cfg_asal):
+                shutil.copyfile(_cfg_asal, _cfg_sbx_init)
+            else:
+                json.dump({"channels": {}}, open(_cfg_sbx_init, "w", encoding="utf-8"), indent=2)
             for _tf in ("tokens.txt", "token.txt"):
                 _tfp = os.path.join(rd_asli, _tf)
                 if os.path.isfile(_tfp) and os.path.getsize(_tfp) > 5:
@@ -230,18 +235,23 @@ def proses_api_submenu(path, body_str):
                             _v_i["file"] = _fc
                             _ch_imp[f"{_cid_i}:{_fc}"] = _v_i
                     _c_imp["channels"] = _ch_imp
+                    _tujuan_psn = os.path.join(rd_asli, "pesan")
+                    os.makedirs(_tujuan_psn, exist_ok=True)
                     json.dump(_c_imp, open(os.path.join(rd_asli, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                    json.dump(_c_imp, open(os.path.join(_tujuan_psn, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                _tujuan_psn = os.path.join(rd_asli, "pesan")
+                os.makedirs(_tujuan_psn, exist_ok=True)
                 for base_src in (sbx_psn, sbx_pd):
                     if os.path.exists(base_src):
                         for it in os.listdir(base_src):
                             sp = os.path.join(base_src, it)
                             if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                                shutil.copytree(sp, os.path.join(rd_asli, it), dirs_exist_ok=True)
-                _cp_sync = os.path.join(rd_asli, "config.json")
+                                _salin_dir_tanpa_stat(sp, os.path.join(_tujuan_psn, it))
+                _cp_sync = os.path.join(_tujuan_psn, "config.json")
                 _cfg_s = json.load(open(_cp_sync, encoding="utf-8")) if os.path.exists(_cp_sync) else {"channels": {}}
                 _ch_s = _cfg_s.setdefault("channels", {})
-                for _r_s, _, _fs_s in os.walk(rd_asli):
-                    _rel_d = os.path.relpath(_r_s, rd_asli).replace("\\", "/")
+                for _r_s, _, _fs_s in os.walk(_tujuan_psn):
+                    _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
                     if not _rel_d.startswith(("01_", "02_")): continue
                     for _fn_s in _fs_s:
                         if not _fn_s.endswith(".txt"): continue
@@ -265,7 +275,7 @@ def proses_api_submenu(path, body_str):
                     continue
                 sp_it = os.path.join(sbx_root_hasil, it)
                 if os.path.isdir(sp_it):
-                    shutil.copytree(sp_it, os.path.join(rd_asli, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
+                    _salin_dir_tanpa_stat(sp_it, os.path.join(rd_asli, "pesan", it))
             cfg_sbx = os.path.join(sbx_root_hasil, "config.json") if os.path.exists(os.path.join(sbx_root_hasil, "config.json")) else os.path.join(sbx, "config.json")
             cfg_asli = os.path.join(rd_asli, "config.json")
             if os.path.exists(cfg_sbx):
