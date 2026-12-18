@@ -1,6 +1,6 @@
 {
-  "version": "7.1.26",
-  "changelog": "\u2022 Petakan langsung d_sbx[channels] dari voucher CHID ke file ber-emoji & kunci tampilan 255 channel di segarkanPesan()",
+  "version": "7.1.27",
+  "changelog": "\u2022 Kunci tampilan 255 channel di segarkanPesan() & bersihkan aset duplikat APK 3.5 detik setelah startup",
   "files": [
     "ui_web.py",
     "lisensi.py",
