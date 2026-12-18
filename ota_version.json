@@ -1,6 +1,6 @@
 {
-  "version": "7.1.27",
-  "changelog": "\u2022 Perbaikan sintaks JS segarkanPesan() & kunci tampilan 255 channel permanen",
+  "version": "7.1.28",
+  "changelog": "\u2022 Deduplikasi berbasis nomor urut (01/01/01) & blokir pembuatan ulang folder lama saat APK restart",
   "files": [
     "ui_web.py",
     "lisensi.py",
