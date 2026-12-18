@@ -109,12 +109,17 @@ def proses_api_submenu(path, body_str):
             sbx_pd = os.path.join(sbx, "post-dc")
             sbx_psn = os.path.join(sbx_pd, "pesan")
             os.makedirs(sbx_psn, exist_ok=True)
+            _sumber_srv = os.path.join(rd_asli, "pesan") if os.path.isdir(os.path.join(rd_asli, "pesan")) else rd_asli
+            for _root_srv in ([_sumber_srv] if _sumber_srv == rd_asli else [_sumber_srv, rd_asli]):
+                if not os.path.isdir(_root_srv): continue
+                for it in os.listdir(_root_srv):
+                    sp = os.path.join(_root_srv, it)
+                    if it.startswith(("01_", "02_")) and os.path.isdir(sp):
+                        _android_safe_copytree(sp, os.path.join(sbx_pd, it), dirs_exist_ok=True)
+                        _android_safe_copytree(sp, os.path.join(sbx_psn, it), dirs_exist_ok=True)
             for it in os.listdir(rd_asli):
                 sp = os.path.join(rd_asli, it)
-                if it.startswith(("01_", "02_")) and os.path.isdir(sp):
-                    shutil.copytree(sp, os.path.join(sbx_pd, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
-                    shutil.copytree(sp, os.path.join(sbx_psn, it), copy_function=shutil.copyfile, dirs_exist_ok=True)
-                elif it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
+                if it in ("tokens.txt", "token.txt", "config.json") and os.path.isfile(sp):
                     shutil.copyfile(sp, os.path.join(sbx_pd, it))
             for _tf in ("tokens.txt", "token.txt"):
                 _tfp = os.path.join(rd_asli, _tf)
@@ -367,8 +372,25 @@ def proses_api_submenu(path, body_str):
                 _d_norm["channels"] = _ch_norm
                 json.dump(_d_norm, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
             _ch_s = _d_norm.get("channels", {})
-            _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("01_"))
-            _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("02_"))
+            if os.path.isdir(_pd_target):
+                try:
+                    json.dump(_d_norm, open(os.path.join(_pd_target, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                except Exception:
+                    pass
+                for _k_f, _v_f in _ch_s.items():
+                    if not isinstance(_v_f, dict): continue
+                    _cid_f = str(_k_f).split(":", 1)[0].strip()
+                    _rel_f_txt = str(_v_f.get("file", "")).replace("\\", "/").lstrip("/")
+                    for _pf2 in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                        if _rel_f_txt.startswith(_pf2): _rel_f_txt = _rel_f_txt[len(_pf2):]
+                    if _cid_f.isdigit() and _rel_f_txt:
+                        _p_txt_final = os.path.join(_pd_target, _rel_f_txt)
+                        if os.path.isfile(_p_txt_final):
+                            _isi_lama = open(_p_txt_final, "r", encoding="utf-8", errors="ignore").read()
+                            _sisa_baris = [b for b in _isi_lama.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID="))]
+                            open(_p_txt_final, "w", encoding="utf-8").write(f"CHANNEL_ID={_cid_f}\n" + "\n".join(_sisa_baris).strip() + "\n")
+            _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and ("01_" in v.get("file", "")))
+            _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and ("02_" in v.get("file", "")))
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
             _info_jml = f"📊 Berhasil Impor: +{_tambah_cnt} ChID Baru\n✅ Total Terisi: {len(_ch_s)} (Nemo: {_tot_n} | iHemo: {_tot_i})"
             return {"ok": True, "msg": _info_jml + "\n\n" + ("\n\n".join(hasil_gabung) or "Voucher CHID berhasil diterapkan!")}
