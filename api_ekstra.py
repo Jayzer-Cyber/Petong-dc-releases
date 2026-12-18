@@ -389,6 +389,93 @@ def proses_api_submenu(path, body_str):
                             _isi_lama = open(_p_txt_final, "r", encoding="utf-8", errors="ignore").read()
                             _sisa_baris = [b for b in _isi_lama.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID="))]
                             open(_p_txt_final, "w", encoding="utf-8").write(f"CHANNEL_ID={_cid_f}\n" + "\n".join(_sisa_baris).strip() + "\n")
+            # === PETAKAN HASIL VOUCHER GIST LANGSUNG KE 255 FILE DI rd_asli/pesan/ ===
+            _pd_255 = os.path.join(rd_asli, "pesan")
+            _norm_255 = lambda p: "/".join(re.sub(r"[^a-z0-9]", "", s.lower()) for s in p.split("/"))
+            _peta_255 = {}
+            if os.path.isdir(_pd_255):
+                for _r2, _, _fs2 in os.walk(_pd_255):
+                    for _fn2 in _fs2:
+                        if _fn2.endswith(".txt"):
+                            _rel2 = os.path.relpath(os.path.join(_r2, _fn2), _pd_255).replace("\\", "/")
+                            if _rel2.startswith(("01_", "02_")):
+                                _peta_255[_norm_255(_rel2)] = _rel2
+
+            # Kumpulkan semua ChID baru hasil eksekusi Gist dari sbx
+            _hasil_gist = {}
+            for _sbx_root in (sbx, sbx_pd, sbx_psn):
+                if not os.path.isdir(_sbx_root): continue
+                for _r_g, _, _fs_g in os.walk(_sbx_root):
+                    for _fn_g in _fs_g:
+                        _fp_g = os.path.join(_r_g, _fn_g)
+                        if _fn_g == "config.json":
+                            try:
+                                _dg = json.load(open(_fp_g, "r", encoding="utf-8"))
+                                for _kg, _vg in (_dg.get("channels", {}) if isinstance(_dg, dict) else {}).items():
+                                    _cidg = str(_kg).split(":", 1)[0].strip()
+                                    _fg = str(_vg.get("file", "") if isinstance(_vg, dict) else _vg).replace("\\", "/").lstrip("/")
+                                    for _pfg in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                                        if _fg.startswith(_pfg): _fg = _fg[len(_pfg):]
+                                    if _cidg.isdigit() and _fg:
+                                        _hasil_gist[_norm_255(_fg)] = _cidg
+                            except Exception:
+                                pass
+                        elif _fn_g.endswith(".txt"):
+                            _rel_g = os.path.relpath(_fp_g, _sbx_root).replace("\\", "/")
+                            for _pfg in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                                if _rel_g.startswith(_pfg): _rel_g = _rel_g[len(_pfg):]
+                            if _rel_g.startswith(("01_", "02_")):
+                                try:
+                                    _txt_g = open(_fp_g, "r", encoding="utf-8", errors="ignore").read()
+                                    _mg = re.search(r"(?:CHANNEL_ID|CID|CHID)\s*=\s*(\d{15,22})", _txt_g, re.I)
+                                    if _mg:
+                                        _hasil_gist[_norm_255(_rel_g)] = _mg.group(1)
+                                except Exception:
+                                    pass
+
+            # Tulis CHANNEL_ID ke file .txt target di dalam 255 file & bersihkan folder duplikat di luar 255 file
+            _ch_final = {}
+            for _nk_g, _cid_g in _hasil_gist.items():
+                _real_255 = _peta_255.get(_nk_g)
+                if not _real_255: continue
+                _fp_255 = os.path.join(_pd_255, _real_255)
+                _old_255 = open(_fp_255, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(_fp_255) else ""
+                _sisa_255 = [b for b in _old_255.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID="))]
+                open(_fp_255, "w", encoding="utf-8").write(f"CHANNEL_ID={_cid_g}\n" + ("\n".join(_sisa_255).strip() + "\n" if _sisa_255 else ""))
+                _ch_final[f"{_cid_g}:{_real_255}"] = {"file": _real_255, "jeda": 0, "token_ke": 1}
+
+            # Bersihkan folder server duplikat yang sempat tersalin di induk rd_asli & non-255 di rd_asli/pesan
+            for _it_cln in os.listdir(rd_asli):
+                _p_cln = os.path.join(rd_asli, _it_cln)
+                if _it_cln.startswith(("01_", "02_")) and os.path.isdir(_p_cln):
+                    shutil.rmtree(_p_cln, ignore_errors=True)
+            if os.path.isdir(_pd_255):
+                _valid_255_set = set(_peta_255.values())
+                for _r_c2, _, _fs_c2 in os.walk(_pd_255, topdown=False):
+                    for _fn_c2 in _fs_c2:
+                        if _fn_c2.endswith(".txt"):
+                            _rel_c2 = os.path.relpath(os.path.join(_r_c2, _fn_c2), _pd_255).replace("\\", "/")
+                            if _rel_c2 not in _valid_255_set:
+                                try: os.remove(os.path.join(_r_c2, _fn_c2))
+                                except Exception: pass
+                    if _r_c2 != _pd_255 and os.path.isdir(_r_c2) and not os.listdir(_r_c2):
+                        try: os.rmdir(_r_c2)
+                        except Exception: pass
+
+            if _ch_final:
+                _d_norm["channels"] = _ch_final
+                for _cfg_save in (os.path.join(rd_asli, "config.json"), os.path.join(_pd_255, "config.json"), "/sdcard/PetongDC/petong_data/config.json"):
+                    try:
+                        os.makedirs(os.path.dirname(_cfg_save), exist_ok=True)
+                        _base_s = json.load(open(_cfg_save, "r", encoding="utf-8")) if os.path.isfile(_cfg_save) else {}
+                        if not isinstance(_base_s, dict): _base_s = {}
+                        _base_s.setdefault("channels", {}).update(_ch_final)
+                        json.dump(_base_s, open(_cfg_save, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                    except Exception:
+                        pass
+                jml_baru = len(_ch_final)
+
+            _ch_s = _d_norm.get("channels", {})
             _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and ("01_" in v.get("file", "")))
             _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and ("02_" in v.get("file", "")))
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
