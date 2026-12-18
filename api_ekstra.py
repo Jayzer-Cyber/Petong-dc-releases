@@ -281,6 +281,12 @@ def proses_api_submenu(path, body_str):
                 os.chdir(cwd_lama)
             _tujuan_psn = os.path.join(rd_asli, "pesan")
             os.makedirs(_tujuan_psn, exist_ok=True)
+            _bak_yatim = os.path.join(rd_asli, "pesan_yatim_bak")
+            for _yd in list(os.listdir(_tujuan_psn)):
+                _yp = os.path.join(_tujuan_psn, _yd)
+                if os.path.isdir(_yp) and "nemo" not in _yd.lower() and "ihemo" not in _yd.lower() and not _yd.startswith("00_"):
+                    os.makedirs(_bak_yatim, exist_ok=True)
+                    shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + str(int(time.time()))))
             _SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
             def _norm_seg(seg):
                 s = str(seg).translate(_SUP_MAP).lower().strip()
