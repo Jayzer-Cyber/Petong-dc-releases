@@ -334,21 +334,21 @@ def proses_api_submenu(path, body_str):
                                         _simpan_peta(_rf, _cv)
                             except Exception:
                                 pass
-            _srv_pref = "01_" if str(srv_kode) == "1" else "02_"
+            _srv_kw = "nemo" if str(srv_kode) == "1" else "ihemo"
             _ch_s = {}
             for _cp_in in (os.path.join(rd_asli, "config.json"), os.path.join(_tujuan_psn, "config.json")):
                 if os.path.exists(_cp_in):
                     try:
                         _old_ch = json.load(open(_cp_in, encoding="utf-8")).get("channels", {})
                         for _ok, _ov in _old_ch.items():
-                            if isinstance(_ov, dict) and not str(_ov.get("file", "")).startswith(_srv_pref):
+                            if isinstance(_ov, dict) and _srv_kw not in str(_ov.get("file", "")).lower():
                                 _ch_s[_ok] = _ov
                     except Exception:
                         pass
             _peta_cid = _peta_pair
             for _r_s, _, _fs_s in os.walk(_tujuan_psn):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
-                if _rel_d == "." or not _rel_d.startswith(_srv_pref):
+                if _rel_d == "." or _srv_kw not in _rel_d.lower():
                     continue
                 for _fn_s in sorted(_fs_s):
                     if not _fn_s.endswith(".txt"):
@@ -390,8 +390,8 @@ def proses_api_submenu(path, body_str):
                 _d_norm["channels"] = _ch_norm
                 json.dump(_d_norm, open(os.path.join(rd_asli, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
             _ch_s = _d_norm.get("channels", {})
-            _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("01_"))
-            _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("02_"))
+            _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and "nemo" in v.get("file", "").lower())
+            _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and "ihemo" in v.get("file", "").lower())
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
             _raw_dbg = re.sub(r"\x1b\[[0-9;]*m", "", teks)[-350:].strip().replace("\n", " | ") if "teks" in locals() and teks else "KOSONG"; _info_jml = f"📊 Berhasil Impor: +{_tambah_cnt} ChID Baru\n✅ Total Terisi: {len(_ch_s)} (Nemo: {_tot_n} | iHemo: {_tot_i})\n📂 Path: {os.path.basename(rd_asli)} | Peta: {len(_peta_cid)}\n🔍 Log: {_raw_dbg}"
             return {"ok": True, "msg": _info_jml + "\n\n" + ("\n\n".join(hasil_gabung) or "Voucher CHID berhasil diterapkan!")}
