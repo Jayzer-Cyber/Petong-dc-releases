@@ -1,8 +1,3 @@
-try:
-    import ui_pesan as _up_mod
-    _up_mod.pastikan_struktur_pesan = lambda *a, **k: None
-except Exception:
-    pass
 def _sync_chid_ke_txt_pesan():
     import os, sys, json, importlib
     try:
@@ -1477,8 +1472,3 @@ def ambil_html_ui(*args, **kwargs):
     return _HTML_APP
 
 _sync_chid_ke_txt_pesan()
-try:
-    import threading as _th_sync
-    _th_sync.Timer(3.5, _sync_chid_ke_txt_pesan).start()
-except Exception:
-    pass
