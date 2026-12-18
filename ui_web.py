@@ -4,6 +4,16 @@ def _sync_chid_ke_txt_pesan():
         m = sys.modules.get("__main__") or sys.modules.get("main")
         rd = m._get_rd() if (m and hasattr(m, "_get_rd")) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         pd = os.path.join(rd, "pesan")
+        _sd_bak = "/sdcard/PetongDC/petong_data"
+        if os.path.isdir(_sd_bak) and os.path.abspath(_sd_bak) != os.path.abspath(rd):
+            for _fn_sync in ("token.txt", "tokens.txt", "config.json"):
+                _src_f = os.path.join(_sd_bak, _fn_sync)
+                _dst_f = os.path.join(rd, _fn_sync)
+                if os.path.isfile(_src_f) and (not os.path.isfile(_dst_f) or os.path.getsize(_dst_f) <= 5):
+                    try:
+                        shutil.copyfile(_src_f, _dst_f)
+                    except Exception:
+                        pass
         cm = {}
         for _cand_cp in (os.path.join(rd, "config.json"), os.path.join(rd, "post-dc", "config.json"), os.path.join(pd, "config.json")):
             if os.path.isfile(_cand_cp):
@@ -21,14 +31,26 @@ def _sync_chid_ke_txt_pesan():
                 tf = os.path.join(pd, rel)
                 if cid.isdigit() and rel:
                     if not os.path.isfile(tf):
-                        norm_target = rel.lower().replace(" ", "_")
+                        import re as _re_m
+                        _norm_fn = lambda p: "/".join(_re_m.sub(r"[^a-z0-9]", "", s.lower()) for s in p.split("/"))
+                        norm_target = _norm_fn(rel)
+                        _ketemu_255 = False
                         for r_w, _, fs_w in os.walk(pd):
                             for fn_w in fs_w:
                                 if fn_w.endswith(".txt"):
                                     rel_w = os.path.relpath(os.path.join(r_w, fn_w), pd).replace(chr(92), "/")
-                                    if rel_w.lower().replace(" ", "_") == norm_target:
+                                    if _norm_fn(rel_w) == norm_target:
                                         tf = os.path.join(pd, rel_w)
+                                        _ketemu_255 = True
                                         break
+                            if _ketemu_255:
+                                break
+                        if not _ketemu_255:
+                            continue
+                            if _ketemu_255:
+                                break
+                        if not _ketemu_255:
+                            continue
                     os.makedirs(os.path.dirname(tf), exist_ok=True)
                     old = open(tf, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(tf) else "" 
                     if not old.strip().startswith(f"CHANNEL_ID={cid}"):
@@ -90,7 +112,15 @@ def _sync_chid_ke_txt_pesan():
                     except Exception: pass
         ota_dir = os.path.dirname(os.path.abspath(__file__))
         if ota_dir not in sys.path: sys.path.insert(0, ota_dir)
-        import api_ekstra as _ae_new
+        import importlib.util as _ilu, sys as _sys
+        _ae_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api_ekstra.py")
+        if os.path.exists(_ae_path):
+            _sp = _ilu.spec_from_file_location("api_ekstra", _ae_path)
+            _ae_new = _ilu.module_from_spec(_sp)
+            _sys.modules["api_ekstra"] = _ae_new
+            _sp.loader.exec_module(_ae_new)
+        else:
+            import api_ekstra as _ae_new
         importlib.reload(_ae_new)
         if m and hasattr(_ae_new, "proses_api_submenu"):
             setattr(m, "proses_api_submenu", _ae_new.proses_api_submenu)
