@@ -557,7 +557,7 @@ async function refresh(){
       let _d=Math.floor(_sisaL/86400),_h=Math.floor((_sisaL%86400)/3600),_m=Math.floor((_sisaL%3600)/60),_sc=_sisaL%60;
       document.getElementById('sewaBadge').innerText=`${_d}H ${_h}J ${_m}M ${_sc}D`;
     }
-    document.getElementById('statTk').innerText=s.jml_token;document.getElementById('statCh').innerText=s.jml_ch;
+    document.getElementById('statTk').innerText=s.jml_token;let _hjCnt=Object.values(_stP||{}).filter(x=>x&&x.status==='hijau').length;document.getElementById('statCh').innerText=_hjCnt>0?_hjCnt:s.jml_ch;
     document.getElementById('statRun').innerText=s.aktif?'ON':'OFF';document.getElementById('statRun').style.color=s.aktif?'#34d399':'#f87171';
     let bdr=document.getElementById("bdRun");if(bdr){bdr.innerText=s.aktif?"ON":"OFF";bdr.style.color=s.aktif?"#34d399":"#f87171";bdr.style.background=s.aktif?"rgba(16,185,129,.18)":"";bdr.style.borderColor=s.aktif?"rgba(52,211,153,.4)":"";}
     let br=document.getElementById('btnRun');
@@ -1154,7 +1154,7 @@ async function perpanjangVoucher(){let r=await api('/api/aktivasi',{token:docume
 function salinDev(){let el=document.getElementById('devIdBox');el.select();document.execCommand('copy');tampilPopupModern(true,"Device ID Disalin",el.value);}
 function tutupGagal(){_modeGagal=false;refresh();}function lihatGagal(){_modeGagal=true;let lb=document.getElementById("logBox");if(!lb)return;lb.innerHTML=`<div style="font-family:system-ui,sans-serif;background:#1e1b2e;border:1px solid #ef4444;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#f87171;font-size:12px">⚠️ CATATAN CHANNEL GAGAL</b><button class="btn btn-sec" style="width:auto;padding:3px 9px;margin:0;font-size:11px" onclick="tutupGagal()">✖ Tutup</button></div><div style="white-space:pre-wrap;font-size:11px;color:#fecaca;line-height:1.45;min-height:110px">${gagalText||"Tidak ada catatan gagal."}</div></div>`;}
 async function segarkanPesan(){
-  const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;_stP=d.files||{};
+  const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;_stP=d.files||{};if(document.getElementById('statCh')&&typeof d.hijau==='number')document.getElementById('statCh').innerText=d.hijau;
   if(!_allFiles || !_allFiles.length){
     _allFiles = Object.keys(_stP).sort();
     if(document.getElementById("pilihSrv")) ubahSrvPesan();
