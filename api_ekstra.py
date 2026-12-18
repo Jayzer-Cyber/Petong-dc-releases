@@ -722,14 +722,19 @@ def proses_api_ekstra_v2(path, body_str):
         if dup_count > 0: parts.append(f"{dup_count} Channel ID ganda dihapus")
         if orphan_count > 0: parts.append(f"{orphan_count} Channel ID file hilang dibersihkan")
         return {"ok": True, "msg": "🧹 " + " & ".join(parts) + "!" if parts else f"✅ Semua {len(channels)} Channel ID sudah bersih & tidak ada yang ganda!"}
-    elif path == "/api/bersih_duplikat":
+    elif path in ("/api/bersih_duplikat", "/api/bersihkan_duplikat"):
         rd = globals()["_ambil_dir_kerja"](); d = 0
-        scan_d = os.path.join(rd, "pesan") if os.path.isdir(os.path.join(rd, "pesan")) else rd
-        for r, _, fs in os.walk(scan_d):
-            if os.path.relpath(r, scan_d).startswith(("01_", "02_")):
+        scan_dirs = [os.path.join(rd, "pesan"), rd]
+        seen_fp = set()
+        for sd in scan_dirs:
+            if not os.path.isdir(sd): continue
+            for r, dirs, fs in os.walk(sd):
+                dirs[:] = [x for x in dirs if not x.startswith(("ota_updates", "vcr_sandbox", ".git", "__pycache__"))]
                 for fn in fs:
                     if re.search(r'_tk\d+\.txt$', fn, re.I):
-                        os.remove(os.path.join(r, fn)); d += 1
+                        fp_del = os.path.abspath(os.path.join(r, fn))
+                        if fp_del not in seen_fp and os.path.isfile(fp_del):
+                            os.remove(fp_del); seen_fp.add(fp_del); d += 1
         return {"ok": True, "msg": f"🧹 {d} file duplikat dibersihkan!"}
     elif path == "/api/simpan_catcher_full":
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
