@@ -1,11 +1,15 @@
 {
-  "version": "7.1.18",
-  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
+  "version": "7.1.17",
+  "changelog": "• Perbaikan hot-reload lisensi Mode Promo Gratis & stabilitas sistem APK v7.1.17",
   "files": [
     "ui_web.py",
     "lisensi.py",
     "engine_autopost.py",
     "api_ekstra.py",
-    "safety_guard.py"
+    "utils.py",
+    "catcher.py",
+    "vend_finder.py",
+    "vend_sniper.py",
+    "sniper_radar.py"
   ]
 }
