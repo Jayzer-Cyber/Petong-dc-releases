@@ -1,6 +1,6 @@
 {
-  "version": "7.1.21",
-  "changelog": "\u2022 Basmi permanen duplikat folder lama tanpa emoji (531 -> 255) saat startup & tombol Hapus Duplikat File",
+  "version": "7.1.22",
+  "changelog": "\u2022 Deduplikasi akurat berbasis ASCII murni agar seluruh duplikat emoji/garis bawah (511 -> 255) langsung bersih",
   "files": [
     "ui_web.py",
     "lisensi.py",
