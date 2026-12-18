@@ -4,6 +4,16 @@ def _sync_chid_ke_txt_pesan():
         m = sys.modules.get("__main__") or sys.modules.get("main")
         rd = m._get_rd() if (m and hasattr(m, "_get_rd")) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         pd = os.path.join(rd, "pesan")
+        _sd_bak = "/sdcard/PetongDC/petong_data"
+        if os.path.isdir(_sd_bak) and os.path.abspath(_sd_bak) != os.path.abspath(rd):
+            for _fn_sync in ("token.txt", "tokens.txt", "config.json"):
+                _src_f = os.path.join(_sd_bak, _fn_sync)
+                _dst_f = os.path.join(rd, _fn_sync)
+                if os.path.isfile(_src_f) and (not os.path.isfile(_dst_f) or os.path.getsize(_dst_f) <= 5):
+                    try:
+                        shutil.copyfile(_src_f, _dst_f)
+                    except Exception:
+                        pass
         cm = {}
         for _cand_cp in (os.path.join(rd, "config.json"), os.path.join(rd, "post-dc", "config.json"), os.path.join(pd, "config.json")):
             if os.path.isfile(_cand_cp):
