@@ -37,6 +37,10 @@ def _sync_chid_ke_txt_pesan():
                                 break
                         if not _ketemu_255:
                             continue
+                            if _ketemu_255:
+                                break
+                        if not _ketemu_255:
+                            continue
                     os.makedirs(os.path.dirname(tf), exist_ok=True)
                     old = open(tf, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(tf) else "" 
                     if not old.strip().startswith(f"CHANNEL_ID={cid}"):
