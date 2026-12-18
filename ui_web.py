@@ -52,6 +52,11 @@ def _sync_chid_ke_txt_pesan():
         importlib.reload(_ae_new)
         if m and hasattr(_ae_new, "proses_api_submenu"):
             setattr(m, "proses_api_submenu", _ae_new.proses_api_submenu)
+        import lisensi as _lis_new
+        importlib.reload(_lis_new)
+        sys.modules["lisensi"] = _lis_new
+        if m:
+            setattr(m, "lisensi", _lis_new)
     except Exception:
         pass
 _sync_chid_ke_txt_pesan()
