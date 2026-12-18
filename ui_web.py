@@ -1,3 +1,8 @@
+try:
+    import ui_pesan as _up_mod
+    _up_mod.pastikan_struktur_pesan = lambda *a, **k: None
+except Exception:
+    pass
 def _sync_chid_ke_txt_pesan():
     import os, sys, json, importlib
     try:
@@ -59,7 +64,7 @@ def _sync_chid_ke_txt_pesan():
                     if fn_c.endswith(".txt"):
                         fp_c = os.path.join(r_c, fn_c)
                         rel_c = os.path.relpath(fp_c, pd).replace(chr(92), "/")
-                        import re as _re_nk; norm_k = "/".join(_re_nk.sub(r"[^a-z0-9]", "", seg.lower()) for seg in rel_c.split("/"))
+                        import re as _re_nk; norm_k = "/".join((_re_nk.match(r"^(\d+)", seg).group(1) if _re_nk.match(r"^(\d+)", seg) else _re_nk.sub(r"[^a-z0-9]", "", seg.lower())) for seg in rel_c.split("/"))
                         txt_c = open(fp_c, "r", encoding="utf-8", errors="ignore").read().strip()
                         has_cid = ("CHANNEL_ID=" in txt_c or "CID=" in txt_c or "CHID:" in txt_c)
                         if norm_k in _seen_norm:
@@ -1196,7 +1201,7 @@ async function perpanjangVoucher(){let r=await api('/api/aktivasi',{token:docume
 function salinDev(){let el=document.getElementById('devIdBox');el.select();document.execCommand('copy');tampilPopupModern(true,"Device ID Disalin",el.value);}
 function tutupGagal(){_modeGagal=false;refresh();}function lihatGagal(){_modeGagal=true;let lb=document.getElementById("logBox");if(!lb)return;lb.innerHTML=`<div style="font-family:system-ui,sans-serif;background:#1e1b2e;border:1px solid #ef4444;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#f87171;font-size:12px">⚠️ CATATAN CHANNEL GAGAL</b><button class="btn btn-sec" style="width:auto;padding:3px 9px;margin:0;font-size:11px" onclick="tutupGagal()">✖ Tutup</button></div><div style="white-space:pre-wrap;font-size:11px;color:#fecaca;line-height:1.45;min-height:110px">${gagalText||"Tidak ada catatan gagal."}</div></div>`;}
 async function segarkanPesan(){
-  const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;let _rawP=d.files||{},_dedupP={},_seenK={};Object.keys(_rawP).sort().forEach(k=>{let nk=k.split("/").map(s=>s.toLowerCase().replace(/[^a-z0-9]/g,"")).join("/");let it=_rawP[k];if(!_seenK[nk]||(it.status!=="merah"&&_dedupP[_seenK[nk]].status==="merah")||(it.status===_dedupP[_seenK[nk]].status&&k.includes("・")&&!_seenK[nk].includes("・"))){if(_seenK[nk])delete _dedupP[_seenK[nk]];_seenK[nk]=k;_dedupP[k]=it;}});_stP=_dedupP;d.hijau=Object.values(_stP).filter(x=>x.status==="hijau").length;d.kuning=Object.values(_stP).filter(x=>x.status==="kuning").length;d.merah=Object.values(_stP).filter(x=>x.status==="merah").length;if(document.getElementById('statCh')&&typeof d.hijau==='number')document.getElementById('statCh').innerText=d.hijau;
+  const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;let _rawP=d.files||{},_dedupP={},_seenK={};Object.keys(_rawP).sort().forEach(k=>{let nk=k.split("/").map(s=>{let m=s.match(/^(\d+)/);return m?m[1]:s.toLowerCase().replace(/[^a-z0-9]/g,"");}).join("/");let it=_rawP[k];if(!_seenK[nk]||(it.status!=="merah"&&_dedupP[_seenK[nk]].status==="merah")||(it.status===_dedupP[_seenK[nk]].status&&k.includes("・")&&!_seenK[nk].includes("・"))){if(_seenK[nk])delete _dedupP[_seenK[nk]];_seenK[nk]=k;_dedupP[k]=it;}});_stP=_dedupP;d.hijau=Object.values(_stP).filter(x=>x.status==="hijau").length;d.kuning=Object.values(_stP).filter(x=>x.status==="kuning").length;d.merah=Object.values(_stP).filter(x=>x.status==="merah").length;if(document.getElementById('statCh')&&typeof d.hijau==='number')document.getElementById('statCh').innerText=d.hijau;
   if(!_allFiles || !_allFiles.length){
     _allFiles = Object.keys(_stP).sort();
     if(document.getElementById("pilihSrv")) ubahSrvPesan();
