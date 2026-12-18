@@ -372,7 +372,8 @@ def proses_api_submenu(path, body_str):
                         pass
             if not _peta_pair and not _peta_single:
                 shutil.rmtree(sbx, ignore_errors=True)
-                return {"ok": False, "msg": "⚠️ Voucher tidak valid, sudah hangus (1x pakai), atau gagal menarik data channel.\n\nData channel Anda tetap aman dan tidak diubah."}
+                _dbg_err = re.sub(r"\x1b\[[0-9;]*m", "", "\n".join(hasil_gabung))[-300:].strip()
+                return {"ok": False, "msg": f"⚠️ Voucher tidak valid / gagal menarik data channel.\n\nDetail: {_dbg_err or 'Output kosong'}"}
             _peta_cid = _peta_pair
             for _r_s, _, _fs_s in os.walk(_tujuan_psn):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
