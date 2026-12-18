@@ -237,6 +237,7 @@ def proses_api_submenu(path, body_str):
                                     _cm.init = lambda **kw: None
                                     sys.modules["colorama"] = _cm
                             os.makedirs(sbx_pd, exist_ok=True)
+                        if os.path.isdir(os.path.join(rd_asli, "pesan")) and not os.path.exists(os.path.join(sbx_pd, "pesan")): shutil.copytree(os.path.join(rd_asli, "pesan"), os.path.join(sbx_pd, "pesan"), dirs_exist_ok=True)
                         for _fn_tk in ("token.txt", "tokens.txt", "config.json"):
                             _src_tk = os.path.join(rd_asli, _fn_tk)
                             if os.path.isfile(_src_tk):
