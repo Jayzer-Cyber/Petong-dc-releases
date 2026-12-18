@@ -59,7 +59,7 @@ for _fn_u, _fv_u in [("garis_atas", garis_atas), ("garis_tengah", garis_tengah),
 
 
 def _ambil_dir_kerja():
-    for mod_nm in ("main", "__main__"):
+    for mod_nm in ("ui_web", "main", "__main__"):
         m = sys.modules.get(mod_nm)
         if m and hasattr(m, "_get_rd"):
             try:
@@ -363,9 +363,9 @@ def proses_api_submenu(path, body_str):
                     _fp_cl = os.path.join(_pd_target, _it_cl)
                     if os.path.isdir(_fp_cl) and _it_cl.startswith(("01_", "02_")) and "・" not in _it_cl:
                         shutil.rmtree(_fp_cl, ignore_errors=True)
-            json.dump(_d_fix, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            pass # dijaga oleh _ch_s
             if os.path.isdir(_pd_target):
-                json.dump(_d_fix, open(os.path.join(_pd_target, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                pass # dijaga oleh _ch_s
             shutil.rmtree(sbx, ignore_errors=True)
             _d_norm = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
             _ch_norm = {}
