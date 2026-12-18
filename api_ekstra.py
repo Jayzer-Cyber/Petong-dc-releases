@@ -351,6 +351,9 @@ def proses_api_submenu(path, body_str):
                                 _ch_s[_ok] = _ov
                     except Exception:
                         pass
+            if not _peta_pair and not _peta_single:
+                shutil.rmtree(sbx, ignore_errors=True)
+                return {"ok": False, "msg": "⚠️ Voucher tidak valid, sudah hangus (1x pakai), atau gagal menarik data channel.\n\nData channel Anda tetap aman dan tidak diubah."}
             _peta_cid = _peta_pair
             for _r_s, _, _fs_s in os.walk(_tujuan_psn):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
@@ -399,8 +402,15 @@ def proses_api_submenu(path, body_str):
             _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and "nemo" in v.get("file", "").lower())
             _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and "ihemo" in v.get("file", "").lower())
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
-            _raw_dbg = re.sub(r"\x1b\[[0-9;]*m", "", teks)[-350:].strip().replace("\n", " | ") if "teks" in locals() and teks else "KOSONG"; _info_jml = f"📊 Berhasil Impor: +{_tambah_cnt} ChID Baru\n✅ Total Terisi: {len(_ch_s)} (Nemo: {_tot_n} | iHemo: {_tot_i})\n📂 Path: {os.path.basename(rd_asli)} | Peta: {len(_peta_cid)}\n🔍 Log: {_raw_dbg}"
-            return {"ok": True, "msg": _info_jml + "\n\n" + ("\n\n".join(hasil_gabung) or "Voucher CHID berhasil diterapkan!")}
+            _nm_srv_lbl = "Server 1 (The Lost Nemo)" if str(srv_kode) == "1" else "Server 2 (iHemo's Legacy)"
+            _st_hangus = "🔥 Hangus (1x Pakai)" if any("hangus" in h.lower() for h in hasil_gabung) else "✅ Selesai"
+            _info_jml = (
+                f"🎯 Target: {_nm_srv_lbl}\n"
+                f"📥 Terisi Baru: +{_tambah_cnt} Channel\n"
+                f"📊 Total Aktif: {len(_ch_s)} (Nemo: {_tot_n} | iHemo: {_tot_i})\n"
+                f"🔒 Status Voucher: {_st_hangus}"
+            )
+            return {"ok": True, "msg": _info_jml}
         except Exception as e:
             return {"ok": False, "msg": f"Gagal memproses voucher: {e}"}
 
