@@ -282,24 +282,24 @@ def proses_api_submenu(path, body_str):
                             for _ln in open(_fp, encoding="utf-8", errors="ignore"):
                                 if _ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")):
                                     _cv = _ln.strip().split("=", 1)[1].strip()
-                                    if _cv.isdigit(): _peta_cid[_norm_k(_rel[:-4])] = _cv
+                                    if _cv.isdigit(): _nk1 = _norm_k(_rel[:-4]); _peta_cid[_nk1] = _cv; _peta_cid["/".join(_nk1.split("/")[-2:])] = _cv
                         elif _fn == "config.json":
                             try:
                                 _d = json.load(open(os.path.join(_r, _fn), encoding="utf-8"))
                                 for _k, _v in (_d.get("channels") or {}).items():
                                     _cv = _k.split(":", 1)[0].strip() if ":" in str(_k) else (str(_v.get("channel_id") or _v.get("chid") or _v).strip() if isinstance(_v, dict) else str(_v).strip())
                                     _rf = _k.split(":", 1)[1].strip() if ":" in str(_k) else (_v.get("file", _k) if isinstance(_v, dict) else str(_k))
-                                    if _cv.isdigit(): _peta_cid[_norm_k(_rf[:-4] if _rf.endswith(".txt") else _rf)] = _cv
+                                    if _cv.isdigit(): _nk2 = _norm_k(_rf[:-4] if _rf.endswith(".txt") else _rf); _peta_cid[_nk2] = _cv; _peta_cid["/".join(_nk2.split("/")[-2:])] = _cv
                             except Exception: pass
             _ch_s = {}
             for _r_s, _, _fs_s in os.walk(_tujuan_psn):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
-                if not _rel_d.startswith(("01_", "02_")): continue
+                if _rel_d == ".": continue
                 for _fn_s in _fs_s:
                     if not _fn_s.endswith(".txt"): continue
                     _fp_s = os.path.join(_r_s, _fn_s)
                     _rel_f = f"{_rel_d}/{_fn_s}"
-                    _cid_v = _peta_cid.get(_norm_k(_rel_f[:-4]), "")
+                    _nk_t = _norm_k(_rel_f[:-4]); _cid_v = _peta_cid.get(_nk_t) or _peta_cid.get("/".join(_nk_t.split("/")[-2:])) or ""
                     _isi_lama = open(_fp_s, encoding="utf-8", errors="ignore").read().splitlines() if os.path.exists(_fp_s) else []
                     if not _cid_v:
                         for _ln in _isi_lama:
