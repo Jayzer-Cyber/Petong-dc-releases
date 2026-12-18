@@ -261,6 +261,25 @@ def proses_api_submenu(path, body_str):
                             os.environ["PETONG_DEV_ID"] = str(_lis_m.dapatkan_device_id()).strip().upper()
                         except Exception:
                             pass
+                        for _scfg in (os.path.join(sbx_pd, "config.json"), os.path.join(sbx, "post-dc", "config.json")):
+                            if os.path.exists(_scfg):
+                                try:
+                                    _sd = json.load(open(_scfg, encoding="utf-8"))
+                                    _sd["channels"] = {}
+                                    json.dump(_sd, open(_scfg, "w", encoding="utf-8"), indent=2)
+                                except Exception:
+                                    pass
+                        for _sdir in (sbx_pd, os.path.join(sbx, "post-dc", "pesan")):
+                            if os.path.isdir(_sdir):
+                                for _sr, _, _sfs in os.walk(_sdir):
+                                    for _sfn in _sfs:
+                                        if _sfn.endswith(".txt"):
+                                            _sfp = os.path.join(_sr, _sfn)
+                                            try:
+                                                _slns = [x for x in open(_sfp, encoding="utf-8", errors="ignore").read().splitlines() if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                                                open(_sfp, "w", encoding="utf-8").write("\n".join(_slns))
+                                            except Exception:
+                                                pass
                         _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
