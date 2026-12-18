@@ -747,12 +747,12 @@ def proses_api_ekstra_v2(path, body_str):
                     if _fn.endswith(".txt"):
                         _fp_f = os.path.join(_rx, _fn)
                         _rel_f = os.path.relpath(_fp_f, _pd_chk).replace(chr(92), "/")
-                        _nk = "".join(ch for ch in _rel_f.lower() if ch.isalnum() or ch == "/")
+                        _nk = "/".join(re.sub(r"[^a-z0-9]", "", seg.lower()) for seg in _rel_f.split("/"))
                         _tx = open(_fp_f, "r", encoding="utf-8", errors="ignore").read().strip()
                         _hc = ("CHANNEL_ID=" in _tx or "CID=" in _tx or "CHID:" in _tx)
                         if _nk in _sn_map:
                             _pfp, _phc = _sn_map[_nk]
-                            if _hc and not _phc:
+                            if (_hc and not _phc) or (_hc == _phc and "・" in _fp_f and "・" not in _pfp):
                                 os.remove(_pfp); d += 1; _sn_map[_nk] = (_fp_f, _hc)
                             else:
                                 os.remove(_fp_f); d += 1
