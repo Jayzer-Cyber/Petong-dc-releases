@@ -1,13 +1,3 @@
-def _salin_dir_tanpa_stat(src, dst):
-    os.makedirs(dst, exist_ok=True)
-    for r, _, fs in os.walk(src):
-        rel = os.path.relpath(r, src)
-        t_dir = dst if rel == "." else os.path.join(dst, rel)
-        os.makedirs(t_dir, exist_ok=True)
-        for f in fs:
-            try: shutil.copyfile(os.path.join(r, f), os.path.join(t_dir, f))
-            except Exception: pass
-
 def _fix_chid_import(d_sbx, rd_asli):
     try:
         raw = d_sbx.get("channels") or d_sbx.get("channel_ids") or d_sbx
