@@ -1,6 +1,6 @@
 {
-  "version": "7.1.23",
-  "changelog": "\u2022 Sinkronisasi _get_rd() pada Hapus Duplikat File & deduplikasi langsung di tampilan Pesan (531 -> 255)",
+  "version": "7.1.24",
+  "changelog": "\u2022 Tambah cache Mode Promo Aktif (.promo_cache.json) di lisensi.py agar tidak mental ke UNLICENSED saat APK resume dari background",
   "files": [
     "ui_web.py",
     "lisensi.py",
