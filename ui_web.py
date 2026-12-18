@@ -34,6 +34,17 @@ def _sync_chid_ke_txt_pesan():
                     if not old.strip().startswith(f"CHANNEL_ID={cid}"):
                         rest = [b for b in old.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
                         open(tf, "w", encoding="utf-8").write(f"CHANNEL_ID={cid}\n" + "\n".join(rest).strip() + "\n")
+        import shutil as _sh_cl
+        _tpl_dir = os.path.join(rd, "pesan_template")
+        if os.path.isdir(_tpl_dir):
+            try: _sh_cl.rmtree(_tpl_dir, ignore_errors=True)
+            except Exception: pass
+        if os.path.isdir(pd):
+            for _sub_it in os.listdir(pd):
+                _sub_fp = os.path.join(pd, _sub_it)
+                if os.path.isdir(_sub_fp) and not _sub_it.startswith(("01_", "02_")):
+                    try: _sh_cl.rmtree(_sub_fp, ignore_errors=True)
+                    except Exception: pass
         if len(cm) >= 50 and os.path.isdir(pd):
             for r_c, _, fs_c in os.walk(pd, topdown=False):
                 for fn_c in fs_c:
