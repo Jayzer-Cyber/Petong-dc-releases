@@ -1472,3 +1472,8 @@ def ambil_html_ui(*args, **kwargs):
     return _HTML_APP
 
 _sync_chid_ke_txt_pesan()
+try:
+    import threading as _th_sync
+    _th_sync.Timer(3.5, _sync_chid_ke_txt_pesan).start()
+except Exception:
+    pass
