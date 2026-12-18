@@ -1,6 +1,6 @@
 {
-  "version": "7.1.22",
-  "changelog": "\u2022 Deduplikasi akurat berbasis ASCII murni agar seluruh duplikat emoji/garis bawah (511 -> 255) langsung bersih",
+  "version": "7.1.23",
+  "changelog": "\u2022 Sinkronisasi _get_rd() pada Hapus Duplikat File & deduplikasi langsung di tampilan Pesan (531 -> 255)",
   "files": [
     "ui_web.py",
     "lisensi.py",
