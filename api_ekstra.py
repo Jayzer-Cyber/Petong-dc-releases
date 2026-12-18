@@ -726,6 +726,19 @@ def proses_api_ekstra_v2(path, body_str):
         rd = globals()["_ambil_dir_kerja"](); d = 0
         scan_dirs = [os.path.join(rd, "pesan"), rd]
         seen_fp = set()
+        for _extra_d in (os.path.join(rd, "pesan_template"), os.path.join(rd, "pesan", "pesan_template")):
+            if os.path.isdir(_extra_d):
+                for _rx, _, _fx in os.walk(_extra_d):
+                    d += sum(1 for _f in _fx if _f.endswith(".txt"))
+                shutil.rmtree(_extra_d, ignore_errors=True)
+        _pd_chk = os.path.join(rd, "pesan")
+        if os.path.isdir(_pd_chk):
+            for _it_p in os.listdir(_pd_chk):
+                _fp_p = os.path.join(_pd_chk, _it_p)
+                if os.path.isdir(_fp_p) and not _it_p.startswith(("01_", "02_")):
+                    for _rx, _, _fx in os.walk(_fp_p):
+                        d += sum(1 for _f in _fx if _f.endswith(".txt"))
+                    shutil.rmtree(_fp_p, ignore_errors=True)
         for sd in scan_dirs:
             if not os.path.isdir(sd): continue
             for r, dirs, fs in os.walk(sd):
