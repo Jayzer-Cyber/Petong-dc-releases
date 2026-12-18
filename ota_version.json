@@ -1,6 +1,6 @@
 {
-  "version": "7.1.30",
-  "changelog": "Perbaikan impor voucher CHID langsung ke folder pesan",
+  "version": "7.1.31",
+  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
   "files": [
     "ui_web.py",
     "lisensi.py",
