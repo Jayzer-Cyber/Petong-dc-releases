@@ -370,10 +370,13 @@ def proses_api_submenu(path, body_str):
                                 _ch_s[_ok] = _ov
                     except Exception:
                         pass
+            for _h_txt in hasil_gabung:
+                _clean_h = re.sub(r"\x1b\[[0-9;]*m", "", str(_h_txt))
+                for _m_ch, _m_id in re.findall(r"([^\n\r'\"\(\)\[\],]+?)\s*\((\d{16,22})\)", _clean_h):
+                    _simpan_peta(_m_ch.strip(), _m_id.strip())
             if not _peta_pair and not _peta_single:
                 shutil.rmtree(sbx, ignore_errors=True)
-                _dbg_err = re.sub(r"\x1b\[[0-9;]*m", "", "\n".join(hasil_gabung))[-300:].strip()
-                return {"ok": False, "msg": f"⚠️ Voucher tidak valid / gagal menarik data channel.\n\nDetail: {_dbg_err or 'Output kosong'}"}
+                return {"ok": False, "msg": "⚠️ Voucher tidak valid, sudah hangus (1x pakai), atau gagal menarik data channel.\n\nData channel Anda tetap aman dan tidak diubah."}
             _peta_cid = _peta_pair
             for _r_s, _, _fs_s in os.walk(_tujuan_psn):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
