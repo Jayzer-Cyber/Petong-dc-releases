@@ -290,6 +290,48 @@ def proses_api_submenu(path, body_str):
                         json.dump(d_asli, open(os.path.join(rd_asli, "pesan", "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
                 except Exception:
                     shutil.copy2(cfg_sbx, cfg_asli)
+            # Petakan semua CHANNEL_ID dari sbx ke file asli ber-emoji di rd_asli/pesan
+            _pd_target = os.path.join(rd_asli, "pesan")
+            _norm_to_real = {}
+            if os.path.isdir(_pd_target):
+                for _rr, _, _ff in os.walk(_pd_target):
+                    for _fn in _ff:
+                        if _fn.endswith(".txt"):
+                            _rel_r = os.path.relpath(os.path.join(_rr, _fn), _pd_target).replace(chr(92), "/")
+                            if _rel_r.startswith(("01_", "02_")) and "・" in _rel_r:
+                                _nk = "/".join(re.sub(r"[^a-z0-9]", "", s.lower()) for s in _rel_r.split("/"))
+                                _norm_to_real[_nk] = _rel_r
+            _d_fix = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
+            _ch_fix = _d_fix.setdefault("channels", {})
+            # Kumpulkan dari file .txt di sbx
+            for _rs, _, _fs in os.walk(sbx):
+                for _fn in _fs:
+                    if _fn.endswith(".txt"):
+                        _fp_s = os.path.join(_rs, _fn)
+                        _raw_s = open(_fp_s, "r", encoding="utf-8", errors="ignore").read()
+                        _m_cid = re.search(r"(?:CHANNEL_ID|CID)\s*=\s*(\d{15,22})", _raw_s, re.I)
+                        if _m_cid:
+                            _cid_val = _m_cid.group(1)
+                            _rel_s = os.path.relpath(_fp_s, sbx).replace(chr(92), "/")
+                            for _pf in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                                if _rel_s.startswith(_pf): _rel_s = _rel_s[len(_pf):]
+                            _nk_s = "/".join(re.sub(r"[^a-z0-9]", "", s.lower()) for s in _rel_s.split("/"))
+                            _real_rel = _norm_to_real.get(_nk_s)
+                            if _real_rel:
+                                _dst_txt = os.path.join(_pd_target, _real_rel)
+                                _old_t = open(_dst_txt, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(_dst_txt) else ""
+                                _rest_t = [b for b in _old_t.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
+                                open(_dst_txt, "w", encoding="utf-8").write(f"CHANNEL_ID={_cid_val}\n" + "\n".join(_rest_t).strip() + "\n")
+                                _ch_fix[f"{_cid_val}:{_real_rel}"] = {"file": _real_rel, "jeda": 0, "token_ke": 1}
+            # Hapus sisa folder tanpa emoji di _pd_target jika folder ber-emoji ada
+            if os.path.isdir(_pd_target) and any("・" in x for x in os.listdir(_pd_target)):
+                for _it_cl in list(os.listdir(_pd_target)):
+                    _fp_cl = os.path.join(_pd_target, _it_cl)
+                    if os.path.isdir(_fp_cl) and _it_cl.startswith(("01_", "02_")) and "・" not in _it_cl:
+                        shutil.rmtree(_fp_cl, ignore_errors=True)
+            json.dump(_d_fix, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            if os.path.isdir(_pd_target):
+                json.dump(_d_fix, open(os.path.join(_pd_target, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
             shutil.rmtree(sbx, ignore_errors=True)
             _d_norm = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
             _ch_norm = {}
