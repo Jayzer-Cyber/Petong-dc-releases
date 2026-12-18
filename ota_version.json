@@ -1,6 +1,6 @@
 {
-  "version": "7.1.28",
-  "changelog": "\u2022 Deduplikasi berbasis nomor urut (01/01/01) & blokir pembuatan ulang folder lama saat APK restart",
+  "version": "7.1.29",
+  "changelog": "\u2022 Sinkronisasi OTA & APK bersih v7.1.29",
   "files": [
     "ui_web.py",
     "lisensi.py",
