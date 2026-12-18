@@ -112,7 +112,15 @@ def _sync_chid_ke_txt_pesan():
                     except Exception: pass
         ota_dir = os.path.dirname(os.path.abspath(__file__))
         if ota_dir not in sys.path: sys.path.insert(0, ota_dir)
-        import api_ekstra as _ae_new
+        import importlib.util as _ilu, sys as _sys
+        _ae_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api_ekstra.py")
+        if os.path.exists(_ae_path):
+            _sp = _ilu.spec_from_file_location("api_ekstra", _ae_path)
+            _ae_new = _ilu.module_from_spec(_sp)
+            _sys.modules["api_ekstra"] = _ae_new
+            _sp.loader.exec_module(_ae_new)
+        else:
+            import api_ekstra as _ae_new
         importlib.reload(_ae_new)
         if m and hasattr(_ae_new, "proses_api_submenu"):
             setattr(m, "proses_api_submenu", _ae_new.proses_api_submenu)
