@@ -1,15 +1,11 @@
 {
-  "version": "7.1.18",
-  "changelog": "• Sinkronisasi penuh APK & OTA v7.1.18 (Mode Promo Gratis stabil)",
+  "version": "7.1.19",
+  "changelog": "\u2022 Sinkronisasi indikator Ch Siap (32) dengan tab Pesan & perbaikan tombol Hapus Duplikat File",
   "files": [
     "ui_web.py",
     "lisensi.py",
     "engine_autopost.py",
     "api_ekstra.py",
-    "utils.py",
-    "catcher.py",
-    "vend_finder.py",
-    "vend_sniper.py",
-    "sniper_radar.py"
+    "safety_guard.py"
   ]
 }
