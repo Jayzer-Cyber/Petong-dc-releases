@@ -303,6 +303,26 @@ def proses_api_submenu(path, body_str):
                                 _norm_to_real[_nk] = _rel_r
             _d_fix = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
             _ch_fix = _d_fix.setdefault("channels", {})
+            # Kumpulkan dari d_sbx["channels"] (config.json sandbox) & file .txt di sbx
+            for _cand_cfg in (cfg_sbx, os.path.join(sbx, "config.json"), os.path.join(sbx, "post-dc", "config.json"), os.path.join(sbx, "pesan", "config.json")):
+                if os.path.isfile(_cand_cfg):
+                    try:
+                        _j_sbx = json.load(open(_cand_cfg, "r", encoding="utf-8"))
+                        for _kc, _vc in (_j_sbx.get("channels", {}) if isinstance(_j_sbx, dict) else {}).items():
+                            _cid_v = str(_kc).split(":", 1)[0].strip()
+                            _rel_v = str(_vc.get("file", "") if isinstance(_vc, dict) else _vc).replace(chr(92), "/").lstrip("/")
+                            for _pf in ("post-dc/pesan/", "pesan/", "post-dc/"):
+                                if _rel_v.startswith(_pf): _rel_v = _rel_v[len(_pf):]
+                            _nk_v = "/".join(re.sub(r"[^a-z0-9]", "", s.lower()) for s in _rel_v.split("/"))
+                            _real_r = _norm_to_real.get(_nk_v)
+                            if _cid_v.isdigit() and _real_r:
+                                _dst_t = os.path.join(_pd_target, _real_r)
+                                _old_t = open(_dst_t, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(_dst_t) else ""
+                                _rest_t = [b for b in _old_t.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
+                                open(_dst_t, "w", encoding="utf-8").write(f"CHANNEL_ID={_cid_v}\n" + "\n".join(_rest_t).strip() + "\n")
+                                _ch_fix[f"{_cid_v}:{_real_r}"] = {"file": _real_r, "jeda": int(_vc.get("jeda", 0)) if isinstance(_vc, dict) else 0, "token_ke": int(_vc.get("token_ke", 1)) if isinstance(_vc, dict) else 1}
+                    except Exception:
+                        pass
             # Kumpulkan dari file .txt di sbx
             for _rs, _, _fs in os.walk(sbx):
                 for _fn in _fs:
