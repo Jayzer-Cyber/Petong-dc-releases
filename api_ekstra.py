@@ -242,6 +242,19 @@ def proses_api_submenu(path, body_str):
                             if os.path.isfile(_src_tk):
                                 try: shutil.copyfile(_src_tk, os.path.join(sbx_pd, _fn_tk))
                                 except Exception: pass
+                        _cfg_sbx_init = os.path.join(sbx_pd, "config.json")
+                        if not os.path.exists(_cfg_sbx_init):
+                            open(_cfg_sbx_init, "w", encoding="utf-8").write('{"channels": {}}')
+                        try:
+                            import ssl as _ssl, requests as _req
+                            _ssl._create_default_https_context = _ssl._create_unverified_context
+                            _orig_req = _req.Session.request
+                            def _req_nossl(self, method, url, **kw):
+                                kw["verify"] = False
+                                return _orig_req(self, method, url, **kw)
+                            _req.Session.request = _req_nossl
+                        except Exception:
+                            pass
                         _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
