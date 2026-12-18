@@ -59,12 +59,12 @@ def _sync_chid_ke_txt_pesan():
                     if fn_c.endswith(".txt"):
                         fp_c = os.path.join(r_c, fn_c)
                         rel_c = os.path.relpath(fp_c, pd).replace(chr(92), "/")
-                        norm_k = "".join(ch for ch in rel_c.lower() if ch.isalnum() or ch == "/")
+                        import re as _re_nk; norm_k = "/".join(_re_nk.sub(r"[^a-z0-9]", "", seg.lower()) for seg in rel_c.split("/"))
                         txt_c = open(fp_c, "r", encoding="utf-8", errors="ignore").read().strip()
                         has_cid = ("CHANNEL_ID=" in txt_c or "CID=" in txt_c or "CHID:" in txt_c)
                         if norm_k in _seen_norm:
                             prev_fp, prev_cid = _seen_norm[norm_k]
-                            if has_cid and not prev_cid:
+                            if (has_cid and not prev_cid) or (has_cid == prev_cid and "・" in fp_c and "・" not in prev_fp):
                                 try: os.remove(prev_fp)
                                 except Exception: pass
                                 _seen_norm[norm_k] = (fp_c, has_cid)
