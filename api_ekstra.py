@@ -236,7 +236,13 @@ def proses_api_submenu(path, body_str):
                                     _cm.Fore = type("F", (), {"__getattr__": lambda s, n: ""})()
                                     _cm.init = lambda **kw: None
                                     sys.modules["colorama"] = _cm
-                            _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
+                            os.makedirs(sbx_pd, exist_ok=True)
+                        for _fn_tk in ("token.txt", "tokens.txt", "config.json"):
+                            _src_tk = os.path.join(rd_asli, _fn_tk)
+                            if os.path.isfile(_src_tk):
+                                try: shutil.copyfile(_src_tk, os.path.join(sbx_pd, _fn_tk))
+                                except Exception: pass
+                        _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
                     except Exception as _ex_vcr:
@@ -254,20 +260,6 @@ def proses_api_submenu(path, body_str):
                 sys.argv[:] = old_argv
                 if home_lama: os.environ["HOME"] = home_lama
                 os.chdir(cwd_lama)
-                if os.path.exists(os.path.join(sbx_pd, "config.json")):
-                    _c_imp = json.load(open(os.path.join(sbx_pd, "config.json"), encoding="utf-8"))
-                    _ch_imp = {}
-                    for _k_i, _v_i in _c_imp.get("channels", {}).items():
-                        if isinstance(_v_i, dict):
-                            _fc = re.sub(r"^pesan/", "", str(_v_i.get("file", "")).replace("\\", "/"))
-                            _cid_i = _k_i.partition(":")[0]
-                            _v_i["file"] = _fc
-                            _ch_imp[f"{_cid_i}:{_fc}"] = _v_i
-                    _c_imp["channels"] = _ch_imp
-                    _tujuan_psn = os.path.join(rd_asli, "pesan")
-                    os.makedirs(_tujuan_psn, exist_ok=True)
-                    json.dump(_c_imp, open(os.path.join(rd_asli, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-                    json.dump(_c_imp, open(os.path.join(_tujuan_psn, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
             _tujuan_psn = os.path.join(rd_asli, "pesan")
             os.makedirs(_tujuan_psn, exist_ok=True)
             _norm_k = lambda t: "/".join(re.match(r"^(\d+)", x.strip()).group(1).zfill(2) if re.match(r"^(\d+)", x.strip()) else re.sub(r"[^a-z0-9]", "", x.lower()) for x in str(t).replace("\\", "/").split("/") if x.strip() and x.strip() != "pesan")
