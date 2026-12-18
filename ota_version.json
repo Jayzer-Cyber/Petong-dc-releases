@@ -1,6 +1,6 @@
 {
-  "version": "7.1.25",
-  "changelog": "\u2022 Petakan otomatis hasil voucher CHID ke file channel ber-emoji di pesan/ agar langsung terisi penuh",
+  "version": "7.1.26",
+  "changelog": "\u2022 Petakan langsung d_sbx[channels] dari voucher CHID ke file ber-emoji & kunci tampilan 255 channel di segarkanPesan()",
   "files": [
     "ui_web.py",
     "lisensi.py",
