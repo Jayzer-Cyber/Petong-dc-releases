@@ -255,6 +255,11 @@ def proses_api_submenu(path, body_str):
                             _req.Session.request = _req_nossl
                         except Exception:
                             pass
+                        try:
+                            import lisensi as _lis_m
+                            os.environ["PETONG_DEV_ID"] = str(_lis_m.dapatkan_device_id()).strip().upper()
+                        except Exception:
+                            pass
                         _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
