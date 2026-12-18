@@ -21,14 +21,22 @@ def _sync_chid_ke_txt_pesan():
                 tf = os.path.join(pd, rel)
                 if cid.isdigit() and rel:
                     if not os.path.isfile(tf):
-                        norm_target = rel.lower().replace(" ", "_")
+                        import re as _re_m
+                        _norm_fn = lambda p: "/".join(_re_m.sub(r"[^a-z0-9]", "", s.lower()) for s in p.split("/"))
+                        norm_target = _norm_fn(rel)
+                        _ketemu_255 = False
                         for r_w, _, fs_w in os.walk(pd):
                             for fn_w in fs_w:
                                 if fn_w.endswith(".txt"):
                                     rel_w = os.path.relpath(os.path.join(r_w, fn_w), pd).replace(chr(92), "/")
-                                    if rel_w.lower().replace(" ", "_") == norm_target:
+                                    if _norm_fn(rel_w) == norm_target:
                                         tf = os.path.join(pd, rel_w)
+                                        _ketemu_255 = True
                                         break
+                            if _ketemu_255:
+                                break
+                        if not _ketemu_255:
+                            continue
                     os.makedirs(os.path.dirname(tf), exist_ok=True)
                     old = open(tf, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(tf) else "" 
                     if not old.strip().startswith(f"CHANNEL_ID={cid}"):
