@@ -338,8 +338,25 @@ def cek_status_lisensi_ui():
     tbgm = globals().get("_TEMA_BGM", "")
     if not ok_srv and msg_srv == "MAINTENANCE_AKTIF":
         return {"lis_status": "MAINT", "lis_msg": "Server Maintenance.", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+    _res_promo = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
     if ok_srv and msg_srv == "FREE_PROMO":
-        return {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+        globals()["_LAST_OK_PROMO"] = (time.time(), _res_promo)
+        try:
+            json.dump({"ts": time.time(), "data": _res_promo}, open(".promo_cache.json", "w", encoding="utf-8"))
+        except Exception:
+            pass
+        return _res_promo
+    if msg_srv not in ("MAINTENANCE_AKTIF", "PROMO_HABIS"):
+        _mem_p = globals().get("_LAST_OK_PROMO")
+        if _mem_p and (time.time() - _mem_p[0]) < 21600:
+            return _mem_p[1]
+        if os.path.exists(".promo_cache.json"):
+            try:
+                _fc_p = json.load(open(".promo_cache.json", "r", encoding="utf-8"))
+                if (time.time() - float(_fc_p.get("ts", 0))) < 21600 and isinstance(_fc_p.get("data"), dict):
+                    return _fc_p["data"]
+            except Exception:
+                pass
     waktu_now = ambil_waktu_online() or time.time()
     if os.path.exists(FILE_LISENSI):
         try:
