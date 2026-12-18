@@ -1,6 +1,6 @@
 {
-  "version": "7.1.20",
-  "changelog": "\u2022 Bersihkan otomatis folder pesan_template & duplikat channel (531 -> 255) serta perkuat tombol Hapus Duplikat File",
+  "version": "7.1.21",
+  "changelog": "\u2022 Basmi permanen duplikat folder lama tanpa emoji (531 -> 255) saat startup & tombol Hapus Duplikat File",
   "files": [
     "ui_web.py",
     "lisensi.py",
