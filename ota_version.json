@@ -1,6 +1,6 @@
 {
   "version": "7.1.27",
-  "changelog": "\u2022 Kunci tampilan 255 channel di segarkanPesan() & bersihkan aset duplikat APK 3.5 detik setelah startup",
+  "changelog": "\u2022 Perbaikan sintaks JS segarkanPesan() & kunci tampilan 255 channel permanen",
   "files": [
     "ui_web.py",
     "lisensi.py",
