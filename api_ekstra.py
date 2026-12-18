@@ -1,3 +1,22 @@
+def _fix_chid_import(d_sbx, rd_asli):
+    try:
+        raw = d_sbx.get("channels") or d_sbx.get("channel_ids") or d_sbx
+        if not isinstance(raw, dict): return
+        cfg_p = os.path.join(rd_asli, "config.json")
+        cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+        cfg.setdefault("channels", {})
+        norm = lambda t: "/".join(re.match(r"^(\d+)", x.strip()).group(1).zfill(2) if re.match(r"^(\d+)", x.strip()) else re.sub(r"[^a-z0-9]", "", x.lower()) for x in str(t).replace("\\","/").split("/") if x.strip())
+        idx = {norm(os.path.relpath(os.path.join(r, f), os.path.join(rd_asli, "pesan")).replace("\\","/")[:-4]): os.path.relpath(os.path.join(r, f), os.path.join(rd_asli, "pesan")).replace("\\","/")[:-4] for r, _, fs in os.walk(os.path.join(rd_asli, "pesan")) for f in fs if f.endswith(".txt")}
+        for k, v in raw.items():
+            cid = v.get("channel_id") or v.get("id") if isinstance(v, dict) else v
+            rel = idx.get(norm(k[:-4] if str(k).endswith(".txt") else k))
+            if rel and str(cid).strip().isdigit():
+                ent = cfg["channels"].get(rel) if isinstance(cfg["channels"].get(rel), dict) else {}
+                ent["channel_id"] = ent["chid"] = str(cid).strip()
+                cfg["channels"][rel] = ent
+        json.dump(cfg, open(cfg_p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    except Exception: pass
+
 import os, shutil as _sh_init
 def _android_safe_copytree(src, dst, symlinks=False, ignore=None, copy_function=None, ignore_dangling_symlinks=False, dirs_exist_ok=False):
     os.makedirs(dst, exist_ok=True)
@@ -300,6 +319,7 @@ def proses_api_submenu(path, body_str):
                         json.dump(d_asli, open(os.path.join(rd_asli, "pesan", "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
                 except Exception:
                     shutil.copy2(cfg_sbx, cfg_asli)
+                    _fix_chid_import(d_sbx, rd_asli)
             # Petakan semua CHANNEL_ID dari sbx ke file asli ber-emoji di rd_asli/pesan
             _pd_target = os.path.join(rd_asli, "pesan")
             _norm_to_real = {}
