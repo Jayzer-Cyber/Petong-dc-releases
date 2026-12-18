@@ -733,6 +733,34 @@ def proses_api_ekstra_v2(path, body_str):
                 shutil.rmtree(_extra_d, ignore_errors=True)
         _pd_chk = os.path.join(rd, "pesan")
         if os.path.isdir(_pd_chk):
+            _ada_em = any("・" in x for x in os.listdir(_pd_chk) if os.path.isdir(os.path.join(_pd_chk, x)))
+            if _ada_em:
+                for _it_old in list(os.listdir(_pd_chk)):
+                    _fp_old = os.path.join(_pd_chk, _it_old)
+                    if os.path.isdir(_fp_old) and _it_old.startswith(("01_", "02_")) and "・" not in _it_old:
+                        for _rx, _, _fx in os.walk(_fp_old):
+                            d += sum(1 for _f in _fx if _f.endswith(".txt"))
+                        shutil.rmtree(_fp_old, ignore_errors=True)
+            _sn_map = {}
+            for _rx, _, _fx in os.walk(_pd_chk, topdown=False):
+                for _fn in sorted(_fx):
+                    if _fn.endswith(".txt"):
+                        _fp_f = os.path.join(_rx, _fn)
+                        _rel_f = os.path.relpath(_fp_f, _pd_chk).replace(chr(92), "/")
+                        _nk = "".join(ch for ch in _rel_f.lower() if ch.isalnum() or ch == "/")
+                        _tx = open(_fp_f, "r", encoding="utf-8", errors="ignore").read().strip()
+                        _hc = ("CHANNEL_ID=" in _tx or "CID=" in _tx or "CHID:" in _tx)
+                        if _nk in _sn_map:
+                            _pfp, _phc = _sn_map[_nk]
+                            if _hc and not _phc:
+                                os.remove(_pfp); d += 1; _sn_map[_nk] = (_fp_f, _hc)
+                            else:
+                                os.remove(_fp_f); d += 1
+                        else:
+                            _sn_map[_nk] = (_fp_f, _hc)
+                if _rx != _pd_chk and os.path.isdir(_rx) and not os.listdir(_rx):
+                    try: os.rmdir(_rx)
+                    except Exception: pass
             for _it_p in os.listdir(_pd_chk):
                 _fp_p = os.path.join(_pd_chk, _it_p)
                 if os.path.isdir(_fp_p) and not _it_p.startswith(("01_", "02_")):
