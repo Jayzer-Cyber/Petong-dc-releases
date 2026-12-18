@@ -723,7 +723,9 @@ def proses_api_ekstra_v2(path, body_str):
         if orphan_count > 0: parts.append(f"{orphan_count} Channel ID file hilang dibersihkan")
         return {"ok": True, "msg": "🧹 " + " & ".join(parts) + "!" if parts else f"✅ Semua {len(channels)} Channel ID sudah bersih & tidak ada yang ganda!"}
     elif path in ("/api/bersih_duplikat", "/api/bersihkan_duplikat"):
-        rd = globals()["_ambil_dir_kerja"](); d = 0
+        import sys as _sys_bd
+        _m_bd = _sys_bd.modules.get("__main__") or _sys_bd.modules.get("main")
+        rd = _m_bd._get_rd() if (_m_bd and hasattr(_m_bd, "_get_rd")) else globals()["_ambil_dir_kerja"](); d = 0
         scan_dirs = [os.path.join(rd, "pesan"), rd]
         seen_fp = set()
         for _extra_d in (os.path.join(rd, "pesan_template"), os.path.join(rd, "pesan", "pesan_template")):
