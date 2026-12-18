@@ -1,6 +1,6 @@
 {
-  "version": "7.1.19",
-  "changelog": "\u2022 Sinkronisasi indikator Ch Siap (32) dengan tab Pesan & perbaikan tombol Hapus Duplikat File",
+  "version": "7.1.20",
+  "changelog": "\u2022 Bersihkan otomatis folder pesan_template & duplikat channel (531 -> 255) serta perkuat tombol Hapus Duplikat File",
   "files": [
     "ui_web.py",
     "lisensi.py",
