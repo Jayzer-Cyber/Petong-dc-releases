@@ -1,6 +1,6 @@
 {
-  "version": "7.1.24",
-  "changelog": "\u2022 Tambah cache Mode Promo Aktif (.promo_cache.json) di lisensi.py agar tidak mental ke UNLICENSED saat APK resume dari background",
+  "version": "7.1.25",
+  "changelog": "\u2022 Petakan otomatis hasil voucher CHID ke file channel ber-emoji di pesan/ agar langsung terisi penuh",
   "files": [
     "ui_web.py",
     "lisensi.py",
