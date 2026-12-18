@@ -1,6 +1,6 @@
 {
-  "version": "7.1.17",
-  "changelog": "• Perbaikan hot-reload lisensi Mode Promo Gratis & stabilitas sistem APK v7.1.17",
+  "version": "7.1.18",
+  "changelog": "• Sinkronisasi penuh APK & OTA v7.1.18 (Mode Promo Gratis stabil)",
   "files": [
     "ui_web.py",
     "lisensi.py",
