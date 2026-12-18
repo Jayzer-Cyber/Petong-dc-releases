@@ -45,7 +45,38 @@ def _sync_chid_ke_txt_pesan():
                 if os.path.isdir(_sub_fp) and not _sub_it.startswith(("01_", "02_")):
                     try: _sh_cl.rmtree(_sub_fp, ignore_errors=True)
                     except Exception: pass
-        if len(cm) >= 50 and os.path.isdir(pd):
+        if os.path.isdir(pd):
+            _ada_emoji_srv = any("・" in d for d in os.listdir(pd) if os.path.isdir(os.path.join(pd, d)))
+            if _ada_emoji_srv:
+                for _d_old in list(os.listdir(pd)):
+                    _fp_old = os.path.join(pd, _d_old)
+                    if os.path.isdir(_fp_old) and _d_old.startswith(("01_", "02_")) and "・" not in _d_old:
+                        try: _sh_cl.rmtree(_fp_old, ignore_errors=True)
+                        except Exception: pass
+            _seen_norm = {}
+            for r_c, _, fs_c in os.walk(pd, topdown=False):
+                for fn_c in sorted(fs_c):
+                    if fn_c.endswith(".txt"):
+                        fp_c = os.path.join(r_c, fn_c)
+                        rel_c = os.path.relpath(fp_c, pd).replace(chr(92), "/")
+                        norm_k = "".join(ch for ch in rel_c.lower() if ch.isalnum() or ch == "/")
+                        txt_c = open(fp_c, "r", encoding="utf-8", errors="ignore").read().strip()
+                        has_cid = ("CHANNEL_ID=" in txt_c or "CID=" in txt_c or "CHID:" in txt_c)
+                        if norm_k in _seen_norm:
+                            prev_fp, prev_cid = _seen_norm[norm_k]
+                            if has_cid and not prev_cid:
+                                try: os.remove(prev_fp)
+                                except Exception: pass
+                                _seen_norm[norm_k] = (fp_c, has_cid)
+                            else:
+                                try: os.remove(fp_c)
+                                except Exception: pass
+                        else:
+                            _seen_norm[norm_k] = (fp_c, has_cid)
+                if r_c != pd and os.path.isdir(r_c) and not os.listdir(r_c):
+                    try: os.rmdir(r_c)
+                    except Exception: pass
+        if False and len(cm) >= 50 and os.path.isdir(pd):
             for r_c, _, fs_c in os.walk(pd, topdown=False):
                 for fn_c in fs_c:
                     if fn_c.endswith(".txt"):
