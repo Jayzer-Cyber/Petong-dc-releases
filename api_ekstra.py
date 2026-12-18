@@ -305,7 +305,7 @@ def proses_api_submenu(path, body_str):
             _ch_s = {}
             for _r_s, _, _fs_s in os.walk(_tujuan_psn):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
-                if _rel_d == ".": continue
+                if _rel_d == "." or not _rel_d.startswith("01_" if str(srv_kode) == "1" else "02_"): continue
                 for _fn_s in _fs_s:
                     if not _fn_s.endswith(".txt"): continue
                     _fp_s = os.path.join(_r_s, _fn_s)
