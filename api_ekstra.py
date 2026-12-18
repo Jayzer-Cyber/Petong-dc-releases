@@ -317,57 +317,8 @@ def proses_api_submenu(path, body_str):
             _jml_sesudah = len(_ch_s)
             if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
                 return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
-            # Kumpulkan dari d_sbx["channels"] (config.json sandbox) & file .txt di sbx
-            for _cand_cfg in (cfg_sbx, os.path.join(sbx, "config.json"), os.path.join(sbx, "post-dc", "config.json"), os.path.join(sbx, "pesan", "config.json")):
-                if os.path.isfile(_cand_cfg):
-                    try:
-                        _j_sbx = json.load(open(_cand_cfg, "r", encoding="utf-8"))
-                        for _kc, _vc in (_j_sbx.get("channels", {}) if isinstance(_j_sbx, dict) else {}).items():
-                            _cid_v = str(_kc).split(":", 1)[0].strip()
-                            _rel_v = str(_vc.get("file", "") if isinstance(_vc, dict) else _vc).replace(chr(92), "/").lstrip("/")
-                            for _pf in ("post-dc/pesan/", "pesan/", "post-dc/"):
-                                if _rel_v.startswith(_pf): _rel_v = _rel_v[len(_pf):]
-                            _nk_v = "/".join(re.sub(r"[^a-z0-9]", "", s.lower()) for s in _rel_v.split("/"))
-                            _real_r = _norm_to_real.get(_nk_v)
-                            if _cid_v.isdigit() and _real_r:
-                                _dst_t = os.path.join(_pd_target, _real_r)
-                                _old_t = open(_dst_t, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(_dst_t) else ""
-                                _rest_t = [b for b in _old_t.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
-                                open(_dst_t, "w", encoding="utf-8").write(f"CHANNEL_ID={_cid_v}\n" + "\n".join(_rest_t).strip() + "\n")
-                                _ch_fix[f"{_cid_v}:{_real_r}"] = {"file": _real_r, "jeda": int(_vc.get("jeda", 0)) if isinstance(_vc, dict) else 0, "token_ke": int(_vc.get("token_ke", 1)) if isinstance(_vc, dict) else 1}
-                    except Exception:
-                        pass
-            # Kumpulkan dari file .txt di sbx
-            for _rs, _, _fs in os.walk(sbx):
-                for _fn in _fs:
-                    if _fn.endswith(".txt"):
-                        _fp_s = os.path.join(_rs, _fn)
-                        _raw_s = open(_fp_s, "r", encoding="utf-8", errors="ignore").read()
-                        _m_cid = re.search(r"(?:CHANNEL_ID|CID)\s*=\s*(\d{15,22})", _raw_s, re.I)
-                        if _m_cid:
-                            _cid_val = _m_cid.group(1)
-                            _rel_s = os.path.relpath(_fp_s, sbx).replace(chr(92), "/")
-                            for _pf in ("post-dc/pesan/", "pesan/", "post-dc/"):
-                                if _rel_s.startswith(_pf): _rel_s = _rel_s[len(_pf):]
-                            _nk_s = "/".join(re.sub(r"[^a-z0-9]", "", s.lower()) for s in _rel_s.split("/"))
-                            _real_rel = _norm_to_real.get(_nk_s)
-                            if _real_rel:
-                                _dst_txt = os.path.join(_pd_target, _real_rel)
-                                _old_t = open(_dst_txt, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(_dst_txt) else ""
-                                _rest_t = [b for b in _old_t.splitlines() if not b.strip().upper().startswith(("CHANNEL_ID=", "CID=", "CHID:"))]
-                                open(_dst_txt, "w", encoding="utf-8").write(f"CHANNEL_ID={_cid_val}\n" + "\n".join(_rest_t).strip() + "\n")
-                                _ch_fix[f"{_cid_val}:{_real_rel}"] = {"file": _real_rel, "jeda": 0, "token_ke": 1}
-            # Hapus sisa folder tanpa emoji di _pd_target jika folder ber-emoji ada
-            if os.path.isdir(_pd_target) and any("・" in x for x in os.listdir(_pd_target)):
-                for _it_cl in list(os.listdir(_pd_target)):
-                    _fp_cl = os.path.join(_pd_target, _it_cl)
-                    if os.path.isdir(_fp_cl) and _it_cl.startswith(("01_", "02_")) and "・" not in _it_cl:
-                        shutil.rmtree(_fp_cl, ignore_errors=True)
-            pass # dijaga oleh _ch_s
-            if os.path.isdir(_pd_target):
-                pass # dijaga oleh _ch_s
             shutil.rmtree(sbx, ignore_errors=True)
-            _d_norm = json.load(open(cfg_asli, "r", encoding="utf-8")) if os.path.exists(cfg_asli) else {}
+            _d_norm = json.load(open(os.path.join(rd_asli, "config.json"), "r", encoding="utf-8")) if os.path.exists(os.path.join(rd_asli, "config.json")) else {}
             _ch_norm = {}
             for _kn, _vn in _d_norm.get("channels", {}).items():
                 if isinstance(_vn, dict) and _vn.get("file"):
@@ -379,12 +330,12 @@ def proses_api_submenu(path, body_str):
                     _ch_norm[f"{_cid_clean}:{_fn_clean}"] = _vn
             if _ch_norm:
                 _d_norm["channels"] = _ch_norm
-                json.dump(_d_norm, open(cfg_asli, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                json.dump(_d_norm, open(os.path.join(rd_asli, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
             _ch_s = _d_norm.get("channels", {})
             _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("01_"))
             _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and v.get("file", "").startswith("02_"))
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
-            _info_jml = f"📊 Berhasil Impor: +{_tambah_cnt} ChID Baru\n✅ Total Terisi: {len(_ch_s)} (Nemo: {_tot_n} | iHemo: {_tot_i})"
+            _info_jml = f"📊 Berhasil Impor: +{_tambah_cnt} ChID Baru\n✅ Total Terisi: {len(_ch_s)} (Nemo: {_tot_n} | iHemo: {_tot_i})\n📂 Path: {os.path.basename(rd_asli)} | Peta: {len(_peta_cid)}"
             return {"ok": True, "msg": _info_jml + "\n\n" + ("\n\n".join(hasil_gabung) or "Voucher CHID berhasil diterapkan!")}
         except Exception as e:
             return {"ok": False, "msg": f"Gagal memproses voucher: {e}"}
