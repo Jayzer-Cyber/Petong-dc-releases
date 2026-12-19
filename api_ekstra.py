@@ -196,6 +196,34 @@ def proses_api_submenu(path, body_str):
             return {"ok": True, "files": files_out, "hijau": hijau, "kuning": kuning, "merah": merah}
         except Exception as _ex_st:
             return {"ok": False, "msg": str(_ex_st)}
+    if path == "/api/maint_bgm_lokal":
+        try:
+            import base64, ssl, urllib.request
+            rd = globals()["_ambil_dir_kerja"]()
+            os.makedirs(rd, exist_ok=True)
+            mp3_p = os.path.join(rd, "maint_bgm.mp3")
+            url_p = os.path.join(rd, ".maint_bgm_url.txt")
+            d_in = json.loads(body_str) if body_str else {}
+            target_url = str(d_in.get("url") or "").strip()
+            if not target_url:
+                u_gh = "https://" + "https://githubusercontent.com"
+                st_d = json.loads(urllib.request.urlopen(u_gh, context=ssl._create_unverified_context(), timeout=8).read().decode("utf-8", errors="ignore"))
+                target_url = str(st_d.get("maint_bgm_url") or "").strip()
+            if not target_url:
+                return {"ok": False, "b64": ""}
+            cached_url = open(url_p, encoding="utf-8").read().strip() if os.path.exists(url_p) else ""
+            if (not os.path.exists(mp3_p)) or os.path.getsize(mp3_p) < 1024 or cached_url != target_url:
+                req = urllib.request.Request(target_url, headers={"User-Agent": "Mozilla/5.0"})
+                raw_mp3 = urllib.request.urlopen(req, context=ssl._create_unverified_context(), timeout=20).read()
+                if len(raw_mp3) >= 1024:
+                    open(mp3_p, "wb").write(raw_mp3)
+                    open(url_p, "w", encoding="utf-8").write(target_url)
+            if os.path.exists(mp3_p) and os.path.getsize(mp3_p) >= 1024:
+                b64_s = base64.b64encode(open(mp3_p, "rb").read()).decode("ascii")
+                return {"ok": True, "b64": "data:audio/mpeg;base64," + b64_s}
+            return {"ok": False, "b64": ""}
+        except Exception as _ex_bgm:
+            return {"ok": False, "msg": str(_ex_bgm), "b64": ""}
     if path == "/api/impor_chid":
         import urllib.request, builtins, io, contextlib
         d = json.loads(body_str) if body_str else {}
