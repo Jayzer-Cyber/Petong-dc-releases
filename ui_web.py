@@ -1472,17 +1472,32 @@ setTimeout(cekOtaOtomatis, 2500);
 })();
 </script>
 <script id="patchMaintGuard">(function(){
-  var _a=null,_m=false,_u="";
+  var _a=null,_m=false,_u="",_fetching=false,_noBgm=false;
+  function _startAudioSrc(src){
+    if(!src)return;
+    if(!_a||_u!==src){_u=src;if(_a)try{_a.pause();}catch(e){}_a=new Audio(src);_a.loop=true;_a.volume=0.75;}
+    _a.muted=_m;
+    if(!_m)_a.play().catch(function(){});
+  }
+  function _playBgm(u){
+    if(_a&&_u){_a.muted=_m;if(!_m)_a.play().catch(function(){});return;}
+    if(_fetching||_noBgm)return;
+    _fetching=true;
+    fetch("/api/maint_bgm_lokal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u||window._MAINT_BGM_URL||""})})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        _fetching=false;
+        if(d&&d.ok&&d.b64){_startAudioSrc(d.b64);}
+        else{_noBgm=true;var b=document.getElementById("btnMaintBgmFix");if(b)b.innerText="🔇 Backsound: Belum Diatur";}
+      }).catch(function(){_fetching=false;});
+  }
   window.toggleMaintBgm=function(){
+    if(_noBgm){_noBgm=false;_playBgm("");return;}
     _m=!_m;var b=document.getElementById("btnMaintBgmFix");
     if(b)b.innerText=_m?"🔇 Backsound Maintenance: OFF":"🔊 Backsound Maintenance: ON";
     if(_a){_a.muted=_m;if(!_m)_a.play().catch(function(){});}
+    else if(!_m){_playBgm("");}
   };
-  function _playBgm(u){
-    if(!u)return;
-    if(!_a||_u!==u){_u=u;if(_a)try{_a.pause();}catch(e){}_a=new Audio(u);_a.loop=true;_a.volume=0.65;}
-    _a.muted=_m;_a.play().catch(function(){});
-  }
   function _jagaMaint(){
     var ls=document.getElementById("layarLisensi");
     if(!ls||ls.style.display==="none")return;
@@ -1515,9 +1530,9 @@ setTimeout(cekOtaOtomatis, 2500);
     if(inf2){inf2.style.textAlign="center";inf2.style.color="#94a3b8";}
     card.querySelectorAll("button").forEach(function(bt){if(bt.id!=="btnMaintBgmFix"&&bt.id!=="btnCekMaintFix")bt.style.display="none";});["devIdBox","tknLisInput"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display="none";});
     document.querySelectorAll("button[onclick*='salinDev'],button[onclick*='kirimAktivasi']").forEach(function(e){e.style.display="none";});
-    if(window._MAINT_BGM_URL)_playBgm(window._MAINT_BGM_URL);
+    _playBgm(window._MAINT_BGM_URL||"");
   }
-  document.addEventListener("click",function(){if(window._IS_MAINT_MODE&&window._MAINT_BGM_URL)_playBgm(window._MAINT_BGM_URL);});
+  ["click","touchstart"].forEach(function(ev){document.addEventListener(ev,function(){if(window._IS_MAINT_MODE||document.getElementById("btnMaintBgmFix"))_playBgm(window._MAINT_BGM_URL||"");});});
   setInterval(_jagaMaint,350);document.addEventListener("DOMContentLoaded",_jagaMaint);
 })();</script>
 </body></html>"""
