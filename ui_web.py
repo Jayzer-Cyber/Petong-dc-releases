@@ -1494,6 +1494,6 @@ setTimeout(cekOtaOtomatis, 2500);
 
 
 def ambil_html_ui(*args, **kwargs):
-    return _HTML_APP
+    return globals().get("_HTML_APP") or globals().get("HTML_APP") or ""
 
 _sync_chid_ke_txt_pesan()
