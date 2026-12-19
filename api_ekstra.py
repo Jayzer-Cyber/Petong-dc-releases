@@ -206,7 +206,7 @@ def proses_api_submenu(path, body_str):
             d_in = json.loads(body_str) if body_str else {}
             target_url = str(d_in.get("url") or "").strip()
             if not target_url:
-                u_gh = "https://" + "https://githubusercontent.com"
+                u_gh = "https://https://githubusercontent.com/Jayzer-Cyber/Auto-Post-Chanel-DC/main/lisensi_status.json"
                 st_d = json.loads(urllib.request.urlopen(u_gh, context=ssl._create_unverified_context(), timeout=8).read().decode("utf-8", errors="ignore"))
                 target_url = str(st_d.get("maint_bgm_url") or "").strip()
             if not target_url:
