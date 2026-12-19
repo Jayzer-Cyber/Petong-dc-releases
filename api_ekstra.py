@@ -100,6 +100,14 @@ def _simpan_status_saklar(st):
 
 
 def proses_api_submenu(path, body_str):
+    if path == "/api/bersihkan_duplikat_pesan":
+        try:
+            import ui_web as _uw_clean
+            if hasattr(_uw_clean, "_bersihkan_struktur_pesan_resmi"):
+                _uw_clean._bersihkan_struktur_pesan_resmi()
+        except Exception:
+            pass
+        return {"ok": True}
     if path == "/api/impor_chid":
         import urllib.request, builtins, io, contextlib
         d = json.loads(body_str) if body_str else {}
