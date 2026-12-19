@@ -196,39 +196,6 @@ def proses_api_submenu(path, body_str):
             return {"ok": True, "files": files_out, "hijau": hijau, "kuning": kuning, "merah": merah}
         except Exception as _ex_st:
             return {"ok": False, "msg": str(_ex_st)}
-    if path == "/api/maint_bgm_lokal":
-        import urllib.request, ssl, base64, json
-        cf = os.path.join(os.path.dirname(os.path.abspath(__file__)), "maint_bgm_cache.mp3")
-        h_raw = "raw." + "githubusercontent.com"
-        u_def = "https://" + h_raw + "/Jayzer-Cyber/Petong-dc-releases/main/maint_bgm.mp3"
-        u = str(data.get("url") or "").strip()
-        if not u or "Auto-Post-Chanel-DC/" in u or h_raw not in u:
-            u = u_def
-        if not os.path.isfile(cf) or os.path.getsize(cf) < 50000:
-            ctx = ssl._create_unverified_context()
-            try:
-                st_u = "https://" + h_raw + "/Jayzer-Cyber/Auto-Post-Chanel-DC/main/lisensi_status.json"
-                st_d = json.loads(urllib.request.urlopen(st_u, context=ctx, timeout=8).read().decode())
-                mu = str(st_d.get("maint_bgm_url") or "").strip().replace("Auto-Post-Chanel-DC/", "Petong-dc-releases/")
-                if h_raw in mu and mu.endswith(".mp3"):
-                    u = mu
-            except Exception:
-                pass
-            for cand_u in [u, u_def]:
-                try:
-                    raw = urllib.request.urlopen(urllib.request.Request(cand_u, headers={"User-Agent": "Mozilla/5.0"}), context=ctx, timeout=15).read()
-                    if len(raw) > 50000:
-                        with open(cf + ".tmp", "wb") as wf:
-                            wf.write(raw)
-                            wf.flush()
-                            os.fsync(wf.fileno())
-                        os.replace(cf + ".tmp", cf)
-                        break
-                except Exception:
-                    continue
-        if os.path.isfile(cf) and os.path.getsize(cf) > 50000:
-            return {"ok": True, "b64": base64.b64encode(open(cf, "rb").read()).decode("ascii")}
-        return {"ok": False, "err": "Gagal unduh MP3"}
     if path == "/api/daftar_pemetaan":
         rd = globals()["_ambil_dir_kerja"]()
         cp = os.path.join(rd, "config.json")
