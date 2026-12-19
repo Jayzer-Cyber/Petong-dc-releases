@@ -430,17 +430,35 @@ html:not(.lock-scroll) body {
 </style>
 </head><body>
 <div class="hdr"><b>⚡ PETONG DC v7.0.50</b><span class="badge" id="sewaBadge">Memuat...</span></div>
-<div id="layarLoading" style="position:fixed;inset:0;background:#080d18;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center">
-  <div style="font-size:36px;animation:pulseLoad 1.2s infinite ease-in-out;margin-bottom:8px">⚡</div>
-  <div style="font-size:16px;font-weight:800;color:#f8fafc;letter-spacing:.5px">PETONG DC v7.0.50</div>
-  <div id="ldPct" style="font-size:20px;font-weight:800;color:#38bdf8;margin-top:14px;font-family:monospace">0%</div>
-  <div style="width:82%;max-width:290px;height:8px;background:#1e293b;border-radius:99px;overflow:hidden;margin:8px 0 10px;border:1px solid #334155">
-    <div id="ldBar" style="width:0%;height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8,#10b981);transition:width .25s ease"></div>
+<div id="layarLoading" style="position:fixed;inset:0;background:radial-gradient(circle at 50% 25%,#102a5c 0%,#071126 55%,#030712 100%);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:hidden">
+  <div style="position:absolute;inset:0;background-image:radial-gradient(rgba(56,189,248,.18) 1px,transparent 1px),radial-gradient(rgba(251,191,36,.14) 1px,transparent 1px);background-size:36px 36px,54px 54px;background-position:0 0,18px 18px;animation:gtGridMove 14s linear infinite;pointer-events:none"></div>
+  <div style="position:relative;width:100%;max-width:330px;background:rgba(15,23,42,.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(56,189,248,.32);border-radius:24px;padding:28px 22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.12)">
+    <div style="position:relative;width:86px;height:86px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center">
+      <div style="position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;border-top-color:#38bdf8;border-right-color:#fbbf24;animation:gtSpin 2.4s linear infinite"></div>
+      <div style="position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,.28),transparent 70%);animation:gtBglFloat 2.6s ease-in-out infinite"></div>
+      <svg viewBox="0 0 32 32" width="54" height="54" style="shape-rendering:crispEdges;filter:drop-shadow(0 0 10px rgba(56,189,248,.75));animation:gtBglFloat 2.6s ease-in-out infinite">
+        <rect x="10" y="3" width="12" height="2" fill="#7dd3fc"/>
+        <rect x="8" y="5" width="3" height="6" fill="#38bdf8"/>
+        <rect x="21" y="5" width="3" height="6" fill="#0284c7"/>
+        <rect x="6" y="11" width="20" height="16" rx="1" fill="#0284c7"/>
+        <rect x="7" y="12" width="18" height="14" fill="#38bdf8"/>
+        <rect x="8" y="13" width="7" height="5" fill="#bae6fd"/>
+        <rect x="14" y="16" width="4" height="4" fill="#0c4a6e"/>
+        <rect x="15" y="20" width="2" height="4" fill="#0c4a6e"/>
+        <rect x="7" y="24" width="18" height="2" fill="#0369a1"/>
+      </svg>
+    </div>
+    <div style="display:inline-block;font-size:10px;font-weight:800;letter-spacing:1.4px;color:#fbbf24;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);border-radius:99px;padding:3px 10px;margin-bottom:8px">GROWTOPIA EDITION</div>
+    <div style="font-size:18px;font-weight:900;color:#f8fafc;letter-spacing:.6px;text-shadow:0 2px 10px rgba(56,189,248,.4)">PETONG DC v7.2.0</div>
+    <div id="ldPct" style="font-size:24px;font-weight:900;color:#38bdf8;margin-top:12px;font-family:monospace;text-shadow:0 0 12px rgba(56,189,248,.55)">0%</div>
+    <div style="width:100%;height:10px;background:rgba(15,23,42,.9);border-radius:99px;overflow:hidden;margin:10px 0 12px;border:1px solid rgba(56,189,248,.35);padding:1px">
+      <div id="ldBar" style="width:0%;height:100%;border-radius:99px;background:linear-gradient(90deg,#0284c7,#38bdf8,#fbbf24,#38bdf8);background-size:200% 100%;animation:ptgShimmer 1.6s linear infinite;transition:width .28s cubic-bezier(.22,1,.36,1)"></div>
+    </div>
+    <div id="ldStep" style="font-size:12px;color:#f1f5f9;font-weight:700">Menghubungkan ke layanan lokal...</div>
+    <div id="ldHint" style="font-size:11px;color:#94a3b8;margin-top:5px;line-height:1.45">Menyiapkan komponen aplikasi...</div>
+    <button id="ldRetryBtn" onclick="window._ldForcePass=true;document.getElementById('layarLoading').style.display='none';" style="display:none;margin-top:16px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:1px solid #38bdf8;border-radius:12px;padding:9px 18px;font-size:12px;font-weight:800;box-shadow:0 4px 15px rgba(37,99,235,.4)">Lanjutkan ke Aplikasi →</button>
   </div>
-  <div id="ldStep" style="font-size:12px;color:#e2e8f0;font-weight:600">Menghubungkan ke layanan lokal...</div>
-  <div id="ldHint" style="font-size:11px;color:#94a3b8;margin-top:6px;max-width:300px;line-height:1.45">Menyiapkan komponen aplikasi...</div>
-  <button id="ldRetryBtn" onclick="window._ldForcePass=true;document.getElementById('layarLoading').style.display='none';" style="display:none;margin-top:16px;background:#1e293b;color:#38bdf8;border:1px solid #3b82f6;border-radius:10px;padding:8px 16px;font-size:12px;font-weight:700">Lanjutkan ke Aplikasi ➔</button>
-  <style>@keyframes pulseLoad{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.65}}</style>
+  <style>@keyframes gtSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}@keyframes gtBglFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.05)}}@keyframes gtGridMove{0%{background-position:0 0,18px 18px}100%{background-position:36px 36px,54px 54px}}</style>
 </div>
 <div id="layarLisensi" style="display:none;position:fixed;inset:0;z-index:9998;background:#090d16;overflow-y:auto;padding:24px 14px"><div class="card">
   <h3 id="lisTitle" style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
