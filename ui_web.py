@@ -443,7 +443,7 @@ html:not(.lock-scroll) body {
   <style>@keyframes pulseLoad{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.65}}</style>
 </div>
 <div id="layarLisensi" style="display:none;position:fixed;inset:0;z-index:9998;background:#090d16;overflow-y:auto;padding:24px 14px"><div class="card">
-  <h3 style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
+  <h3 id="lisTitle" style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
   <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
   <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button><textarea id="tknLisInput" rows="3"></textarea>
   <button class="btn btn-go" onclick="kirimAktivasi()">✔ AKTIVASI SEKARANG</button><p id="adminInfo" style="font-size:12px;color:#94a3b8;margin-top:10px;text-align:center"></p>
@@ -591,7 +591,7 @@ async function refresh(){
       setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 550);
     }
     gagalText=s.gagal||"";
-    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.setProperty('display','block','important');document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
+    window._IS_MAINT_MODE=(s.lis_status==="MAINT");if(s.maint_bgm)window._MAINT_BGM_URL=s.maint_bgm;if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.setProperty('display','block','important');document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
     document.getElementById('layarLisensi').style.setProperty('display','none','important');document.getElementById('layarUtama').style.removeProperty('display');document.getElementById('layarUtama').style.display='block';document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.removeProperty('display'));
     if(s.exp_ts && s.exp_ts>0){window._lisExpTs=Number(s.exp_ts);}else{window._lisExpTs=0;document.getElementById('sewaBadge').innerText=s.lis_msg||'Aktif';}
     if(window._lisExpTs>0){
@@ -1407,9 +1407,11 @@ document.addEventListener("mousedown", function(e){
 </div>
 <script>
 async function cekOtaOtomatis(){
+  if(window._IS_MAINT_MODE)return;
   try{
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
+    if(window._IS_MAINT_MODE)return;
     if(d && d.ok && d.update){
       document.getElementById('otaVerInfo').innerText='v'+d.local_version+' ➔ v'+d.remote_version+' (Wajib Update)'; document.getElementById('layarUtama').style.pointerEvents='none';
       document.getElementById('otaChangelog').innerText=d.changelog||'Pembaruan sistem tersedia.';
@@ -1507,7 +1509,7 @@ setTimeout(cekOtaOtomatis, 2500);
     var lt=document.getElementById("lisTitle"),inf2=document.getElementById("lisInfo");
     if(lt){lt.innerText="Sistem Sedang Maintenance";lt.style.textAlign="center";lt.style.color="#38bdf8";}
     if(inf2){inf2.style.textAlign="center";inf2.style.color="#94a3b8";}
-    ["devIdBox","tknLisInput"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display="none";});
+    card.querySelectorAll("button").forEach(function(bt){if(bt.id!=="btnMaintBgmFix"&&bt.id!=="btnCekMaintFix")bt.style.display="none";});["devIdBox","tknLisInput"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display="none";});
     document.querySelectorAll("button[onclick*='salinDev'],button[onclick*='kirimAktivasi']").forEach(function(e){e.style.display="none";});
     if(window._MAINT_BGM_URL)_playBgm(window._MAINT_BGM_URL);
   }
