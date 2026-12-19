@@ -283,6 +283,18 @@ def proses_api_submenu(path, body_str):
                 os.chdir(cwd_lama)
             _tujuan_psn = os.path.join(rd_asli, "pesan")
             os.makedirs(_tujuan_psn, exist_ok=True)
+            _teks_txt_lama = {}
+            for _r_pre, _, _fs_pre in os.walk(_tujuan_psn):
+                for _fn_pre in _fs_pre:
+                    if _fn_pre.endswith(".txt"):
+                        _fp_pre = os.path.join(_r_pre, _fn_pre)
+                        _rel_pre = os.path.relpath(_fp_pre, _tujuan_psn).replace("\\", "/")
+                        try:
+                            _lns_pre = [x for x in open(_fp_pre, encoding="utf-8", errors="ignore").read().splitlines() if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                            if "\n".join(_lns_pre).strip():
+                                _teks_txt_lama[_rel_pre] = _lns_pre
+                        except Exception:
+                            pass
             _bak_yatim = os.path.join(rd_asli, "pesan_yatim_bak")
             if os.path.isdir(_bak_yatim):
                 shutil.rmtree(_bak_yatim, ignore_errors=True)
@@ -446,7 +458,7 @@ def proses_api_submenu(path, body_str):
                             if _baru != _cid_lama:
                                 _tambah_cnt += 1
                             _cid_v = _baru
-                            _sisa = [x for x in _isi_lama if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                            _sisa = _teks_txt_lama.get(_rel_f) or [x for x in _isi_lama if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
                             if _sisa:
                                 open(_fp_s, "w", encoding="utf-8").write("\n".join([f"CHANNEL_ID={_cid_v}"] + _sisa).strip() + "\n")
                         elif not _cid_v:
