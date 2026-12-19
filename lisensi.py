@@ -407,7 +407,7 @@ def _petong_sync_ota_persist():
         _rd = _os.path.dirname(_md) if _os.path.basename(_md) == "ota_updates" else _md
         _cands = [_os.path.join(_md, "ota_local.json"), _os.path.join(_rd, "ota_local.json"), _os.path.join(_rd, "ota_updates", "ota_local.json")]
         _vt = lambda s: tuple(int(x) for x in str(s).strip().lstrip("v").split("."))
-        _best = "7.1.96"
+        _best = "7.1.97"
         for _p in _cands:
             try:
                 if _os.path.exists(_p) and _os.path.getsize(_p) > 5:
