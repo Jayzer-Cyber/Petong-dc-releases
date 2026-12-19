@@ -186,29 +186,13 @@ def simpan_jadwal_config(channel_configs):
     except Exception:
         pass
 
-def _rd_engine():
-    for _m_nm in ("ui_web", "main", "__main__"):
-        _m = sys.modules.get(_m_nm)
-        if _m and hasattr(_m, "_get_rd"):
-            try:
-                _r = _m._get_rd()
-                if _r and os.path.isdir(_r):
-                    return _r
-            except Exception:
-                pass
-    _pd = os.path.join(os.getcwd(), "petong_data")
-    if os.path.isdir(_pd) and os.path.exists(os.path.join(_pd, "config.json")):
-        return _pd
-    return os.getcwd()
-
 def muat_konfigurasi():
-    _rd = _rd_engine()
     try:
-        with open(os.path.join(_rd, "config.json"), "r", encoding="utf-8") as f:
+        with open("config.json", "r", encoding="utf-8") as f:
             cfg_data = json.load(f)
-        tkn_file = os.path.join(_rd, "tokens.txt") if os.path.exists(os.path.join(_rd, "tokens.txt")) else os.path.join(_rd, "token.txt")
+        tkn_file = "tokens.txt" if os.path.exists("tokens.txt") else "token.txt"
         with open(tkn_file, "r", encoding="utf-8") as f:
-            daftar_token = [line.strip().split("|")[-1].strip() for line in f if line.strip() and not line.strip().startswith("#")]
+            daftar_token = [line.strip() for line in f if line.strip()]
     except FileNotFoundError as e:
         BG_STATE["last_error"] = f"File tidak ditemukan: {e.filename}"
         print(Fore.RED + f"[Error] File tidak ditemukan: {e.filename}")
@@ -249,7 +233,7 @@ def muat_konfigurasi():
                 continue
         no_token = int(valid_tk[0])
         rel_f = info.get("file", "")
-        cand_f = [rel_f, os.path.join("pesan", rel_f), os.path.join(_rd, rel_f), os.path.join(_rd, "pesan", rel_f)]
+        cand_f = [rel_f, os.path.join("pesan", rel_f)]
         fp_pesan = next((p for p in cand_f if p and os.path.exists(p)), None)
         if not fp_pesan:
             continue
