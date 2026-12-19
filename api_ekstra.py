@@ -303,7 +303,17 @@ def proses_api_submenu(path, body_str):
             _tujuan_psn = os.path.join(rd_asli, "pesan")
             os.makedirs(_tujuan_psn, exist_ok=True)
             _bak_yatim = os.path.join(rd_asli, "pesan_yatim_bak")
-            _FOLDER_RESMI = ("01_🦖・The Lost Nemo", "02_👹・iHemo's Legacy")
+            _FOLDER_RESMI = ("01_🦖・The Lost Nemo", "02_👹・iHemo's Legacy", "02_👹・iHemo’s Legacy")
+
+            # Pulihkan folder iHemo jika sempat terpindah ke pesan_yatim_bak akibat perbedaan tanda petik
+            if os.path.isdir(_bak_yatim):
+                for _bd in sorted(os.listdir(_bak_yatim)):
+                    if "ihemo" in _bd.lower() and os.path.isdir(os.path.join(_bak_yatim, _bd)):
+                        _tujuan_ih = os.path.join(_tujuan_psn, "02_👹・iHemo's Legacy")
+                        if not os.path.exists(_tujuan_ih):
+                            shutil.move(os.path.join(_bak_yatim, _bd), _tujuan_ih)
+                        break
+
             for _yd in list(os.listdir(_tujuan_psn)):
                 _yp = os.path.join(_tujuan_psn, _yd)
                 if os.path.isdir(_yp) and _yd not in _FOLDER_RESMI and not _yd.startswith("00_"):
@@ -318,6 +328,23 @@ def proses_api_submenu(path, body_str):
                         if os.path.isdir(_sp_sub) and "・" not in _sub_d and not _sub_d.startswith("00_"):
                             os.makedirs(_bak_yatim, exist_ok=True)
                             shutil.move(_sp_sub, os.path.join(_bak_yatim, _sub_d + "_" + os.urandom(3).hex()))
+
+            _SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+            def _norm_seg(seg):
+                s = str(seg).translate(_SUP_MAP).lower().strip()
+                if s.endswith(".txt"):
+                    s = s[:-4]
+                s = re.sub(r"^\d+[\_\-\.\s]+", "", s)
+                return re.sub(r"[^a-z0-9]", "", s)
+
+            def _norm_pair(rel_path):
+                parts = [x for x in str(rel_path).replace("\\", "/").split("/") if x and x not in (".", "pesan", "post-dc")]
+                if len(parts) >= 2:
+                    return (_norm_seg(parts[-2]), _norm_seg(parts[-1]))
+                elif len(parts) == 1:
+                    return ("", _norm_seg(parts[0]))
+                return ("", "")
+
             _srv_kw = "nemo" if str(srv_kode) == "1" else "ihemo"
             _ch_s = {}
             _belum_cocok = []
@@ -362,7 +389,7 @@ def proses_api_submenu(path, body_str):
                                 _idx_v = (int(_num_m.group(1)) - 1) if _num_m else 0
                                 _baru = _vip_cands[_idx_v % len(_vip_cands)]
                         if not _baru and len(_ch_t) >= 5 and _peta_single:
-                            _m_fz = difflib.get_close_matches(_ch_t, list(_peta_single.keys()), n=1, cutoff=0.72)
+                            _m_fz = difflib.get_close_matches(_ch_t, list(_peta_single.keys()), n=1, cutoff=0.68)
                             if _m_fz:
                                 _baru = _peta_single[_m_fz[0]]
                         if _baru and _baru.isdigit():
