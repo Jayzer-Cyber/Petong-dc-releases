@@ -1435,7 +1435,11 @@ async function cekOtaOtomatis(){
     const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
     if(d && d.ok && d.update && _perluUpd){
-      document.getElementById('otaVerInfo').innerText='v'+d.local_version+' ➔ v'+d.remote_version+' (Wajib Update)'; document.getElementById('layarUtama').style.pointerEvents='none';
+      var _locSave = localStorage.getItem("petong_ota_ver") || "0";
+            var _pickMax = function(a,b){ var va=_vt(a), vb=_vt(b); for(var i=0;i<3;i++){ if((va[i]||0)>(vb[i]||0))return a; if((va[i]||0)<(vb[i]||0))return b; } return a; };
+            var _verTampil = _pickMax(_pickMax(String(d.local_version||"0").replace(/^v/i,""), _modVer), _locSave);
+            if(_perluUpd) localStorage.setItem("petong_ota_ver", _verTampil);
+            document.getElementById("otaVerInfo").innerText="v"+_verTampil+" → v"+d.remote_version+" (Wajib Update)"; document.getElementById('layarUtama').style.pointerEvents='none';
       document.getElementById('otaChangelog').innerText=d.changelog||'Pembaruan sistem tersedia.';
       document.getElementById('modalOta').style.display='flex';
     }
