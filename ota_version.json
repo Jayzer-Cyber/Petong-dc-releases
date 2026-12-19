@@ -1,15 +1,11 @@
 {
-  "version": "7.1.94",
-  "changelog": "• Build APK bersih v7.1.94 tanpa aset duplikat pesan_template & kode bersih",
+  "version": "7.1.95",
+  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
   "files": [
     "ui_web.py",
     "lisensi.py",
     "engine_autopost.py",
     "api_ekstra.py",
-    "utils.py",
-    "catcher.py",
-    "vend_finder.py",
-    "vend_sniper.py",
-    "sniper_radar.py"
+    "safety_guard.py"
   ]
 }
