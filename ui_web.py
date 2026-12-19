@@ -472,11 +472,25 @@ html:not(.lock-scroll) body {
   <button id="ldRetryBtn" onclick="window._ldForcePass=true;document.getElementById('layarLoading').style.display='none';" style="display:none;margin-top:16px;background:#1e293b;color:#38bdf8;border:1px solid #3b82f6;border-radius:10px;padding:8px 16px;font-size:12px;font-weight:700">Lanjutkan ke Aplikasi ➔</button>
   <style>@keyframes pulseLoad{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.65}}</style>
 </div>
-<div id="layarLisensi" style="display:none;position:fixed;inset:0;z-index:9998;background:#090d16;overflow-y:auto;padding:24px 14px"><div class="card">
-  <h3 style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
+<div id="layarLisensi" style="display:none;position:fixed;inset:0;z-index:9998;background:radial-gradient(circle at top,#111c33 0%,#070b14 75%);overflow-y:auto;padding:24px 14px"><div class="card" id="lisCardBox" style="max-width:440px;margin:20px auto;border:1px solid rgba(56,189,248,.25);box-shadow:0 18px 45px rgba(0,0,0,.55)">
+  <div id="maintBadgeWrap" style="display:none;text-align:center;margin-bottom:12px">
+    <div style="width:62px;height:62px;margin:0 auto 10px;border-radius:18px;background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(56,189,248,.18));border:1px solid rgba(251,191,36,.45);display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 24px rgba(245,158,11,.22)">🛠️</div>
+    <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.15);border:1px solid rgba(251,191,36,.4);color:#fbbf24;font-size:10px;font-weight:800;letter-spacing:1.2px">SERVER MAINTENANCE</span>
+  </div>
+  <h3 id="lisTitle" style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3>
+  <p id="lisInfo" style="font-size:13px;color:#cbd5e1;line-height:1.55"></p>
+  <div id="maintNoticeBox" style="display:none;background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.25);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:12px;color:#94a3b8;line-height:1.55">
+    ✨ <b style="color:#e2e8f0">Pemeliharaan Sistem Sedang Berlangsung</b><br>
+    Kami sedang melakukan peningkatan performa & stabilitas server. Seluruh data konfigurasi dan durasi lisensi Anda tetap aman 100%. Silakan coba kembali beberapa saat lagi.
+  </div>
   <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
-  <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button><textarea id="tknLisInput" rows="3"></textarea>
-  <button class="btn btn-go" onclick="kirimAktivasi()">✔ AKTIVASI SEKARANG</button><p id="adminInfo" style="font-size:12px;color:#94a3b8;margin-top:10px;text-align:center"></p>
+  <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button>
+  <div id="aktivasiFormWrap">
+    <textarea id="tknLisInput" rows="3" placeholder="Tempel kode token lisensi di sini..."></textarea>
+    <button class="btn btn-go" onclick="kirimAktivasi()">✔ AKTIVASI SEKARANG</button>
+  </div>
+  <button id="btnCekMaint" class="btn btn-go" style="display:none;background:linear-gradient(135deg,#0284c7,#2563eb)" onclick="location.reload()">🔄 Cek Status Server</button>
+  <p id="adminInfo" style="font-size:12px;color:#94a3b8;margin-top:12px;text-align:center"></p>
 </div></div>
 <div id="snowWrap" class="snow-wrap"></div><div id="layarUtama">
   <div id="m0" class="sub act"><div class="card">
@@ -621,7 +635,7 @@ async function refresh(){
       setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 550);
     }
     gagalText=s.gagal||"";
-    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.setProperty('display','block','important');document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
+    if(s.lis_status!=="OK"){const _isMaint=(String(s.lis_status||"").toUpperCase().includes("MAINT")||String(s.lis_msg||"").toLowerCase().includes("maintenance"));document.getElementById('layarLisensi').style.setProperty("display","block","important");document.getElementById("layarUtama").style.setProperty("display","none","important");document.querySelectorAll(".bnav,.bottom-nav,nav").forEach(el=>el.style.setProperty("display","none","important"));document.getElementById("sewaBadge").innerText=s.lis_status||"TERKUNCI";document.getElementById("maintBadgeWrap").style.display=_isMaint?"block":"none";document.getElementById("maintNoticeBox").style.display=_isMaint?"block":"none";document.getElementById("aktivasiFormWrap").style.display=_isMaint?"none":"block";document.getElementById("btnCekMaint").style.display=_isMaint?"block":"none";const _lt=document.getElementById("lisTitle");_lt.innerText=_isMaint?"Sistem Sedang Maintenance":"🔐 Aktivasi Lisensi Petong DC";_lt.style.textAlign=_isMaint?"center":"left";_lt.style.color=_isMaint?"#38bdf8":"#fbbf24";const _li=document.getElementById("lisInfo");_li.innerText=s.lis_msg||(_isMaint?"Server sedang dalam pemeliharaan berkala.":"Silakan aktivasi lisensi terlebih dahulu.");_li.style.textAlign=_isMaint?"center":"left";document.getElementById("devIdBox").value=s.dev_id||"-";document.getElementById("adminInfo").innerText="Admin: "+(s.admin||"@petong");return;}
     document.getElementById('layarLisensi').style.setProperty('display','none','important');document.getElementById('layarUtama').style.removeProperty('display');document.getElementById('layarUtama').style.display='block';document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.removeProperty('display'));
     if(s.exp_ts && s.exp_ts>0){window._lisExpTs=Number(s.exp_ts);}else{window._lisExpTs=0;document.getElementById('sewaBadge').innerText=s.lis_msg||'Aktif';}
     if(window._lisExpTs>0){
