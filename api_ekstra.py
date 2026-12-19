@@ -314,8 +314,16 @@ def proses_api_submenu(path, body_str):
                     continue
                 for _sub_d in list(os.listdir(_yp)):
                     _sp_sub = os.path.join(_yp, _sub_d)
-                    if os.path.isdir(_sp_sub) and ("・" not in _sub_d or "nemo" in _sub_d.lower() or "ihemo" in _sub_d.lower()) and not _sub_d.startswith("00_"):
-                        shutil.rmtree(_sp_sub, ignore_errors=True)
+                    if os.path.isdir(_sp_sub):
+                        if ("・" not in _sub_d or "nemo" in _sub_d.lower() or "ihemo" in _sub_d.lower()) and not _sub_d.startswith("00_"):
+                            shutil.rmtree(_sp_sub, ignore_errors=True)
+                        else:
+                            for _fn_c in list(os.listdir(_sp_sub)):
+                                if _fn_c.endswith(".txt") and "・" not in _fn_c:
+                                    try:
+                                        os.remove(os.path.join(_sp_sub, _fn_c))
+                                    except Exception:
+                                        pass
             _SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
             def _norm_seg(seg):
                 s = str(seg).translate(_SUP_MAP).lower().strip()
