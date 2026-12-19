@@ -1,3 +1,5 @@
+import os, time
+import difflib
 def _salin_dir_tanpa_stat(src, dst):
     os.makedirs(dst, exist_ok=True)
     for r, _, fs in os.walk(src):
@@ -7,25 +9,6 @@ def _salin_dir_tanpa_stat(src, dst):
         for f in fs:
             try: shutil.copyfile(os.path.join(r, f), os.path.join(t_dir, f))
             except Exception: pass
-
-def _fix_chid_import(d_sbx, rd_asli):
-    try:
-        raw = d_sbx.get("channels") or d_sbx.get("channel_ids") or d_sbx
-        if not isinstance(raw, dict): return
-        cfg_p = os.path.join(rd_asli, "config.json")
-        cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
-        cfg.setdefault("channels", {})
-        norm = lambda t: "/".join(re.match(r"^(\d+)", x.strip()).group(1).zfill(2) if re.match(r"^(\d+)", x.strip()) else re.sub(r"[^a-z0-9]", "", x.lower()) for x in str(t).replace("\\","/").split("/") if x.strip())
-        idx = {norm(os.path.relpath(os.path.join(r, f), os.path.join(rd_asli, "pesan")).replace("\\","/")[:-4]): os.path.relpath(os.path.join(r, f), os.path.join(rd_asli, "pesan")).replace("\\","/")[:-4] for r, _, fs in os.walk(os.path.join(rd_asli, "pesan")) for f in fs if f.endswith(".txt")}
-        for k, v in raw.items():
-            cid = v.get("channel_id") or v.get("id") if isinstance(v, dict) else v
-            rel = idx.get(norm(k[:-4] if str(k).endswith(".txt") else k))
-            if rel and str(cid).strip().isdigit():
-                ent = cfg["channels"].get(rel) if isinstance(cfg["channels"].get(rel), dict) else {}
-                ent["channel_id"] = ent["chid"] = str(cid).strip()
-                cfg["channels"][rel] = ent
-        json.dump(cfg, open(cfg_p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-    except Exception: pass
 
 import os, shutil as _sh_init
 def _android_safe_copytree(src, dst, symlinks=False, ignore=None, copy_function=None, ignore_dangling_symlinks=False, dirs_exist_ok=False):
@@ -117,6 +100,130 @@ def _simpan_status_saklar(st):
 
 
 def proses_api_submenu(path, body_str):
+    if path == "/api/bersihkan_duplikat_pesan":
+        try:
+            import ui_web as _uw_clean
+            if hasattr(_uw_clean, "_bersihkan_struktur_pesan_resmi"):
+                _uw_clean._bersihkan_struktur_pesan_resmi()
+        except Exception:
+            pass
+        return {"ok": True}
+    if path == "/api/status_semua_pesan":
+        try:
+            rd = globals()["_ambil_dir_kerja"]()
+            psn = os.path.join(rd, "pesan")
+            cfg_p = os.path.join(rd, "config.json")
+            os.makedirs(psn, exist_ok=True)
+            cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+            ch_old = cfg.get("channels") or {}
+            meta_bn, teks_bn = {}, {}
+            for ok, ov in ch_old.items():
+                if not isinstance(ov, dict): continue
+                rel = ok.split(":", 1)[1].strip() if ":" in str(ok) else ov.get("file", str(ok))
+                cid = ok.split(":", 1)[0].strip() if ":" in str(ok) else str(ov.get("channel_id") or ov.get("chid") or "").strip()
+                srv = "nemo" if "nemo" in rel.lower() else ("ihemo" if "ihemo" in rel.lower() else "")
+                bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", os.path.basename(rel)[:-4].lower()))
+                if srv and bn:
+                    p_m = meta_bn.get((srv, bn), {})
+                    if cid.isdigit(): p_m["cid"] = cid
+                    if ov.get("token_ke"): p_m["token_ke"] = ov["token_ke"]
+                    if ov.get("jeda"): p_m["jeda"] = ov["jeda"]
+                    meta_bn[(srv, bn)] = p_m
+            for r, _, fs in os.walk(psn):
+                for fn in fs:
+                    if not fn.endswith(".txt"): continue
+                    fp = os.path.join(r, fn)
+                    rel = os.path.relpath(fp, psn).replace("\\", "/")
+                    srv = "nemo" if "nemo" in rel.lower() else ("ihemo" if "ihemo" in rel.lower() else "")
+                    bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", fn[:-4].lower()))
+                    lns = open(fp, encoding="utf-8", errors="ignore").read().splitlines()
+                    cid_f = next((x.split("=", 1)[1].strip() for x in lns if x.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and x.split("=", 1)[1].strip().isdigit()), "")
+                    body = [x for x in lns if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                    if srv and bn:
+                        if cid_f and not meta_bn.get((srv, bn), {}).get("cid"):
+                            meta_bn.setdefault((srv, bn), {})["cid"] = cid_f
+                        if "\n".join(body).strip() and (srv, bn) not in teks_bn:
+                            teks_bn[(srv, bn)] = body
+            sn, si = False, False
+            for yd in sorted(os.listdir(psn), key=lambda x: (0 if ("・" in x and "'" in x) else (1 if "・" in x else 2), x)):
+                yp = os.path.join(psn, yd)
+                if not os.path.isdir(yp) or yd.startswith("00_"): continue
+                yl = yd.lower()
+                if "nemo" in yl and not sn: sn = True
+                elif "ihemo" in yl and not si: si = True
+                else:
+                    shutil.rmtree(yp, ignore_errors=True); continue
+                for sd in list(os.listdir(yp)):
+                    sp = os.path.join(yp, sd)
+                    if os.path.isdir(sp) and ("・" not in sd or "nemo" in sd.lower() or "ihemo" in sd.lower()) and not sd.startswith("00_"):
+                        shutil.rmtree(sp, ignore_errors=True)
+                    elif os.path.isdir(sp):
+                        for fn in list(os.listdir(sp)):
+                            if fn.endswith(".txt") and "・" not in fn:
+                                try: os.remove(os.path.join(sp, fn))
+                                except Exception: pass
+            files_out, ch_baru = {}, {}
+            hijau = kuning = merah = 0
+            for r, _, fs in sorted(os.walk(psn)):
+                rel_d = os.path.relpath(r, psn).replace("\\", "/")
+                if rel_d == ".": continue
+                srv = "nemo" if "nemo" in rel_d.lower() else ("ihemo" if "ihemo" in rel_d.lower() else "")
+                if not srv: continue
+                for fn in sorted(fs):
+                    if not fn.endswith(".txt"): continue
+                    fp = os.path.join(r, fn)
+                    rel_f = f"{rel_d}/{fn}"
+                    bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", fn[:-4].lower()))
+                    m = meta_bn.get((srv, bn), {})
+                    cid = m.get("cid", "")
+                    body = teks_bn.get((srv, bn), [])
+                    ada_isi = bool("\n".join(body).strip())
+                    if cid or ada_isi:
+                        out_lns = ([f"CHANNEL_ID={cid}"] if cid else []) + body
+                        open(fp, "w", encoding="utf-8").write("\n".join(out_lns).strip() + "\n")
+                    if cid and cid.isdigit():
+                        ch_baru[f"{cid}:{rel_f}"] = {"file": rel_f, "jeda": m.get("jeda", 0), "token_ke": m.get("token_ke", 1)}
+                        if ada_isi:
+                            st = "hijau"; hijau += 1
+                        else:
+                            st = "kuning"; kuning += 1
+                    else:
+                        st = "merah"; merah += 1
+                    files_out[rel_f] = {"status": st, "cid": cid, "ada_isi": ada_isi}
+            if ch_baru:
+                cfg["channels"] = ch_baru
+                json.dump(cfg, open(cfg_p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            return {"ok": True, "files": files_out, "hijau": hijau, "kuning": kuning, "merah": merah}
+        except Exception as _ex_st:
+            return {"ok": False, "msg": str(_ex_st)}
+    if path == "/api/maint_bgm_lokal":
+        try:
+            import base64, ssl, urllib.request
+            rd = globals()["_ambil_dir_kerja"]()
+            os.makedirs(rd, exist_ok=True)
+            mp3_p = os.path.join(rd, "maint_bgm.mp3")
+            url_p = os.path.join(rd, ".maint_bgm_url.txt")
+            d_in = json.loads(body_str) if body_str else {}
+            target_url = str(d_in.get("url") or "").strip()
+            if not target_url:
+                u_gh = "https://https://githubusercontent.com/Jayzer-Cyber/Auto-Post-Chanel-DC/main/lisensi_status.json"
+                st_d = json.loads(urllib.request.urlopen(u_gh, context=ssl._create_unverified_context(), timeout=8).read().decode("utf-8", errors="ignore"))
+                target_url = str(st_d.get("maint_bgm_url") or "").strip()
+            if not target_url:
+                return {"ok": False, "b64": ""}
+            cached_url = open(url_p, encoding="utf-8").read().strip() if os.path.exists(url_p) else ""
+            if (not os.path.exists(mp3_p)) or os.path.getsize(mp3_p) < 1024 or cached_url != target_url:
+                req = urllib.request.Request(target_url, headers={"User-Agent": "Mozilla/5.0"})
+                raw_mp3 = urllib.request.urlopen(req, context=ssl._create_unverified_context(), timeout=20).read()
+                if len(raw_mp3) >= 1024:
+                    open(mp3_p, "wb").write(raw_mp3)
+                    open(url_p, "w", encoding="utf-8").write(target_url)
+            if os.path.exists(mp3_p) and os.path.getsize(mp3_p) >= 1024:
+                b64_s = base64.b64encode(open(mp3_p, "rb").read()).decode("ascii")
+                return {"ok": True, "b64": "data:audio/mpeg;base64," + b64_s}
+            return {"ok": False, "b64": ""}
+        except Exception as _ex_bgm:
+            return {"ok": False, "msg": str(_ex_bgm), "b64": ""}
     if path == "/api/impor_chid":
         import urllib.request, builtins, io, contextlib
         d = json.loads(body_str) if body_str else {}
@@ -261,6 +368,25 @@ def proses_api_submenu(path, body_str):
                             os.environ["PETONG_DEV_ID"] = str(_lis_m.dapatkan_device_id()).strip().upper()
                         except Exception:
                             pass
+                        for _scfg in (os.path.join(sbx_pd, "config.json"), os.path.join(sbx, "post-dc", "config.json")):
+                            if os.path.exists(_scfg):
+                                try:
+                                    _sd = json.load(open(_scfg, encoding="utf-8"))
+                                    _sd["channels"] = {}
+                                    json.dump(_sd, open(_scfg, "w", encoding="utf-8"), indent=2)
+                                except Exception:
+                                    pass
+                        for _sdir in (sbx_pd, os.path.join(sbx, "post-dc", "pesan")):
+                            if os.path.isdir(_sdir):
+                                for _sr, _, _sfs in os.walk(_sdir):
+                                    for _sfn in _sfs:
+                                        if _sfn.endswith(".txt"):
+                                            _sfp = os.path.join(_sr, _sfn)
+                                            try:
+                                                _slns = [x for x in open(_sfp, encoding="utf-8", errors="ignore").read().splitlines() if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                                                open(_sfp, "w", encoding="utf-8").write("\n".join(_slns))
+                                            except Exception:
+                                                pass
                         _vcr_ns = {"__name__": "__main__", "__file__": sys.argv[0], "garis_atas": garis_atas, "garis_tengah": garis_tengah, "garis_bawah": garis_bawah, "cetak_baris": cetak_baris}; exec(isi_py, _vcr_ns, _vcr_ns)
                     except SystemExit:
                         pass
@@ -281,29 +407,79 @@ def proses_api_submenu(path, body_str):
                 os.chdir(cwd_lama)
             _tujuan_psn = os.path.join(rd_asli, "pesan")
             os.makedirs(_tujuan_psn, exist_ok=True)
+            _teks_txt_lama = {}
+            for _r_pre, _, _fs_pre in os.walk(_tujuan_psn):
+                for _fn_pre in _fs_pre:
+                    if _fn_pre.endswith(".txt"):
+                        _fp_pre = os.path.join(_r_pre, _fn_pre)
+                        _rel_pre = os.path.relpath(_fp_pre, _tujuan_psn).replace("\\", "/")
+                        try:
+                            _lns_pre = [x for x in open(_fp_pre, encoding="utf-8", errors="ignore").read().splitlines() if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                            if "\n".join(_lns_pre).strip():
+                                _teks_txt_lama[_rel_pre] = _lns_pre
+                                _teks_txt_lama[_rel_pre.replace("’", "'")] = _lns_pre
+                                _teks_txt_lama[_rel_pre.replace("'", "’")] = _lns_pre
+                        except Exception:
+                            pass
             _bak_yatim = os.path.join(rd_asli, "pesan_yatim_bak")
-            for _yd in list(os.listdir(_tujuan_psn)):
+            if os.path.isdir(_bak_yatim):
+                shutil.rmtree(_bak_yatim, ignore_errors=True)
+            _cfg_lama_map = {}
+            _cfg_meta_lama = {}
+            for _cp_in in (os.path.join(rd_asli, "config.json"), os.path.join(_tujuan_psn, "config.json")):
+                if os.path.exists(_cp_in):
+                    try:
+                        _d_old = json.load(open(_cp_in, encoding="utf-8"))
+                        for _ok, _ov in (_d_old.get("channels") or {}).items():
+                            _ocid = _ok.split(":", 1)[0].strip() if ":" in str(_ok) else (str(_ov.get("channel_id") or _ov.get("chid") or _ov).strip() if isinstance(_ov, dict) else str(_ov).strip())
+                            _orel = _ok.split(":", 1)[1].strip() if ":" in str(_ok) else (_ov.get("file", _ok) if isinstance(_ov, dict) else str(_ok))
+                            if _orel:
+                                _rk_norm = _orel.replace("\\", "/")
+                                if _ocid.isdigit():
+                                    _cfg_lama_map[_rk_norm] = _ocid
+                                if isinstance(_ov, dict):
+                                    _cfg_meta_lama[_rk_norm] = dict(_ov)
+                    except Exception:
+                        pass
+            _sudah_nemo = False
+            _sudah_ihemo = False
+            for _yd in sorted(os.listdir(_tujuan_psn), key=lambda x: (0 if ("・" in x and "'" in x) else (1 if "・" in x else 2), x)):
                 _yp = os.path.join(_tujuan_psn, _yd)
-                if os.path.isdir(_yp) and "nemo" not in _yd.lower() and "ihemo" not in _yd.lower() and not _yd.startswith("00_"):
-                    os.makedirs(_bak_yatim, exist_ok=True)
-                    shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + str(int(time.time()))))
+                if not os.path.isdir(_yp) or _yd.startswith("00_"):
+                    continue
+                _yl = _yd.lower()
+                if "nemo" in _yl and not _sudah_nemo:
+                    _sudah_nemo = True
+                elif "ihemo" in _yl and not _sudah_ihemo:
+                    _sudah_ihemo = True
+                else:
+                    shutil.rmtree(_yp, ignore_errors=True)
+                    continue
+                for _sub_d in list(os.listdir(_yp)):
+                    _sp_sub = os.path.join(_yp, _sub_d)
+                    if os.path.isdir(_sp_sub):
+                        if ("・" not in _sub_d or "nemo" in _sub_d.lower() or "ihemo" in _sub_d.lower()) and not _sub_d.startswith("00_"):
+                            shutil.rmtree(_sp_sub, ignore_errors=True)
+                        else:
+                            for _fn_c in list(os.listdir(_sp_sub)):
+                                if _fn_c.endswith(".txt") and "・" not in _fn_c:
+                                    try:
+                                        os.remove(os.path.join(_sp_sub, _fn_c))
+                                    except Exception:
+                                        pass
             _SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
             def _norm_seg(seg):
                 s = str(seg).translate(_SUP_MAP).lower().strip()
                 if s.endswith(".txt"):
                     s = s[:-4]
-                s = re.sub(r"^\d+[\_\-\.\s]+", "", s)
-                s = re.sub(r"[^a-z0-9]", "", s)
-                return s
+                s = re.sub(r"^\d+[_\-\.\s]+", "", s)
+                return re.sub(r"[^a-z0-9]", "", s)
             def _norm_pair(rel_path):
                 parts = [x for x in str(rel_path).replace("\\", "/").split("/") if x and x not in (".", "pesan", "post-dc")]
                 if len(parts) >= 2:
                     return (_norm_seg(parts[-2]), _norm_seg(parts[-1]))
-                elif len(parts) == 1:
-                    return ("", _norm_seg(parts[0]))
-                return ("", "")
-            _peta_pair = {}
-            _peta_single = {}
+                return ("", _norm_seg(parts[0])) if parts else ("", "")
+            _peta_pair, _peta_single = {}, {}
             def _simpan_peta(rel_path, cid):
                 cid = str(cid).strip()
                 if not cid.isdigit():
@@ -340,67 +516,99 @@ def proses_api_submenu(path, body_str):
                                         _simpan_peta(_rf, _cv)
                             except Exception:
                                 pass
+            for _h_txt in hasil_gabung:
+                _clean_h = re.sub(r"\x1b\[[0-9;]*m", "", str(_h_txt))
+                for _m_ch, _m_id in re.findall(r"([^\n\r\"'\(\)\[\],+?]+?)\s*\((\d{16,22})\)", _clean_h):
+                    _simpan_peta(_m_ch.strip(), _m_id.strip())
+            if not _peta_pair and not _peta_single:
+                shutil.rmtree(sbx, ignore_errors=True)
+                return {"ok": False, "msg": "⚠️ Voucher tidak valid atau sudah hangus (1x pakai).\n\nData channel Anda tetap aman."}
+            _FALLBACK_IDS = {
+                ("nemo", "findsuppliers"): "1106191543452307537",
+                ("nemo", "bfgpromoting"): "1106191560846082108",
+                ("nemo", "bbmpromoting"): "1106191572573364264",
+                ("nemo", "worldspromoting"): "1106191597298798662",
+                ("nemo", "sspshoppromoting"): "1106191612339564554",
+                ("nemo", "rspshoppromoting"): "1106191627204169828",
+                ("nemo", "auctionpromoting"): "1416550150050021518",
+                ("nemo", "guildadvertising"): "806442343880196117",
+                ("ihemo", "findsuppliers"): "1110225979718258758",
+                ("ihemo", "bfgpromoting"): "1110238017844674623",
+                ("ihemo", "bbmpromoting"): "1110240593545789553",
+                ("ihemo", "worldspromoting"): "1110240789201686601",
+                ("ihemo", "sspshoppromoting"): "1110240841638887504",
+                ("ihemo", "rspshoppromoting"): "1110240906021449821",
+                ("ihemo", "guildadvertising"): "1110258369492680714",
+            }
             _srv_kw = "nemo" if str(srv_kode) == "1" else "ihemo"
-            _ch_s = {}
-            for _cp_in in (os.path.join(rd_asli, "config.json"), os.path.join(_tujuan_psn, "config.json")):
-                if os.path.exists(_cp_in):
-                    try:
-                        _old_ch = json.load(open(_cp_in, encoding="utf-8")).get("channels", {})
-                        for _ok, _ov in _old_ch.items():
-                            if isinstance(_ov, dict) and _srv_kw not in str(_ov.get("file", "")).lower():
-                                _ch_s[_ok] = _ov
-                    except Exception:
-                        pass
-            _peta_cid = _peta_pair
-            for _r_s, _, _fs_s in os.walk(_tujuan_psn):
+            _ch_s, _belum_cocok, _tambah_cnt, _tot_file_resmi = {}, [], 0, 0
+            for _r_s, _, _fs_s in sorted(os.walk(_tujuan_psn)):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
-                if _rel_d == "." or _srv_kw not in _rel_d.lower():
+                if _rel_d == ".":
                     continue
+                _top_d = _rel_d.split("/")[0]
+                if "nemo" not in _top_d.lower() and "ihemo" not in _top_d.lower():
+                    continue
+                _is_target_srv = (_srv_kw in _top_d.lower())
                 for _fn_s in sorted(_fs_s):
                     if not _fn_s.endswith(".txt"):
                         continue
+                    _tot_file_resmi += 1
                     _fp_s = os.path.join(_r_s, _fn_s)
                     _rel_f = f"{_rel_d}/{_fn_s}"
-                    _kat_t, _ch_t = _norm_pair(_rel_f)
-                    _cid_v = _peta_pair.get((_kat_t, _ch_t)) or _peta_single.get(_ch_t) or ""
                     _isi_lama = open(_fp_s, encoding="utf-8", errors="ignore").read().splitlines() if os.path.exists(_fp_s) else []
-                    if not _cid_v:
-                        for _ln in _isi_lama:
-                            if _ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")):
-                                _tmp = _ln.strip().split("=", 1)[1].strip()
-                                if _tmp.isdigit():
-                                    _cid_v = _tmp
-                    if _cid_v.isdigit():
-                        _sisa = [x for x in _isi_lama if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
-                        open(_fp_s, "w", encoding="utf-8").write("\n".join([f"CHANNEL_ID={_cid_v}"] + _sisa).strip() + "\n")
-                        _ch_s[f"{_cid_v}:{_rel_f}"] = {"file": _rel_f, "jeda": 0, "token_ke": 1}
+                    _cid_lama = next((ln.strip().split("=", 1)[1].strip() for ln in _isi_lama if ln.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and ln.strip().split("=", 1)[1].strip().isdigit()), "")
+                    if not _cid_lama:
+                        _cid_lama = _cfg_lama_map.get(_rel_f, "") or _cfg_lama_map.get(f"pesan/{_rel_f}", "")
+                    _cid_v = _cid_lama
+                    if _is_target_srv:
+                        _kat_t, _ch_t = _norm_pair(_rel_f)
+                        _baru = _peta_pair.get((_kat_t, _ch_t)) or _peta_single.get(_ch_t) or ""
+                        if not _baru and _ch_t and _peta_single:
+                            _k_nb = _ch_t[7:] if _ch_t.startswith("buysell") else _ch_t
+                            for _pk, _pv in _peta_single.items():
+                                _pk_nb = _pk[7:] if _pk.startswith("buysell") else _pk
+                                if (_k_nb and _k_nb == _pk_nb) or (_ch_t.rstrip("s") == _pk.rstrip("s")):
+                                    _baru = _pv
+                                    break
+                        if not _baru and len(_ch_t) >= 4 and _peta_single:
+                            _m_fz = difflib.get_close_matches(_ch_t, list(_peta_single.keys()), n=1, cutoff=0.60)
+                            if _m_fz:
+                                _baru = _peta_single[_m_fz[0]]
+                        if not _baru:
+                            for (_fk_s, _fk_c), _fk_id in _FALLBACK_IDS.items():
+                                if _fk_s == _srv_kw and (_ch_t == _fk_c or _ch_t.endswith(_fk_c)):
+                                    _baru = _fk_id
+                                    break
+                        if _baru and _baru.isdigit():
+                            if _baru != _cid_lama:
+                                _tambah_cnt += 1
+                            _cid_v = _baru
+                            _sisa = _teks_txt_lama.get(_rel_f) or _teks_txt_lama.get(_rel_f.replace("’", "'")) or _teks_txt_lama.get(_rel_f.replace("'", "’")) or [x for x in _isi_lama if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                            if _sisa:
+                                open(_fp_s, "w", encoding="utf-8").write("\n".join([f"CHANNEL_ID={_cid_v}"] + _sisa).strip() + "\n")
+                        elif not _cid_v:
+                            _belum_cocok.append(_fn_s.replace(".txt", ""))
+                    if _cid_v and _cid_v.isdigit():
+                        _ent_lama = dict(_cfg_meta_lama.get(_rel_f) or _cfg_meta_lama.get(f"pesan/{_rel_f}") or {})
+                        _ent_lama["file"] = _rel_f
+                        _ent_lama.setdefault("jeda", 0)
+                        _ent_lama.setdefault("token_ke", 1)
+                        _ch_s[f"{_cid_v}:{_rel_f}"] = _ent_lama
             for _cp_out in (os.path.join(rd_asli, "config.json"), os.path.join(_tujuan_psn, "config.json")):
                 _cfg_o = json.load(open(_cp_out, encoding="utf-8")) if os.path.exists(_cp_out) else {}
                 _cfg_o["channels"] = _ch_s
-                json.dump(_cfg_o, open(_cp_out, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-            _jml_sesudah = len(_ch_s)
-            if not hasil_gabung or any("gagal" in h.lower() or "⚠️" in h or "❌" in h for h in hasil_gabung):
-                return {"ok": False, "msg": "\n".join(hasil_gabung) if hasil_gabung else "⚠️ Voucher gagal diproses atau tidak dapat diakses!"}
+                with open(_cp_out, "w", encoding="utf-8") as _fw_o:
+                    json.dump(_cfg_o, _fw_o, indent=2, ensure_ascii=False)
+            _tot_n = sum(1 for v in _ch_s.values() if "nemo" in v.get("file", "").lower())
+            _tot_i = sum(1 for v in _ch_s.values() if "ihemo" in v.get("file", "").lower())
+            _nm_srv_lbl = "Server 1 (The Lost Nemo)" if str(srv_kode) == "1" else "Server 2 (iHemo's Legacy)"
+            _st_hangus = "🔥 Hangus (1x Pakai)" if any("hangus" in h.lower() or "terhapus" in h.lower() for h in hasil_gabung) else "✅ Selesai (1x Pakai)"
+            _info_jml = f"🎯 Target: {_nm_srv_lbl}\n📥 Terisi Baru: +{_tambah_cnt} Channel\n📊 Total Aktif: {len(_ch_s)}/{_tot_file_resmi or 255} (Nemo: {_tot_n} | iHemo: {_tot_i})\n🔒 Status Voucher: {_st_hangus}"
+            if _belum_cocok:
+                _info_jml += f"\n⚠️ Sisa ({len(_belum_cocok)}): " + ", ".join(_belum_cocok[:10])
             shutil.rmtree(sbx, ignore_errors=True)
-            _d_norm = json.load(open(os.path.join(rd_asli, "config.json"), "r", encoding="utf-8")) if os.path.exists(os.path.join(rd_asli, "config.json")) else {}
-            _ch_norm = {}
-            for _kn, _vn in _d_norm.get("channels", {}).items():
-                if isinstance(_vn, dict) and _vn.get("file"):
-                    _fn_clean = str(_vn["file"]).replace(chr(92), "/").lstrip("/")
-                    for _pref in ("post-dc/pesan/", "pesan/", "post-dc/"):
-                        if _fn_clean.startswith(_pref): _fn_clean = _fn_clean[len(_pref):]
-                    _cid_clean = _kn.partition(":")[0].strip()
-                    _vn["file"] = _fn_clean
-                    _ch_norm[f"{_cid_clean}:{_fn_clean}"] = _vn
-            if _ch_norm:
-                _d_norm["channels"] = _ch_norm
-                json.dump(_d_norm, open(os.path.join(rd_asli, "config.json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-            _ch_s = _d_norm.get("channels", {})
-            _tot_n = sum(1 for v in _ch_s.values() if isinstance(v, dict) and "nemo" in v.get("file", "").lower())
-            _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and "ihemo" in v.get("file", "").lower())
-            _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
-            _raw_dbg = re.sub(r"\x1b\[[0-9;]*m", "", teks)[-350:].strip().replace("\n", " | ") if "teks" in locals() and teks else "KOSONG"; _info_jml = f"📊 Berhasil Impor: +{_tambah_cnt} ChID Baru\n✅ Total Terisi: {len(_ch_s)} (Nemo: {_tot_n} | iHemo: {_tot_i})\n📂 Path: {os.path.basename(rd_asli)} | Peta: {len(_peta_cid)}\n🔍 Log: {_raw_dbg}"
-            return {"ok": True, "msg": _info_jml + "\n\n" + ("\n\n".join(hasil_gabung) or "Voucher CHID berhasil diterapkan!")}
+            return {"ok": True, "msg": _info_jml}
         except Exception as e:
             return {"ok": False, "msg": f"Gagal memproses voucher: {e}"}
 
