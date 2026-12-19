@@ -1,5 +1,5 @@
 {
-  "version": "7.1.84",
+  "version": "7.1.85",
   "changelog": "Pembaruan modul & peningkatan stabilitas APK",
   "files": [
     "ui_web.py",
