@@ -306,19 +306,34 @@ def proses_api_submenu(path, body_str):
                         shutil.move(_bp, os.path.join(_tujuan_psn, _bd_clean))
                     elif "nemo" in _bd_clean.lower() and not any("nemo" in x.lower() for x in os.listdir(_tujuan_psn)):
                         shutil.move(_bp, os.path.join(_tujuan_psn, _bd_clean))
-            for _yd in list(os.listdir(_tujuan_psn)):
+            _sudah_nemo = False
+            _sudah_ihemo = False
+            for _yd in sorted(os.listdir(_tujuan_psn), key=lambda x: (0 if " " in x else 1, x)):
                 _yp = os.path.join(_tujuan_psn, _yd)
                 if not os.path.isdir(_yp) or _yd.startswith("00_"):
                     continue
-                if "nemo" not in _yd.lower() and "ihemo" not in _yd.lower():
+                _yl = _yd.lower()
+                if "nemo" in _yl:
+                    if _sudah_nemo:
+                        os.makedirs(_bak_yatim, exist_ok=True)
+                        shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + os.urandom(3).hex()))
+                        continue
+                    _sudah_nemo = True
+                elif "ihemo" in _yl:
+                    if _sudah_ihemo:
+                        os.makedirs(_bak_yatim, exist_ok=True)
+                        shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + os.urandom(3).hex()))
+                        continue
+                    _sudah_ihemo = True
+                else:
                     os.makedirs(_bak_yatim, exist_ok=True)
                     shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + os.urandom(3).hex()))
-                else:
-                    for _sub_d in list(os.listdir(_yp)):
-                        _sp_sub = os.path.join(_yp, _sub_d)
-                        if os.path.isdir(_sp_sub) and "・" not in _sub_d and not _sub_d.startswith("00_"):
-                            os.makedirs(_bak_yatim, exist_ok=True)
-                            shutil.move(_sp_sub, os.path.join(_bak_yatim, _sub_d + "_" + os.urandom(3).hex()))
+                    continue
+                for _sub_d in list(os.listdir(_yp)):
+                    _sp_sub = os.path.join(_yp, _sub_d)
+                    if os.path.isdir(_sp_sub) and "・" not in _sub_d and not _sub_d.startswith("00_"):
+                        os.makedirs(_bak_yatim, exist_ok=True)
+                        shutil.move(_sp_sub, os.path.join(_bak_yatim, _sub_d + "_" + os.urandom(3).hex()))
             _SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
             def _norm_seg(seg):
                 s = str(seg).translate(_SUP_MAP).lower().strip()
@@ -375,9 +390,25 @@ def proses_api_submenu(path, body_str):
             if not _peta_pair and not _peta_single:
                 shutil.rmtree(sbx, ignore_errors=True)
                 return {"ok": False, "msg": "⚠️ Voucher tidak valid atau sudah hangus (1x pakai).\n\nData channel Anda tetap aman."}
+            _FALLBACK_IDS = {
+                ("nemo", "findsuppliers"): "1106191543452307537",
+                ("nemo", "bfgpromoting"): "1106191560846082108",
+                ("nemo", "bbmpromoting"): "1106191572573364264",
+                ("nemo", "worldspromoting"): "1106191597298798662",
+                ("nemo", "sspshoppromoting"): "1106191612339564554",
+                ("nemo", "rspshoppromoting"): "1106191627204169828",
+                ("nemo", "auctionpromoting"): "1416550150050021518",
+                ("nemo", "guildadvertising"): "806442343880196117",
+                ("ihemo", "findsuppliers"): "1110225979718258758",
+                ("ihemo", "bfgpromoting"): "1110238017844674623",
+                ("ihemo", "bbmpromoting"): "1110240593545789553",
+                ("ihemo", "worldspromoting"): "1110240789201686601",
+                ("ihemo", "sspshoppromoting"): "1110240841638887504",
+                ("ihemo", "rspshoppromoting"): "1110240906021449821",
+                ("ihemo", "guildadvertising"): "1110258369492680714",
+            }
             _srv_kw = "nemo" if str(srv_kode) == "1" else "ihemo"
             _ch_s, _belum_cocok, _tambah_cnt, _tot_file_resmi = {}, [], 0, 0
-            _ADV_KEYS = ("findsupplier", "bfg", "bbm", "worldspromoting", "sspshop", "rspshop", "auction", "guildadvert", "guildrecruit")
             for _r_s, _, _fs_s in sorted(os.walk(_tujuan_psn)):
                 _rel_d = os.path.relpath(_r_s, _tujuan_psn).replace("\\", "/")
                 if _rel_d == ".":
@@ -407,19 +438,12 @@ def proses_api_submenu(path, body_str):
                                 if (_k_nb and _k_nb == _pk_nb) or (_ch_t.rstrip("s") == _pk.rstrip("s")):
                                     _baru = _pv
                                     break
-                        if not _baru and _ch_t and _peta_single:
-                            for _ak in _ADV_KEYS:
-                                if _ak in _ch_t:
-                                    for _pk, _pv in _peta_single.items():
-                                        if _ak in _pk:
-                                            _baru = _pv
-                                            break
-                                if _baru:
-                                    break
                         if not _baru and len(_ch_t) >= 4 and _peta_single:
-                            _m_fz = difflib.get_close_matches(_ch_t, list(_peta_single.keys()), n=1, cutoff=0.55)
+                            _m_fz = difflib.get_close_matches(_ch_t, list(_peta_single.keys()), n=1, cutoff=0.60)
                             if _m_fz:
                                 _baru = _peta_single[_m_fz[0]]
+                        if not _baru:
+                            _baru = _FALLBACK_IDS.get((_srv_kw, _ch_t), "")
                         if _baru and _baru.isdigit():
                             if _baru != _cid_lama:
                                 _tambah_cnt += 1
