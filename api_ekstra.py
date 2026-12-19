@@ -293,6 +293,8 @@ def proses_api_submenu(path, body_str):
                             _lns_pre = [x for x in open(_fp_pre, encoding="utf-8", errors="ignore").read().splitlines() if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
                             if "\n".join(_lns_pre).strip():
                                 _teks_txt_lama[_rel_pre] = _lns_pre
+                                _teks_txt_lama[_rel_pre.replace("’", "'")] = _lns_pre
+                                _teks_txt_lama[_rel_pre.replace("'", "’")] = _lns_pre
                         except Exception:
                             pass
             _bak_yatim = os.path.join(rd_asli, "pesan_yatim_bak")
@@ -317,7 +319,7 @@ def proses_api_submenu(path, body_str):
                         pass
             _sudah_nemo = False
             _sudah_ihemo = False
-            for _yd in sorted(os.listdir(_tujuan_psn), key=lambda x: (0 if ("・" in x and " " in x) else 1, x)):
+            for _yd in sorted(os.listdir(_tujuan_psn), key=lambda x: (0 if ("・" in x and "'" in x) else (1 if "・" in x else 2), x)):
                 _yp = os.path.join(_tujuan_psn, _yd)
                 if not os.path.isdir(_yp) or _yd.startswith("00_"):
                     continue
@@ -458,7 +460,7 @@ def proses_api_submenu(path, body_str):
                             if _baru != _cid_lama:
                                 _tambah_cnt += 1
                             _cid_v = _baru
-                            _sisa = _teks_txt_lama.get(_rel_f) or [x for x in _isi_lama if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                            _sisa = _teks_txt_lama.get(_rel_f) or _teks_txt_lama.get(_rel_f.replace("’", "'")) or _teks_txt_lama.get(_rel_f.replace("'", "’")) or [x for x in _isi_lama if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
                             if _sisa:
                                 open(_fp_s, "w", encoding="utf-8").write("\n".join([f"CHANNEL_ID={_cid_v}"] + _sisa).strip() + "\n")
                         elif not _cid_v:
