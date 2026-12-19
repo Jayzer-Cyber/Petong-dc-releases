@@ -1,3 +1,4 @@
+import os, time
 import difflib
 def _salin_dir_tanpa_stat(src, dst):
     os.makedirs(dst, exist_ok=True)
@@ -307,7 +308,7 @@ def proses_api_submenu(path, body_str):
                 _yp = os.path.join(_tujuan_psn, _yd)
                 if os.path.isdir(_yp) and _yd not in _FOLDER_RESMI and not _yd.startswith("00_"):
                     os.makedirs(_bak_yatim, exist_ok=True)
-                    shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + str(int(time.time()))))
+                    shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + os.urandom(3).hex()))
 
             _srv_kw = "nemo" if str(srv_kode) == "1" else "ihemo"
             _ch_s = {}
