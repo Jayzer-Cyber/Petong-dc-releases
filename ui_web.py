@@ -1541,7 +1541,7 @@ window.toggleMaintBgm=function(){
     }
     _a.muted=_m;
     _jagaMaintAudio();
-}else{_jagaMaintAudio();}
+
   };
   document.addEventListener("pointerdown",function(){_jagaMaintAudio();},{passive:true});
   setInterval(_jagaMaintAudio,450);
