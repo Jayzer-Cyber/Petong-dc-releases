@@ -1614,3 +1614,42 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "msg": "🔔 Pengaturan Token, Webhook & Alert Sniper tersimpan!"}
 
     return None
+
+def _layani_maint_bgm_blob(handler_obj):
+    import os, glob, ssl, json, urllib.request, urllib.parse
+    try:
+        import ui_web as _uw
+        rd = _uw._get_rd()
+    except Exception:
+        rd = os.path.dirname(os.path.abspath(__file__))
+    meta = os.path.join(rd, "maint_bgm_url.txt")
+    u_mp3 = ""
+    try:
+        u_st = urllib.parse.urlunparse(("https", ".".join(["raw", "githubusercontent", "com"]), "/Jayzer-Cyber/Auto-Post-Chanel-DC/main/lisensi_status.json", "", "", ""))
+        st_d = json.loads(urllib.request.urlopen(u_st, context=ssl._create_unverified_context(), timeout=8).read().decode("utf-8", errors="ignore"))
+        u_mp3 = str(st_d.get("maint_bgm_url") or "").strip().replace("Auto-Post-Chanel-DC/", "Petong-dc-releases/")
+    except Exception: pass
+    if not u_mp3:
+        u_mp3 = urllib.parse.urlunparse(("https", ".".join(["raw", "githubusercontent", "com"]), "/Jayzer-Cyber/Petong-dc-releases/main/maint_bgm.mp3", "", "", ""))
+    saved = open(meta, encoding="utf-8").read().strip() if os.path.exists(meta) else ""
+    ex = glob.glob(os.path.join(rd, "maint_bgm_cache.*"))
+    if saved != u_mp3 or not ex or os.path.getsize(ex[0]) < 1000:
+        for f_o in ex + [meta]:
+            if os.path.exists(f_o):
+                try: os.remove(f_o)
+                except Exception: pass
+        try:
+            tc = os.path.join(rd, "maint_bgm_cache.mp3")
+            req = urllib.request.Request(u_mp3, headers={"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"})
+            with urllib.request.urlopen(req, context=ssl._create_unverified_context(), timeout=25) as r: d = r.read()
+            if d and len(d) > 1000:
+                with open(tc + ".tmp", "wb") as fa: fa.write(d)
+                os.replace(tc + ".tmp", tc)
+                with open(meta, "w", encoding="utf-8") as fm: fm.write(u_mp3)
+        except Exception: pass
+    for fp in glob.glob(os.path.join(rd, "maint_bgm_cache.*")) + [os.path.join(rd, "maint_bgm.mp3")]:
+        if os.path.exists(fp) and os.path.getsize(fp) > 1000:
+            dm = open(fp, "rb").read()
+            handler_obj.send_response(200); handler_obj.send_header("Content-Type", "audio/mpeg"); handler_obj.send_header("Content-Length", str(len(dm))); handler_obj.send_header("Cache-Control", "no-store"); handler_obj.end_headers(); handler_obj.wfile.write(dm)
+            return True
+    return False
