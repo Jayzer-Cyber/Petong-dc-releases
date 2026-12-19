@@ -37,25 +37,6 @@ def mulai_heartbeat_background(dev_id, mode_akses="VOUCHER"):
             time.sleep(600)
     threading.Thread(target=_loop, name="LicenseHeartbeat", daemon=True).start()
 
-def _paksa_sinkron_ota_awal():
-    try:
-        import sys, shutil
-        for _m_nm in ("ui_web", "main", "__main__"):
-            _m = sys.modules.get(_m_nm)
-            if _m and hasattr(_m, "_get_rd"):
-                _rd = _m._get_rd()
-                _ota = os.path.join(_rd, "ota_updates")
-                if os.path.isdir(_ota):
-                    for _fn in ("ui_web.py", "api_ekstra.py", "engine_autopost.py", "safety_guard.py"):
-                        _sp = os.path.join(_ota, _fn)
-                        if os.path.isfile(_sp) and os.path.getsize(_sp) > 500:
-                            shutil.copyfile(_sp, os.path.join(_rd, _fn))
-                break
-    except Exception:
-        pass
-
-_paksa_sinkron_ota_awal()
-
 RAHASIA_ADMIN = b"POSTDC_KUNCI_RAHASIA_2026_99812"
 KONTAK_ADMIN = "0818-0844-2098"
 FILE_LISENSI = ".lisensi.dat"
