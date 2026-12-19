@@ -284,6 +284,8 @@ def proses_api_submenu(path, body_str):
             _tujuan_psn = os.path.join(rd_asli, "pesan")
             os.makedirs(_tujuan_psn, exist_ok=True)
             _bak_yatim = os.path.join(rd_asli, "pesan_yatim_bak")
+            if os.path.isdir(_bak_yatim):
+                shutil.rmtree(_bak_yatim, ignore_errors=True)
             _cfg_lama_map = {}
             for _cp_in in (os.path.join(rd_asli, "config.json"), os.path.join(_tujuan_psn, "config.json")):
                 if os.path.exists(_cp_in):
@@ -296,44 +298,24 @@ def proses_api_submenu(path, body_str):
                                 _cfg_lama_map[_orel.replace("\\", "/")] = _ocid
                     except Exception:
                         pass
-            if os.path.isdir(_bak_yatim):
-                for _bd in sorted(os.listdir(_bak_yatim)):
-                    _bp = os.path.join(_bak_yatim, _bd)
-                    if not os.path.isdir(_bp):
-                        continue
-                    _bd_clean = re.sub(r"_[0-9a-f]{6}$", "", _bd)
-                    if "ihemo" in _bd_clean.lower() and not any("ihemo" in x.lower() for x in os.listdir(_tujuan_psn)):
-                        shutil.move(_bp, os.path.join(_tujuan_psn, _bd_clean))
-                    elif "nemo" in _bd_clean.lower() and not any("nemo" in x.lower() for x in os.listdir(_tujuan_psn)):
-                        shutil.move(_bp, os.path.join(_tujuan_psn, _bd_clean))
             _sudah_nemo = False
             _sudah_ihemo = False
-            for _yd in sorted(os.listdir(_tujuan_psn), key=lambda x: (0 if " " in x else 1, x)):
+            for _yd in sorted(os.listdir(_tujuan_psn), key=lambda x: (0 if ("・" in x and " " in x) else 1, x)):
                 _yp = os.path.join(_tujuan_psn, _yd)
                 if not os.path.isdir(_yp) or _yd.startswith("00_"):
                     continue
                 _yl = _yd.lower()
-                if "nemo" in _yl:
-                    if _sudah_nemo:
-                        os.makedirs(_bak_yatim, exist_ok=True)
-                        shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + os.urandom(3).hex()))
-                        continue
+                if "nemo" in _yl and not _sudah_nemo:
                     _sudah_nemo = True
-                elif "ihemo" in _yl:
-                    if _sudah_ihemo:
-                        os.makedirs(_bak_yatim, exist_ok=True)
-                        shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + os.urandom(3).hex()))
-                        continue
+                elif "ihemo" in _yl and not _sudah_ihemo:
                     _sudah_ihemo = True
                 else:
-                    os.makedirs(_bak_yatim, exist_ok=True)
-                    shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + os.urandom(3).hex()))
+                    shutil.rmtree(_yp, ignore_errors=True)
                     continue
                 for _sub_d in list(os.listdir(_yp)):
                     _sp_sub = os.path.join(_yp, _sub_d)
-                    if os.path.isdir(_sp_sub) and "・" not in _sub_d and not _sub_d.startswith("00_"):
-                        os.makedirs(_bak_yatim, exist_ok=True)
-                        shutil.move(_sp_sub, os.path.join(_bak_yatim, _sub_d + "_" + os.urandom(3).hex()))
+                    if os.path.isdir(_sp_sub) and ("・" not in _sub_d or "nemo" in _sub_d.lower() or "ihemo" in _sub_d.lower()) and not _sub_d.startswith("00_"):
+                        shutil.rmtree(_sp_sub, ignore_errors=True)
             _SUP_MAP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
             def _norm_seg(seg):
                 s = str(seg).translate(_SUP_MAP).lower().strip()
@@ -443,7 +425,10 @@ def proses_api_submenu(path, body_str):
                             if _m_fz:
                                 _baru = _peta_single[_m_fz[0]]
                         if not _baru:
-                            _baru = _FALLBACK_IDS.get((_srv_kw, _ch_t), "")
+                            for (_fk_s, _fk_c), _fk_id in _FALLBACK_IDS.items():
+                                if _fk_s == _srv_kw and (_ch_t == _fk_c or _ch_t.endswith(_fk_c)):
+                                    _baru = _fk_id
+                                    break
                         if _baru and _baru.isdigit():
                             if _baru != _cid_lama:
                                 _tambah_cnt += 1
