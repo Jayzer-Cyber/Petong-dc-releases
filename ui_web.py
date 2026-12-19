@@ -4,16 +4,6 @@ def _sync_chid_ke_txt_pesan():
         m = sys.modules.get("__main__") or sys.modules.get("main")
         rd = m._get_rd() if (m and hasattr(m, "_get_rd")) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         pd = os.path.join(rd, "pesan")
-        _sd_bak = "/sdcard/PetongDC/petong_data"
-        if os.path.isdir(_sd_bak) and os.path.abspath(_sd_bak) != os.path.abspath(rd):
-            for _fn_sync in ("token.txt", "tokens.txt", "config.json"):
-                _src_f = os.path.join(_sd_bak, _fn_sync)
-                _dst_f = os.path.join(rd, _fn_sync)
-                if os.path.isfile(_src_f) and (not os.path.isfile(_dst_f) or os.path.getsize(_dst_f) <= 5):
-                    try:
-                        shutil.copyfile(_src_f, _dst_f)
-                    except Exception:
-                        pass
         cm = {}
         for _cand_cp in (os.path.join(rd, "config.json"), os.path.join(rd, "post-dc", "config.json"), os.path.join(pd, "config.json")):
             if os.path.isfile(_cand_cp):
@@ -31,26 +21,14 @@ def _sync_chid_ke_txt_pesan():
                 tf = os.path.join(pd, rel)
                 if cid.isdigit() and rel:
                     if not os.path.isfile(tf):
-                        import re as _re_m
-                        _norm_fn = lambda p: "/".join(_re_m.sub(r"[^a-z0-9]", "", s.lower()) for s in p.split("/"))
-                        norm_target = _norm_fn(rel)
-                        _ketemu_255 = False
+                        norm_target = rel.lower().replace(" ", "_")
                         for r_w, _, fs_w in os.walk(pd):
                             for fn_w in fs_w:
                                 if fn_w.endswith(".txt"):
                                     rel_w = os.path.relpath(os.path.join(r_w, fn_w), pd).replace(chr(92), "/")
-                                    if _norm_fn(rel_w) == norm_target:
+                                    if rel_w.lower().replace(" ", "_") == norm_target:
                                         tf = os.path.join(pd, rel_w)
-                                        _ketemu_255 = True
                                         break
-                            if _ketemu_255:
-                                break
-                        if not _ketemu_255:
-                            continue
-                            if _ketemu_255:
-                                break
-                        if not _ketemu_255:
-                            continue
                     os.makedirs(os.path.dirname(tf), exist_ok=True)
                     old = open(tf, "r", encoding="utf-8", errors="ignore").read() if os.path.isfile(tf) else "" 
                     if not old.strip().startswith(f"CHANNEL_ID={cid}"):
@@ -112,15 +90,7 @@ def _sync_chid_ke_txt_pesan():
                     except Exception: pass
         ota_dir = os.path.dirname(os.path.abspath(__file__))
         if ota_dir not in sys.path: sys.path.insert(0, ota_dir)
-        import importlib.util as _ilu, sys as _sys
-        _ae_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api_ekstra.py")
-        if os.path.exists(_ae_path):
-            _sp = _ilu.spec_from_file_location("api_ekstra", _ae_path)
-            _ae_new = _ilu.module_from_spec(_sp)
-            _sys.modules["api_ekstra"] = _ae_new
-            _sp.loader.exec_module(_ae_new)
-        else:
-            import api_ekstra as _ae_new
+        import api_ekstra as _ae_new
         importlib.reload(_ae_new)
         if m and hasattr(_ae_new, "proses_api_submenu"):
             setattr(m, "proses_api_submenu", _ae_new.proses_api_submenu)
@@ -472,26 +442,11 @@ html:not(.lock-scroll) body {
   <button id="ldRetryBtn" onclick="window._ldForcePass=true;document.getElementById('layarLoading').style.display='none';" style="display:none;margin-top:16px;background:#1e293b;color:#38bdf8;border:1px solid #3b82f6;border-radius:10px;padding:8px 16px;font-size:12px;font-weight:700">Lanjutkan ke Aplikasi ➔</button>
   <style>@keyframes pulseLoad{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.65}}</style>
 </div>
-<div id="layarLisensi" style="display:none;position:fixed;inset:0;z-index:9998;background:radial-gradient(circle at top,#111c33 0%,#070b14 75%);overflow-y:auto;padding:24px 14px"><div class="card" id="lisCardBox" style="max-width:440px;margin:20px auto;border:1px solid rgba(56,189,248,.25);box-shadow:0 18px 45px rgba(0,0,0,.55)">
-  <div id="maintBadgeWrap" style="display:none;text-align:center;margin-bottom:12px">
-    <div style="width:62px;height:62px;margin:0 auto 10px;border-radius:18px;background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(56,189,248,.18));border:1px solid rgba(251,191,36,.45);display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 24px rgba(245,158,11,.22)">🛠️</div>
-    <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.15);border:1px solid rgba(251,191,36,.4);color:#fbbf24;font-size:10px;font-weight:800;letter-spacing:1.2px">SERVER MAINTENANCE</span>
-  </div>
-  <h3 id="lisTitle" style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3>
-  <p id="lisInfo" style="font-size:13px;color:#cbd5e1;line-height:1.55"></p>
-  <div id="maintNoticeBox" style="display:none;background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.25);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:12px;color:#94a3b8;line-height:1.55">
-    ✨ <b style="color:#e2e8f0">Pemeliharaan Sistem Sedang Berlangsung</b><br>
-    Kami sedang melakukan peningkatan performa & stabilitas server. Seluruh data konfigurasi dan durasi lisensi Anda tetap aman 100%. Silakan coba kembali beberapa saat lagi.
-  </div>
-  <div id="devIdWrap">  <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
-  <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button></div>
-  <div id="aktivasiFormWrap">
-    <textarea id="tknLisInput" rows="3" placeholder="Tempel kode token lisensi di sini..."></textarea>
-    <button class="btn btn-go" onclick="kirimAktivasi()">✔ AKTIVASI SEKARANG</button>
-  </div>
-  <button id="btnMaintBgm" class="btn btn-sec" style="display:none;margin-bottom:8px;border-color:rgba(251,191,36,.45);color:#fbbf24" onclick="toggleMaintBgm()">🔊 Backsound Maintenance: ON</button>
-  <button id="btnCekMaint" class="btn btn-go" style="display:none;background:linear-gradient(135deg,#0284c7,#2563eb)" onclick="location.reload()">🔄 Cek Status Server</button>
-  <p id="adminInfo" style="font-size:12px;color:#94a3b8;margin-top:12px;text-align:center"></p>
+<div id="layarLisensi" style="display:none;position:fixed;inset:0;z-index:9998;background:#090d16;overflow-y:auto;padding:24px 14px"><div class="card">
+  <h3 style="margin:0 0 8px;color:#fbbf24">🔐 Aktivasi Lisensi Petong DC</h3><p id="lisInfo" style="font-size:13px;color:#cbd5e1"></p>
+  <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
+  <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button><textarea id="tknLisInput" rows="3"></textarea>
+  <button class="btn btn-go" onclick="kirimAktivasi()">✔ AKTIVASI SEKARANG</button><p id="adminInfo" style="font-size:12px;color:#94a3b8;margin-top:10px;text-align:center"></p>
 </div></div>
 <div id="snowWrap" class="snow-wrap"></div><div id="layarUtama">
   <div id="m0" class="sub act"><div class="card">
@@ -636,8 +591,8 @@ async function refresh(){
       setTimeout(()=>{ if(ldScr) ldScr.style.display='none'; }, 550);
     }
     gagalText=s.gagal||"";
-    if(s.lis_status!=="OK"){const _isMaint=(String(s.lis_status||"").toUpperCase().includes("MAINT")||String(s.lis_msg||"").toLowerCase().includes("maintenance"));document.getElementById('layarLisensi').style.setProperty("display","block","important");document.getElementById("layarUtama").style.setProperty("display","none","important");document.querySelectorAll(".nav-bar,.bnav,.bottom-nav,nav,#wrapDownloadPanduan").forEach(el=>el.style.setProperty("display","none","important"));document.getElementById("sewaBadge").innerText=s.lis_status||"TERKUNCI";document.getElementById("maintBadgeWrap").style.display=_isMaint?"block":"none";document.getElementById("maintNoticeBox").style.display=_isMaint?"block":"none";document.getElementById("aktivasiFormWrap").style.display=_isMaint?"none":"block";document.getElementById("btnCekMaint").style.display=_isMaint?"block":"none";const _lt=document.getElementById("lisTitle");_lt.innerText=_isMaint?"Sistem Sedang Maintenance":"🔐 Aktivasi Lisensi Petong DC";_lt.style.textAlign=_isMaint?"center":"left";_lt.style.color=_isMaint?"#38bdf8":"#fbbf24";const _li=document.getElementById("lisInfo");_li.innerText=s.lis_msg||(_isMaint?"Server sedang dalam pemeliharaan berkala.":"Silakan aktivasi lisensi terlebih dahulu.");_li.style.textAlign=_isMaint?"center":"left";document.getElementById("devIdBox").value=s.dev_id||"-";document.getElementById("adminInfo").innerText="Admin: "+(s.admin||"@petong");if(_isMaint&&window._syncMaintBgm)window._syncMaintBgm(s.maint_bgm_url||"");return;}
-    document.getElementById('layarLisensi').style.setProperty('display','none','important');document.getElementById('layarUtama').style.removeProperty('display');document.getElementById('layarUtama').style.display='block';document.querySelectorAll('.nav-bar,.nav-bar,.bnav,.bottom-nav,nav,#wrapDownloadPanduan,#wrapDownloadPanduan').forEach(el=>el.style.removeProperty('display'));
+    if(s.lis_status!=="OK"){document.getElementById('layarLisensi').style.setProperty('display','block','important');document.getElementById('layarUtama').style.setProperty('display','none','important');document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.setProperty('display','none','important'));document.getElementById('sewaBadge').innerText=s.lis_status||'TERKUNCI';document.getElementById('lisInfo').innerText=s.lis_msg||'Silakan aktivasi lisensi terlebih dahulu.';document.getElementById('devIdBox').value=s.dev_id||'-';document.getElementById('adminInfo').innerText="Admin: "+(s.admin||'@petong');return;}
+    document.getElementById('layarLisensi').style.setProperty('display','none','important');document.getElementById('layarUtama').style.removeProperty('display');document.getElementById('layarUtama').style.display='block';document.querySelectorAll('.bnav,.bottom-nav,nav').forEach(el=>el.style.removeProperty('display'));
     if(s.exp_ts && s.exp_ts>0){window._lisExpTs=Number(s.exp_ts);}else{window._lisExpTs=0;document.getElementById('sewaBadge').innerText=s.lis_msg||'Aktif';}
     if(window._lisExpTs>0){
       let _sisaL=Math.max(0,Math.floor(window._lisExpTs-(Date.now()/1000)));
@@ -1240,7 +1195,7 @@ async function kirimAktivasi(){let r=await api('/api/aktivasi',{token:document.g
 async function perpanjangVoucher(){let r=await api('/api/aktivasi',{token:document.getElementById('tknPerpanjang').value});tampilPopupModern(r.ok,"Perpanjang Lisensi",r.ok?"Diperpanjang! Sisa: "+r.msg:r.msg);refresh();}
 function salinDev(){let el=document.getElementById('devIdBox');el.select();document.execCommand('copy');tampilPopupModern(true,"Device ID Disalin",el.value);}
 function tutupGagal(){_modeGagal=false;refresh();}function lihatGagal(){_modeGagal=true;let lb=document.getElementById("logBox");if(!lb)return;lb.innerHTML=`<div style="font-family:system-ui,sans-serif;background:#1e1b2e;border:1px solid #ef4444;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#f87171;font-size:12px">⚠️ CATATAN CHANNEL GAGAL</b><button class="btn btn-sec" style="width:auto;padding:3px 9px;margin:0;font-size:11px" onclick="tutupGagal()">✖ Tutup</button></div><div style="white-space:pre-wrap;font-size:11px;color:#fecaca;line-height:1.45;min-height:110px">${gagalText||"Tidak ada catatan gagal."}</div></div>`;}
-async function segarkanPesan(){try{await fetch('/api/bersihkan_duplikat_pesan');}catch(e){}
+async function segarkanPesan(){
   const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;let _rawP=d.files||{},_dedupP={},_seenK={};Object.keys(_rawP).sort().forEach(k=>{let nk=k.split("/").map(s=>{let m=s.match(/^(\d+)/);return m?m[1]:s.toLowerCase().replace(/[^a-z0-9]/g,"");}).join("/");let it=_rawP[k];if(!_seenK[nk]||(it.status!=="merah"&&_dedupP[_seenK[nk]].status==="merah")||(it.status===_dedupP[_seenK[nk]].status&&k.includes("・")&&!_seenK[nk].includes("・"))){if(_seenK[nk])delete _dedupP[_seenK[nk]];_seenK[nk]=k;_dedupP[k]=it;}});_stP=_dedupP;d.hijau=Object.values(_stP).filter(x=>x.status==="hijau").length;d.kuning=Object.values(_stP).filter(x=>x.status==="kuning").length;d.merah=Object.values(_stP).filter(x=>x.status==="merah").length;if(document.getElementById('statCh')&&typeof d.hijau==='number')document.getElementById('statCh').innerText=d.hijau;
   if(!_allFiles || !_allFiles.length){
     _allFiles = Object.keys(_stP).sort();
@@ -1274,7 +1229,7 @@ window._cekTemaNow=true;setInterval(()=>{window._cekTemaNow=true;},300000);setIn
     }
   });
 }, 1000); refresh(); cekSaklarSrv();
-</script><div class="nav-bar"><button class="nav-btn active" onclick="ft('post',this)"><span>🚀</span><span>Auto</span></button><button class="nav-btn" onclick="ft('pesan',this)"><span>📝</span><span>Pesan</span></button><button class="nav-btn" onclick="ft('guard',this)"><span>🛡️</span><span>Guard</span></button><button class="nav-btn" onclick="ft('sniper',this)"><span>🎯</span><span>Sniper</span></button><button class="nav-btn" onclick="ft('alat',this)"><span>⚙️</span><span>Alat</span></button><button class="nav-btn" onclick="bukaDonasi(this)"><span>💝</span><span>Donasi</span></button></div><div id="wrapDownloadPanduan" style="padding:0 12px"><a href="/api/download_panduan" download style="text-decoration:none"><button class="btn btn-sec" style="color:#38bdf8">📥 Download Panduan (.txt)</button></a></div><script>const tm={post:["[1]","[4]"],pesan:["[2]","[3]"],guard:["[5]","[6]","[7]","[8]","[13]","[14]","[15]","[16]"],sniper:["[9]","[12]"],alat:["[10]","[11]"]};function bukaDonasi(e){history.replaceState(null,"","/");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");bukaSub("mDonasi");}function ft(t,e){history.replaceState(null,"","/");bukaSub("m0");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");document.querySelectorAll("#m0 .m-item").forEach(b=>{let n=b.querySelector(".m-no")?.innerText?.trim();b.style.display=(tm[t]||[]).includes(n)?"flex":"none";});window._activeTab=t;let vw=document.getElementById("temaVideoWrap"),vt=document.getElementById("vidTema");if(vw)vw.style.display=(t==="post"&&_curVid)?"block":"none";if(vt){if(t!=="post"){if(!vt.paused)vt.pause();if(window._resumeBgmFromVid)window._resumeBgmFromVid();}else if(_curVid){if(!vt.muted&&vt.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();if(vt.paused)vt.play().catch(function(){});}}}window.onload=()=>ft("post",document.querySelector(".nav-btn"));</script><script>window.petongHandleBack=function(){var pm=document.getElementById("petongModal");if(pm&&pm.style.display==="flex"){tutupPopupModern(false);return true;}var s=document.querySelector(".sub.act");if(s&&s.id!=="m0"){bukaSub("m0");return true;}if(window._activeTab&&window._activeTab!=="post"){ft("post",document.querySelector(".nav-btn"));return true;}return false;};</script>
+</script><div class="nav-bar"><button class="nav-btn active" onclick="ft('post',this)"><span>🚀</span><span>Auto</span></button><button class="nav-btn" onclick="ft('pesan',this)"><span>📝</span><span>Pesan</span></button><button class="nav-btn" onclick="ft('guard',this)"><span>🛡️</span><span>Guard</span></button><button class="nav-btn" onclick="ft('sniper',this)"><span>🎯</span><span>Sniper</span></button><button class="nav-btn" onclick="ft('alat',this)"><span>⚙️</span><span>Alat</span></button><button class="nav-btn" onclick="bukaDonasi(this)"><span>💝</span><span>Donasi</span></button></div><div style="padding:0 12px"><a href="/api/download_panduan" download style="text-decoration:none"><button class="btn btn-sec" style="color:#38bdf8">📥 Download Panduan (.txt)</button></a></div><script>const tm={post:["[1]","[4]"],pesan:["[2]","[3]"],guard:["[5]","[6]","[7]","[8]","[13]","[14]","[15]","[16]"],sniper:["[9]","[12]"],alat:["[10]","[11]"]};function bukaDonasi(e){history.replaceState(null,"","/");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");bukaSub("mDonasi");}function ft(t,e){history.replaceState(null,"","/");bukaSub("m0");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));if(e)e.classList.add("active");document.querySelectorAll("#m0 .m-item").forEach(b=>{let n=b.querySelector(".m-no")?.innerText?.trim();b.style.display=(tm[t]||[]).includes(n)?"flex":"none";});window._activeTab=t;let vw=document.getElementById("temaVideoWrap"),vt=document.getElementById("vidTema");if(vw)vw.style.display=(t==="post"&&_curVid)?"block":"none";if(vt){if(t!=="post"){if(!vt.paused)vt.pause();if(window._resumeBgmFromVid)window._resumeBgmFromVid();}else if(_curVid){if(!vt.muted&&vt.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();if(vt.paused)vt.play().catch(function(){});}}}window.onload=()=>ft("post",document.querySelector(".nav-btn"));</script><script>window.petongHandleBack=function(){var pm=document.getElementById("petongModal");if(pm&&pm.style.display==="flex"){tutupPopupModern(false);return true;}var s=document.querySelector(".sub.act");if(s&&s.id!=="m0"){bukaSub("m0");return true;}if(window._activeTab&&window._activeTab!=="post"){ft("post",document.querySelector(".nav-btn"));return true;}return false;};</script>
 <style>#temaFxLayer, #temaFxLayer *, .snowflake{pointer-events:none!important}</style>
 <script>
 (function(){
@@ -1510,131 +1465,33 @@ setTimeout(cekOtaOtomatis, 2500);
   cekScrollGuard();
 })();
 </script>
-
-<script>(function(){
-  function _paksaTampilanMaint(){
+<script id="patchMaintGuard">(function(){
+  function _jagaLayarMaint(){
     var ls=document.getElementById("layarLisensi");
     if(!ls||ls.style.display==="none")return;
-    var sb=(document.getElementById("sewaBadge")?.innerText||"").toUpperCase();
-    var li=(document.getElementById("lisInfo")?.innerText||"").toLowerCase();
-    var isM=!!(window._IS_MAINT_MODE||sb.includes("MAINT")||li.includes("maintenance")||li.includes("pemeliharaan"));var dw=document.getElementById("devIdWrap");if(dw)dw.style.display=isM?"none":"block";
+    var sb=(document.getElementById("sewaBadge")?document.getElementById("sewaBadge").innerText:"").toUpperCase();
+    var li=(document.getElementById("lisInfo")?document.getElementById("lisInfo").innerText:"").toLowerCase();
+    var isM=!!(window._IS_MAINT_MODE||sb.indexOf("MAINT")!==-1||li.indexOf("maintenance")!==-1||li.indexOf("pemeliharaan")!==-1);
     document.querySelectorAll(".nav-bar,.bnav,.bottom-nav,nav,#wrapDownloadPanduan").forEach(function(el){el.style.setProperty("display","none","important");});
-    var mb=document.getElementById("maintBadgeWrap"), mn=document.getElementById("maintNoticeBox"), af=document.getElementById("aktivasiFormWrap"), bc=document.getElementById("btnCekMaint"), lt=document.getElementById("lisTitle");
-    if(mb)mb.style.display=isM?"block":"none";
-    if(mn)mn.style.display=isM?"block":"none";
-    if(af)af.style.display=isM?"none":"block";
-    if(bc)bc.style.display=isM?"block":"none";
-    if(lt&&isM){lt.innerText="Sistem Sedang Maintenance";lt.style.textAlign="center";lt.style.color="#38bdf8";}
-    if(isM&&window._syncMaintBgm)window._syncMaintBgm("");
+    var dev=document.getElementById("devIdBox"), btnCp=document.querySelector("button[onclick*='salinDev']");
+    var tkn=document.getElementById("tknLisInput"), btnAkt=document.querySelector("button[onclick*='kirimAktivasi']");
+    var lt=document.getElementById("lisTitle"), inf=document.getElementById("lisInfo");
+    if(dev)dev.style.display=isM?"none":"block";
+    if(btnCp)btnCp.style.display=isM?"none":"block";
+    if(tkn)tkn.style.display=isM?"none":"block";
+    if(btnAkt)btnAkt.style.display=isM?"none":"block";
+    if(lt&&isM){lt.innerText="🛠️ Sistem Sedang Maintenance";lt.style.textAlign="center";lt.style.color="#38bdf8";}
+    if(inf&&isM&&(!inf.innerText.trim()||inf.innerText.indexOf("MAINTENANCE_AKTIF")!==-1)){inf.innerText="Server sedang dalam pemeliharaan rutin. Seluruh data & durasi lisensi Anda tetap aman 100%.";inf.style.textAlign="center";}
+    if(isM&&!document.getElementById("btnCekMaintFix")){
+      var b=document.createElement("button");b.id="btnCekMaintFix";b.className="btn btn-go";b.style.marginTop="10px";b.innerText="🔄 Cek Status Server";b.onclick=function(){location.reload();};
+      var card=ls.querySelector(".card")||ls;card.appendChild(b);
+    }
   }
-  setInterval(_paksaTampilanMaint, 500);
-  document.addEventListener("DOMContentLoaded", _paksaTampilanMaint);
+  setInterval(_jagaLayarMaint,400);
+  document.addEventListener("DOMContentLoaded",_jagaLayarMaint);
 })();</script>
 </body></html>"""
 
-
-def _bersihkan_struktur_pesan_resmi():
-    try:
-        rd = _get_rd()
-        psn = os.path.join(rd, "pesan")
-        cfg_p = os.path.join(rd, "config.json")
-        if not os.path.isdir(psn):
-            return
-        cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
-        ch_old = cfg.get("channels") or {}
-        meta_by_name = {}
-        for ok, ov in ch_old.items():
-            if not isinstance(ov, dict):
-                continue
-            rel = ok.split(":", 1)[1].strip() if ":" in str(ok) else ov.get("file", str(ok))
-            cid = ok.split(":", 1)[0].strip() if ":" in str(ok) else str(ov.get("channel_id") or ov.get("chid") or "").strip()
-            srv = "nemo" if "nemo" in rel.lower() else ("ihemo" if "ihemo" in rel.lower() else "")
-            bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", os.path.basename(rel)[:-4].lower()))
-            if srv and bn:
-                prev = meta_by_name.get((srv, bn), {})
-                if cid.isdigit():
-                    prev["cid"] = cid
-                if ov.get("token_ke"):
-                    prev["token_ke"] = ov["token_ke"]
-                if ov.get("jeda"):
-                    prev["jeda"] = ov["jeda"]
-                meta_by_name[(srv, bn)] = prev
-
-        # Kumpulkan teks pesan dari seluruh file (termasuk folder/file tanpa ・) sebelum dibersihkan
-        teks_by_name = {}
-        for r, _, fs in os.walk(psn):
-            for fn in fs:
-                if not fn.endswith(".txt"):
-                    continue
-                fp = os.path.join(r, fn)
-                rel = os.path.relpath(fp, psn).replace("\\", "/")
-                srv = "nemo" if "nemo" in rel.lower() else ("ihemo" if "ihemo" in rel.lower() else "")
-                bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", fn[:-4].lower()))
-                lns = open(fp, encoding="utf-8", errors="ignore").read().splitlines()
-                cid_f = next((x.split("=", 1)[1].strip() for x in lns if x.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and x.split("=", 1)[1].strip().isdigit()), "")
-                body = [x for x in lns if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
-                if srv and bn:
-                    if cid_f and not meta_by_name.get((srv, bn), {}).get("cid"):
-                        meta_by_name.setdefault((srv, bn), {})["cid"] = cid_f
-                    if "\n".join(body).strip() and (srv, bn) not in teks_by_name:
-                        teks_by_name[(srv, bn)] = body
-
-        # Hapus folder/file duplikat tanpa ・
-        sudah_n, sudah_i = False, False
-        for yd in sorted(os.listdir(psn), key=lambda x: (0 if ("・" in x and "'" in x) else (1 if "・" in x else 2), x)):
-            yp = os.path.join(psn, yd)
-            if not os.path.isdir(yp) or yd.startswith("00_"):
-                continue
-            yl = yd.lower()
-            if "nemo" in yl and not sudah_n:
-                sudah_n = True
-            elif "ihemo" in yl and not sudah_i:
-                sudah_i = True
-            else:
-                shutil.rmtree(yp, ignore_errors=True)
-                continue
-            for sd in list(os.listdir(yp)):
-                sp = os.path.join(yp, sd)
-                if os.path.isdir(sp) and ("・" not in sd or "nemo" in sd.lower() or "ihemo" in sd.lower()) and not sd.startswith("00_"):
-                    shutil.rmtree(sp, ignore_errors=True)
-                elif os.path.isdir(sp):
-                    for fn in list(os.listdir(sp)):
-                        if fn.endswith(".txt") and "・" not in fn:
-                            try:
-                                os.remove(os.path.join(sp, fn))
-                            except Exception:
-                                pass
-
-        # Bangun ulang config.json & isi file resmi ber-・ dari data yang sudah diamankan
-        ch_baru = {}
-        for r, _, fs in sorted(os.walk(psn)):
-            rel_d = os.path.relpath(r, psn).replace("\\", "/")
-            if rel_d == ".":
-                continue
-            srv = "nemo" if "nemo" in rel_d.lower() else ("ihemo" if "ihemo" in rel_d.lower() else "")
-            if not srv:
-                continue
-            for fn in sorted(fs):
-                if not fn.endswith(".txt"):
-                    continue
-                fp = os.path.join(r, fn)
-                rel_f = f"{rel_d}/{fn}"
-                bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", fn[:-4].lower()))
-                m = meta_by_name.get((srv, bn), {})
-                cid = m.get("cid", "")
-                body = teks_by_name.get((srv, bn), [])
-                if cid or body:
-                    out_lns = ([f"CHANNEL_ID={cid}"] if cid else []) + body
-                    open(fp, "w", encoding="utf-8").write("\n".join(out_lns).strip() + "\n")
-                if cid and cid.isdigit():
-                    ch_baru[f"{cid}:{rel_f}"] = {"file": rel_f, "jeda": m.get("jeda", 0), "token_ke": m.get("token_ke", 1)}
-        if ch_baru:
-            cfg["channels"] = ch_baru
-            json.dump(cfg, open(cfg_p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-    except Exception:
-        pass
-
-_bersihkan_struktur_pesan_resmi()
 
 def ambil_html_ui(*args, **kwargs):
     return _HTML_APP
