@@ -483,13 +483,12 @@ html:not(.lock-scroll) body {
     ✨ <b style="color:#e2e8f0">Pemeliharaan Sistem Sedang Berlangsung</b><br>
     Kami sedang melakukan peningkatan performa & stabilitas server. Seluruh data konfigurasi dan durasi lisensi Anda tetap aman 100%. Silakan coba kembali beberapa saat lagi.
   </div>
-  <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
-  <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button>
+  <div id="devIdWrap">  <input type="text" id="devIdBox" readonly style="color:#fbbf24;font-weight:bold;text-align:center">
+  <button class="btn btn-sec" onclick="salinDev()">📋 Salin Device ID</button></div>
   <div id="aktivasiFormWrap">
     <textarea id="tknLisInput" rows="3" placeholder="Tempel kode token lisensi di sini..."></textarea>
     <button class="btn btn-go" onclick="kirimAktivasi()">✔ AKTIVASI SEKARANG</button>
   </div>
-  <button id="btnMaintBgm" class="btn btn-sec" style="display:none;margin-bottom:8px;border-color:rgba(251,191,36,.45);color:#fbbf24" onclick="toggleMaintBgm()">🔊 Backsound Maintenance: ON</button>
   <button id="btnMaintBgm" class="btn btn-sec" style="display:none;margin-bottom:8px;border-color:rgba(251,191,36,.45);color:#fbbf24" onclick="toggleMaintBgm()">🔊 Backsound Maintenance: ON</button>
   <button id="btnCekMaint" class="btn btn-go" style="display:none;background:linear-gradient(135deg,#0284c7,#2563eb)" onclick="location.reload()">🔄 Cek Status Server</button>
   <p id="adminInfo" style="font-size:12px;color:#94a3b8;margin-top:12px;text-align:center"></p>
@@ -1518,7 +1517,7 @@ setTimeout(cekOtaOtomatis, 2500);
     if(!ls||ls.style.display==="none")return;
     var sb=(document.getElementById("sewaBadge")?.innerText||"").toUpperCase();
     var li=(document.getElementById("lisInfo")?.innerText||"").toLowerCase();
-    var isM=(sb.includes("MAINT")||li.includes("maintenance"));
+    var isM=!!(window._IS_MAINT_MODE||sb.includes("MAINT")||li.includes("maintenance")||li.includes("pemeliharaan"));var dw=document.getElementById("devIdWrap");if(dw)dw.style.display=isM?"none":"block";
     document.querySelectorAll(".nav-bar,.bnav,.bottom-nav,nav,#wrapDownloadPanduan").forEach(function(el){el.style.setProperty("display","none","important");});
     var mb=document.getElementById("maintBadgeWrap"), mn=document.getElementById("maintNoticeBox"), af=document.getElementById("aktivasiFormWrap"), bc=document.getElementById("btnCekMaint"), lt=document.getElementById("lisTitle");
     if(mb)mb.style.display=isM?"block":"none";
