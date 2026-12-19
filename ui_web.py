@@ -1505,8 +1505,8 @@ setTimeout(cekOtaOtomatis, 2500);
       .then(function(r){return r.json();})
       .then(function(d){
         _fetching=false;
-        if(d&&d.ok&&d.b64){_startAudioSrc(d.b64);var b=document.getElementById("btnMaintBgmFix");if(b)b.innerText="🔊 Backsound Maintenance: ON";}
-        else{_noBgm=true;var b=document.getElementById("btnMaintBgmFix");if(b)b.innerText="⚠️ Tap Ulang Backsound";}
+        if(d&&d.ok&&d.b64){_startAudioSrc(d.b64);}
+        else{_noBgm=true;var b=document.getElementById("btnMaintBgmFix");if(b)b.innerText="🔇 Backsound: Belum Diatur";}
       }).catch(function(){_fetching=false;});
   }
   window.toggleMaintBgm=function(){
