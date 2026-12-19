@@ -1432,14 +1432,10 @@ async function cekOtaOtomatis(){
     if(window._IS_MAINT_MODE)return;
     const _modVer='7.1.97';
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
-    const _remV=_vt(d.remote_version), _locClean=String(d.local_version||'0').replace(/^v/i,''), _curV=_vt((parseInt(_locClean.split('.')[2]||0) >= parseInt(_modVer.split('.')[2]||0) && _locClean.startsWith(_modVer.split('.').slice(0,2).join('.'))) ? _locClean : _modVer);
+    const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
-    if(d && d.ok && d.update === true){
-      var _locSave = localStorage.getItem("petong_ota_ver") || "0";
-            var _pickMax = function(a,b){ var va=_vt(a), vb=_vt(b); for(var i=0;i<3;i++){ if((va[i]||0)>(vb[i]||0))return a; if((va[i]||0)<(vb[i]||0))return b; } return a; };
-            var _verTampil = _pickMax(_pickMax(String(d.local_version||"0").replace(/^v/i,""), _modVer), _locSave);
-            if(_perluUpd) localStorage.setItem("petong_ota_ver", _verTampil);
-            document.getElementById("otaVerInfo").innerText="v"+_verTampil+" → v"+d.remote_version+" (Wajib Update)"; document.getElementById('layarUtama').style.pointerEvents='none';
+    if(d && d.ok && d.update && _perluUpd){
+      document.getElementById('otaVerInfo').innerText='v'+d.local_version+' ➔ v'+d.remote_version+' (Wajib Update)'; document.getElementById('layarUtama').style.pointerEvents='none';
       document.getElementById('otaChangelog').innerText=d.changelog||'Pembaruan sistem tersedia.';
       document.getElementById('modalOta').style.display='flex';
     }
@@ -1502,50 +1498,36 @@ setTimeout(cekOtaOtomatis, 2500);
     if(!_m)_a.play().catch(function(){});
   }
   function _jagaMaintAudio(){
-    if(!_a)return;
-    if(!_m && _a.paused && _a.src){
-        _a.play().catch(function(){});
-    }else if(_m && !_a.paused){
-        _a.pause();
+    var btn=document.getElementById("btnMaintBgmFix");
+    if(_a && _a.src){
+      _a.muted=_m;
+      if(!_m && _a.paused){
+        _a.play().then(function(){if(btn)btn.innerText="🔊 Backsound Maintenance: ON";}).catch(function(){});
+      }else if(!_m && !_a.paused){
+        if(btn && btn.innerText.indexOf("ON")===-1)btn.innerText="🔊 Backsound Maintenance: ON";
+      }
     }
-}
-function _playBgm(u){
-    if(_a && _a.src && _a.src.startsWith("blob:")){
-        _a.muted=_m;
+  }
+  function _playBgm(u){
+    if(_a && _a.src && _a.src.startsWith("blob:")){_jagaMaintAudio();return;}
+    if(_fetching)return; _fetching=true;
+    fetch("/api/maint_bgm?t="+Date.now()).then(function(r){return r.ok?r.blob():null;}).then(function(b){
+      _fetching=false;
+      if(b&&b.size>1000){
+        if(!_a){_a=document.createElement("audio");_a.loop=true;_a.autoplay=true;document.body.appendChild(_a);}
+        if(_a.src&&_a.src.startsWith("blob:"))URL.revokeObjectURL(_a.src);
+        _a.src=URL.createObjectURL(b); _a.volume=0.85; _a.muted=_m;
         _jagaMaintAudio();
-        return;
-    }
-    if(_fetching)return;
-    _fetching=true;
-    fetch("/api/tema_bgm?t="+Date.now()).then(function(r){
-        return r.ok ? r.blob() : null;
-    }).then(function(b){
-        _fetching=false;
-        if(b && b.size > 1000){
-            if(!_a){
-                _a=document.createElement("audio");
-                _a.loop=true;
-                document.body.appendChild(_a);
-            }
-            if(_a.src && _a.src.startsWith("blob:"))URL.revokeObjectURL(_a.src);
-            _a.src=URL.createObjectURL(b);
-            _a.volume=0.85;
-            _a.muted=_m;
-            _jagaMaintAudio();
-        }
+      }
     }).catch(function(){_fetching=false;});
-}
-window.toggleMaintBgm=function(){
+  }
+  window.toggleMaintBgm=function(){
     _m=!_m;
     var b=document.getElementById("btnMaintBgmFix");
     if(b)b.innerText=_m?"🔇 Backsound Maintenance: OFF":"🔊 Backsound Maintenance: ON";
-    if(!_a || !_a.src){
-        if(!_m)_playBgm("");
-        return;
-    }
+    if(!_a||!_a.src){_playBgm("");return;}
     _a.muted=_m;
-    _jagaMaintAudio();
-
+    if(_m){try{_a.pause();}catch(e){}}else{_jagaMaintAudio();}
   };
   document.addEventListener("pointerdown",function(){_jagaMaintAudio();},{passive:true});
   setInterval(_jagaMaintAudio,450);
