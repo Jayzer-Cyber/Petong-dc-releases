@@ -1434,7 +1434,7 @@ async function cekOtaOtomatis(){
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
     const _remV=_vt(d.remote_version), _locClean=String(d.local_version||'0').replace(/^v/i,''), _curV=_vt((parseInt(_locClean.split('.')[2]||0) >= parseInt(_modVer.split('.')[2]||0) && _locClean.startsWith(_modVer.split('.').slice(0,2).join('.'))) ? _locClean : _modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
-    if(d && d.ok && d.update && _perluUpd){
+    if(d && d.ok && d.update === true){
       var _locSave = localStorage.getItem("petong_ota_ver") || "0";
             var _pickMax = function(a,b){ var va=_vt(a), vb=_vt(b); for(var i=0;i<3;i++){ if((va[i]||0)>(vb[i]||0))return a; if((va[i]||0)<(vb[i]||0))return b; } return a; };
             var _verTampil = _pickMax(_pickMax(String(d.local_version||"0").replace(/^v/i,""), _modVer), _locSave);
