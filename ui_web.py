@@ -1506,28 +1506,19 @@ setTimeout(cekOtaOtomatis, 2500);
     }
 }
 function _playBgm(u){
-    if(_a && _a.src && _a.src.startsWith("blob:")){
-        _a.muted=_m;
-        _jagaMaintAudio();
-        return;
-    }
-    if(_fetching)return;
-    _fetching=true;
-    fetch("/api/tema_bgm?t="+Date.now()).then(function(r){
-        return r.ok ? r.blob() : null;
-    }).then(function(b){
+    try{document.querySelectorAll("audio").forEach(function(el){if(el!==_a){el.pause();el.muted=true;}});}catch(e){}
+    if(_a&&_a.src&&_a.src.startsWith("blob:")){_a.muted=_m;_jagaMaintAudio();return;}
+    if(_fetching)return;_fetching=true;
+    fetch("/api/ekstra",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:"/api/maint_bgm_lokal",url:u||window.__MAINT_BGM_URL||""})})
+    .then(function(r){return r.ok?r.json():null;}).then(function(d){
         _fetching=false;
-        if(b && b.size > 1000){
-            if(!_a){
-                _a=document.createElement("audio");
-                _a.loop=true;
-                document.body.appendChild(_a);
-            }
-            if(_a.src && _a.src.startsWith("blob:"))URL.revokeObjectURL(_a.src);
-            _a.src=URL.createObjectURL(b);
-            _a.volume=0.85;
-            _a.muted=_m;
-            _jagaMaintAudio();
+        if(d&&d.ok&&d.b64&&d.b64.length>1000){
+            var bin=atob(d.b64),arr=new Uint8Array(bin.length);
+            for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+            if(!_a){_a=document.createElement("audio");_a.loop=true;document.body.appendChild(_a);}
+            if(_a.src&&_a.src.startsWith("blob:"))URL.revokeObjectURL(_a.src);
+            _a.src=URL.createObjectURL(new Blob([arr],{type:"audio/mpeg"}));
+            _a.volume=0.85;_a.muted=_m;_a.load();_jagaMaintAudio();
         }
     }).catch(function(){_fetching=false;});
 }
