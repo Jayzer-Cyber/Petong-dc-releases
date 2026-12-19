@@ -1502,8 +1502,49 @@ def _bersihkan_struktur_pesan_resmi():
     try:
         rd = _get_rd()
         psn = os.path.join(rd, "pesan")
+        cfg_p = os.path.join(rd, "config.json")
         if not os.path.isdir(psn):
             return
+        cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+        ch_old = cfg.get("channels") or {}
+        meta_by_name = {}
+        for ok, ov in ch_old.items():
+            if not isinstance(ov, dict):
+                continue
+            rel = ok.split(":", 1)[1].strip() if ":" in str(ok) else ov.get("file", str(ok))
+            cid = ok.split(":", 1)[0].strip() if ":" in str(ok) else str(ov.get("channel_id") or ov.get("chid") or "").strip()
+            srv = "nemo" if "nemo" in rel.lower() else ("ihemo" if "ihemo" in rel.lower() else "")
+            bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", os.path.basename(rel)[:-4].lower()))
+            if srv and bn:
+                prev = meta_by_name.get((srv, bn), {})
+                if cid.isdigit():
+                    prev["cid"] = cid
+                if ov.get("token_ke"):
+                    prev["token_ke"] = ov["token_ke"]
+                if ov.get("jeda"):
+                    prev["jeda"] = ov["jeda"]
+                meta_by_name[(srv, bn)] = prev
+
+        # Kumpulkan teks pesan dari seluruh file (termasuk folder/file tanpa ・) sebelum dibersihkan
+        teks_by_name = {}
+        for r, _, fs in os.walk(psn):
+            for fn in fs:
+                if not fn.endswith(".txt"):
+                    continue
+                fp = os.path.join(r, fn)
+                rel = os.path.relpath(fp, psn).replace("\\", "/")
+                srv = "nemo" if "nemo" in rel.lower() else ("ihemo" if "ihemo" in rel.lower() else "")
+                bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", fn[:-4].lower()))
+                lns = open(fp, encoding="utf-8", errors="ignore").read().splitlines()
+                cid_f = next((x.split("=", 1)[1].strip() for x in lns if x.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and x.split("=", 1)[1].strip().isdigit()), "")
+                body = [x for x in lns if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                if srv and bn:
+                    if cid_f and not meta_by_name.get((srv, bn), {}).get("cid"):
+                        meta_by_name.setdefault((srv, bn), {})["cid"] = cid_f
+                    if "\n".join(body).strip() and (srv, bn) not in teks_by_name:
+                        teks_by_name[(srv, bn)] = body
+
+        # Hapus folder/file duplikat tanpa ・
         sudah_n, sudah_i = False, False
         for yd in sorted(os.listdir(psn), key=lambda x: (0 if ("・" in x and "'" in x) else (1 if "・" in x else 2), x)):
             yp = os.path.join(psn, yd)
@@ -1528,6 +1569,33 @@ def _bersihkan_struktur_pesan_resmi():
                                 os.remove(os.path.join(sp, fn))
                             except Exception:
                                 pass
+
+        # Bangun ulang config.json & isi file resmi ber-・ dari data yang sudah diamankan
+        ch_baru = {}
+        for r, _, fs in sorted(os.walk(psn)):
+            rel_d = os.path.relpath(r, psn).replace("\\", "/")
+            if rel_d == ".":
+                continue
+            srv = "nemo" if "nemo" in rel_d.lower() else ("ihemo" if "ihemo" in rel_d.lower() else "")
+            if not srv:
+                continue
+            for fn in sorted(fs):
+                if not fn.endswith(".txt"):
+                    continue
+                fp = os.path.join(r, fn)
+                rel_f = f"{rel_d}/{fn}"
+                bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", fn[:-4].lower()))
+                m = meta_by_name.get((srv, bn), {})
+                cid = m.get("cid", "")
+                body = teks_by_name.get((srv, bn), [])
+                if cid or body:
+                    out_lns = ([f"CHANNEL_ID={cid}"] if cid else []) + body
+                    open(fp, "w", encoding="utf-8").write("\n".join(out_lns).strip() + "\n")
+                if cid and cid.isdigit():
+                    ch_baru[f"{cid}:{rel_f}"] = {"file": rel_f, "jeda": m.get("jeda", 0), "token_ke": m.get("token_ke", 1)}
+        if ch_baru:
+            cfg["channels"] = ch_baru
+            json.dump(cfg, open(cfg_p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     except Exception:
         pass
 
