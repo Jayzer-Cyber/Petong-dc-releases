@@ -1498,6 +1498,39 @@ setTimeout(cekOtaOtomatis, 2500);
 </body></html>"""
 
 
+def _bersihkan_struktur_pesan_resmi():
+    try:
+        rd = _get_rd()
+        psn = os.path.join(rd, "pesan")
+        if not os.path.isdir(psn):
+            return
+        sudah_n, sudah_i = False, False
+        for yd in sorted(os.listdir(psn), key=lambda x: (0 if ("・" in x and "'" in x) else (1 if "・" in x else 2), x)):
+            yp = os.path.join(psn, yd)
+            if not os.path.isdir(yp) or yd.startswith("00_"):
+                continue
+            yl = yd.lower()
+            if "nemo" in yl and not sudah_n:
+                sudah_n = True
+            elif "ihemo" in yl and not sudah_i:
+                sudah_i = True
+            else:
+                shutil.rmtree(yp, ignore_errors=True)
+                continue
+            for sd in list(os.listdir(yp)):
+                sp = os.path.join(yp, sd)
+                if os.path.isdir(sp) and ("・" not in sd or "nemo" in sd.lower() or "ihemo" in sd.lower()) and not sd.startswith("00_"):
+                    shutil.rmtree(sp, ignore_errors=True)
+                elif os.path.isdir(sp):
+                    for fn in list(os.listdir(sp)):
+                        if fn.endswith(".txt") and "・" not in fn:
+                            try:
+                                os.remove(os.path.join(sp, fn))
+                            except Exception:
+                                pass
+    except Exception:
+        pass
+
 def ambil_html_ui(*args, **kwargs):
     return _HTML_APP
 
