@@ -108,6 +108,94 @@ def proses_api_submenu(path, body_str):
         except Exception:
             pass
         return {"ok": True}
+    if path == "/api/status_semua_pesan":
+        try:
+            rd = globals()["_ambil_dir_kerja"]()
+            psn = os.path.join(rd, "pesan")
+            cfg_p = os.path.join(rd, "config.json")
+            os.makedirs(psn, exist_ok=True)
+            cfg = json.load(open(cfg_p, encoding="utf-8")) if os.path.exists(cfg_p) else {}
+            ch_old = cfg.get("channels") or {}
+            meta_bn, teks_bn = {}, {}
+            for ok, ov in ch_old.items():
+                if not isinstance(ov, dict): continue
+                rel = ok.split(":", 1)[1].strip() if ":" in str(ok) else ov.get("file", str(ok))
+                cid = ok.split(":", 1)[0].strip() if ":" in str(ok) else str(ov.get("channel_id") or ov.get("chid") or "").strip()
+                srv = "nemo" if "nemo" in rel.lower() else ("ihemo" if "ihemo" in rel.lower() else "")
+                bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", os.path.basename(rel)[:-4].lower()))
+                if srv and bn:
+                    p_m = meta_bn.get((srv, bn), {})
+                    if cid.isdigit(): p_m["cid"] = cid
+                    if ov.get("token_ke"): p_m["token_ke"] = ov["token_ke"]
+                    if ov.get("jeda"): p_m["jeda"] = ov["jeda"]
+                    meta_bn[(srv, bn)] = p_m
+            for r, _, fs in os.walk(psn):
+                for fn in fs:
+                    if not fn.endswith(".txt"): continue
+                    fp = os.path.join(r, fn)
+                    rel = os.path.relpath(fp, psn).replace("\\", "/")
+                    srv = "nemo" if "nemo" in rel.lower() else ("ihemo" if "ihemo" in rel.lower() else "")
+                    bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", fn[:-4].lower()))
+                    lns = open(fp, encoding="utf-8", errors="ignore").read().splitlines()
+                    cid_f = next((x.split("=", 1)[1].strip() for x in lns if x.strip().upper().startswith(("CHANNEL_ID=", "CID=")) and x.split("=", 1)[1].strip().isdigit()), "")
+                    body = [x for x in lns if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
+                    if srv and bn:
+                        if cid_f and not meta_bn.get((srv, bn), {}).get("cid"):
+                            meta_bn.setdefault((srv, bn), {})["cid"] = cid_f
+                        if "\n".join(body).strip() and (srv, bn) not in teks_bn:
+                            teks_bn[(srv, bn)] = body
+            sn, si = False, False
+            for yd in sorted(os.listdir(psn), key=lambda x: (0 if ("・" in x and "'" in x) else (1 if "・" in x else 2), x)):
+                yp = os.path.join(psn, yd)
+                if not os.path.isdir(yp) or yd.startswith("00_"): continue
+                yl = yd.lower()
+                if "nemo" in yl and not sn: sn = True
+                elif "ihemo" in yl and not si: si = True
+                else:
+                    shutil.rmtree(yp, ignore_errors=True); continue
+                for sd in list(os.listdir(yp)):
+                    sp = os.path.join(yp, sd)
+                    if os.path.isdir(sp) and ("・" not in sd or "nemo" in sd.lower() or "ihemo" in sd.lower()) and not sd.startswith("00_"):
+                        shutil.rmtree(sp, ignore_errors=True)
+                    elif os.path.isdir(sp):
+                        for fn in list(os.listdir(sp)):
+                            if fn.endswith(".txt") and "・" not in fn:
+                                try: os.remove(os.path.join(sp, fn))
+                                except Exception: pass
+            files_out, ch_baru = {}, {}
+            hijau = kuning = merah = 0
+            for r, _, fs in sorted(os.walk(psn)):
+                rel_d = os.path.relpath(r, psn).replace("\\", "/")
+                if rel_d == ".": continue
+                srv = "nemo" if "nemo" in rel_d.lower() else ("ihemo" if "ihemo" in rel_d.lower() else "")
+                if not srv: continue
+                for fn in sorted(fs):
+                    if not fn.endswith(".txt"): continue
+                    fp = os.path.join(r, fn)
+                    rel_f = f"{rel_d}/{fn}"
+                    bn = re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+[_\-\.\s]+", "", fn[:-4].lower()))
+                    m = meta_bn.get((srv, bn), {})
+                    cid = m.get("cid", "")
+                    body = teks_bn.get((srv, bn), [])
+                    ada_isi = bool("\n".join(body).strip())
+                    if cid or ada_isi:
+                        out_lns = ([f"CHANNEL_ID={cid}"] if cid else []) + body
+                        open(fp, "w", encoding="utf-8").write("\n".join(out_lns).strip() + "\n")
+                    if cid and cid.isdigit():
+                        ch_baru[f"{cid}:{rel_f}"] = {"file": rel_f, "jeda": m.get("jeda", 0), "token_ke": m.get("token_ke", 1)}
+                        if ada_isi:
+                            st = "hijau"; hijau += 1
+                        else:
+                            st = "kuning"; kuning += 1
+                    else:
+                        st = "merah"; merah += 1
+                    files_out[rel_f] = {"status": st, "cid": cid, "ada_isi": ada_isi}
+            if ch_baru:
+                cfg["channels"] = ch_baru
+                json.dump(cfg, open(cfg_p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            return {"ok": True, "files": files_out, "hijau": hijau, "kuning": kuning, "merah": merah}
+        except Exception as _ex_st:
+            return {"ok": False, "msg": str(_ex_st)}
     if path == "/api/impor_chid":
         import urllib.request, builtins, io, contextlib
         d = json.loads(body_str) if body_str else {}
