@@ -1497,28 +1497,40 @@ setTimeout(cekOtaOtomatis, 2500);
     _a.muted=_m;
     if(!_m)_a.play().catch(function(){});
   }
-  function _playBgm(u){
-    if(_a && _a.src && _a.src.startsWith("blob:")){
-      _a.muted=_m; if(!_m)_a.play().catch(function(){}); return;
+  function _jagaMaintAudio(){
+    var btn=document.getElementById("btnMaintBgmFix");
+    if(_a && _a.src){
+      _a.muted=_m;
+      if(!_m && _a.paused){
+        _a.play().then(function(){if(btn)btn.innerText="🔊 Backsound Maintenance: ON";}).catch(function(){});
+      }else if(!_m && !_a.paused){
+        if(btn && btn.innerText.indexOf("ON")===-1)btn.innerText="🔊 Backsound Maintenance: ON";
+      }
     }
+  }
+  function _playBgm(u){
+    if(_a && _a.src && _a.src.startsWith("blob:")){_jagaMaintAudio();return;}
     if(_fetching)return; _fetching=true;
     fetch("/api/maint_bgm?t="+Date.now()).then(function(r){return r.ok?r.blob():null;}).then(function(b){
-      _fetching=false; var btn=document.getElementById("btnMaintBgmFix");
+      _fetching=false;
       if(b&&b.size>1000){
-        if(!_a){_a=document.createElement("audio");_a.loop=true;document.body.appendChild(_a);}
+        if(!_a){_a=document.createElement("audio");_a.loop=true;_a.autoplay=true;document.body.appendChild(_a);}
         if(_a.src&&_a.src.startsWith("blob:"))URL.revokeObjectURL(_a.src);
         _a.src=URL.createObjectURL(b); _a.volume=0.85; _a.muted=_m;
-        if(!_m){_a.play().then(function(){if(btn)btn.innerText="🔊 Backsound Maintenance: ON";}).catch(function(){if(btn)btn.innerText="▶️ Tap Putar Backsound";});}
-      }else{if(btn)btn.innerText="⚠️ Tap Ulang Backsound";}
+        _jagaMaintAudio();
+      }
     }).catch(function(){_fetching=false;});
   }
   window.toggleMaintBgm=function(){
-    if(!_a||!_a.src){_m=false;_playBgm("");return;}
-    if(_a.paused&&!_m){_a.play().then(function(){var b=document.getElementById("btnMaintBgmFix");if(b)b.innerText="🔊 Backsound Maintenance: ON";}).catch(function(){});return;}
-    _m=!_m; var b=document.getElementById("btnMaintBgmFix");
+    _m=!_m;
+    var b=document.getElementById("btnMaintBgmFix");
     if(b)b.innerText=_m?"🔇 Backsound Maintenance: OFF":"🔊 Backsound Maintenance: ON";
-    _a.muted=_m; if(!_m)_a.play().catch(function(){});
+    if(!_a||!_a.src){_playBgm("");return;}
+    _a.muted=_m;
+    if(_m){try{_a.pause();}catch(e){}}else{_jagaMaintAudio();}
   };
+  document.addEventListener("pointerdown",function(){_jagaMaintAudio();},{passive:true});
+  setInterval(_jagaMaintAudio,450);
   function _jagaMaint(){
     var ls=document.getElementById("layarLisensi");
     if(!ls||ls.style.display==="none")return;
