@@ -1,3 +1,4 @@
+import difflib
 def _salin_dir_tanpa_stat(src, dst):
     os.makedirs(dst, exist_ok=True)
     for r, _, fs in os.walk(src):
@@ -366,8 +367,11 @@ def proses_api_submenu(path, body_str):
                     try:
                         _old_ch = json.load(open(_cp_in, encoding="utf-8")).get("channels", {})
                         for _ok, _ov in _old_ch.items():
-                            if isinstance(_ov, dict) and _srv_kw not in str(_ov.get("file", "")).lower():
-                                _ch_s[_ok] = _ov
+                            if isinstance(_ov, dict):
+                                _of = str(_ov.get("file", ""))
+                                _seen_files = {v.get("file") for v in _ch_s.values() if isinstance(v, dict)}
+                                if _of.startswith(("01_🦖・The Lost Nemo/", "02_👹・iHemo's Legacy/")) and _srv_kw not in _of.lower() and _of not in _seen_files and os.path.exists(os.path.join(_tujuan_psn, _of)):
+                                    _ch_s[_ok] = _ov
                     except Exception:
                         pass
             for _h_txt in hasil_gabung:
@@ -389,6 +393,17 @@ def proses_api_submenu(path, body_str):
                     _rel_f = f"{_rel_d}/{_fn_s}"
                     _kat_t, _ch_t = _norm_pair(_rel_f)
                     _cid_v = _peta_pair.get((_kat_t, _ch_t)) or _peta_single.get(_ch_t) or ""
+                    if not _cid_v and _ch_t and _peta_single:
+                        _k_nb = _ch_t[7:] if _ch_t.startswith("buysell") else _ch_t
+                        for _pk, _pv in _peta_single.items():
+                            _pk_nb = _pk[7:] if _pk.startswith("buysell") else _pk
+                            if (_k_nb and _k_nb == _pk_nb) or (_ch_t.rstrip("s") == _pk.rstrip("s")):
+                                _cid_v = _pv
+                                break
+                    if not _cid_v and len(_ch_t) >= 6 and _peta_single:
+                        _m_fz = difflib.get_close_matches(_ch_t, list(_peta_single.keys()), n=1, cutoff=0.78)
+                        if _m_fz:
+                            _cid_v = _peta_single[_m_fz[0]]
                     _isi_lama = open(_fp_s, encoding="utf-8", errors="ignore").read().splitlines() if os.path.exists(_fp_s) else []
                     if not _cid_v:
                         for _ln in _isi_lama:
@@ -426,7 +441,7 @@ def proses_api_submenu(path, body_str):
             _tot_i = sum(1 for v in _ch_s.values() if isinstance(v, dict) and "ihemo" in v.get("file", "").lower())
             _tambah_cnt = max(0, len(_ch_s) - _jml_sebelum)
             _nm_srv_lbl = "Server 1 (The Lost Nemo)" if str(srv_kode) == "1" else "Server 2 (iHemo's Legacy)"
-            _st_hangus = "🔥 Hangus (1x Pakai)" if any("hangus" in h.lower() for h in hasil_gabung) else "✅ Selesai"
+            _st_hangus = "🔥 Hangus (1x Pakai)" if any("hangus" in h.lower() or "terhapus" in h.lower() for h in hasil_gabung) else "✅ Selesai (1x Pakai)"
             _info_jml = (
                 f"🎯 Target: {_nm_srv_lbl}\n"
                 f"📥 Terisi Baru: +{_tambah_cnt} Channel\n"
