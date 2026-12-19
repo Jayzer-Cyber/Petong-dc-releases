@@ -287,6 +287,7 @@ def proses_api_submenu(path, body_str):
             if os.path.isdir(_bak_yatim):
                 shutil.rmtree(_bak_yatim, ignore_errors=True)
             _cfg_lama_map = {}
+            _cfg_meta_lama = {}
             for _cp_in in (os.path.join(rd_asli, "config.json"), os.path.join(_tujuan_psn, "config.json")):
                 if os.path.exists(_cp_in):
                     try:
@@ -294,8 +295,12 @@ def proses_api_submenu(path, body_str):
                         for _ok, _ov in (_d_old.get("channels") or {}).items():
                             _ocid = _ok.split(":", 1)[0].strip() if ":" in str(_ok) else (str(_ov.get("channel_id") or _ov.get("chid") or _ov).strip() if isinstance(_ov, dict) else str(_ov).strip())
                             _orel = _ok.split(":", 1)[1].strip() if ":" in str(_ok) else (_ov.get("file", _ok) if isinstance(_ov, dict) else str(_ok))
-                            if _ocid.isdigit() and _orel:
-                                _cfg_lama_map[_orel.replace("\\", "/")] = _ocid
+                            if _orel:
+                                _rk_norm = _orel.replace("\\", "/")
+                                if _ocid.isdigit():
+                                    _cfg_lama_map[_rk_norm] = _ocid
+                                if isinstance(_ov, dict):
+                                    _cfg_meta_lama[_rk_norm] = dict(_ov)
                     except Exception:
                         pass
             _sudah_nemo = False
@@ -442,11 +447,16 @@ def proses_api_submenu(path, body_str):
                                 _tambah_cnt += 1
                             _cid_v = _baru
                             _sisa = [x for x in _isi_lama if not x.strip().upper().startswith(("CHANNEL_ID=", "CID="))]
-                            open(_fp_s, "w", encoding="utf-8").write("\n".join([f"CHANNEL_ID={_cid_v}"] + _sisa).strip() + "\n")
+                            if _sisa:
+                                open(_fp_s, "w", encoding="utf-8").write("\n".join([f"CHANNEL_ID={_cid_v}"] + _sisa).strip() + "\n")
                         elif not _cid_v:
                             _belum_cocok.append(_fn_s.replace(".txt", ""))
                     if _cid_v and _cid_v.isdigit():
-                        _ch_s[f"{_cid_v}:{_rel_f}"] = {"file": _rel_f, "jeda": 0, "token_ke": 1}
+                        _ent_lama = dict(_cfg_meta_lama.get(_rel_f) or _cfg_meta_lama.get(f"pesan/{_rel_f}") or {})
+                        _ent_lama["file"] = _rel_f
+                        _ent_lama.setdefault("jeda", 0)
+                        _ent_lama.setdefault("token_ke", 1)
+                        _ch_s[f"{_cid_v}:{_rel_f}"] = _ent_lama
             for _cp_out in (os.path.join(rd_asli, "config.json"), os.path.join(_tujuan_psn, "config.json")):
                 _cfg_o = json.load(open(_cp_out, encoding="utf-8")) if os.path.exists(_cp_out) else {}
                 _cfg_o["channels"] = _ch_s
