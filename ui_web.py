@@ -1511,6 +1511,26 @@ setTimeout(cekOtaOtomatis, 2500);
   cekScrollGuard();
 })();
 </script>
+
+<script>(function(){
+  function _paksaTampilanMaint(){
+    var ls=document.getElementById("layarLisensi");
+    if(!ls||ls.style.display==="none")return;
+    var sb=(document.getElementById("sewaBadge")?.innerText||"").toUpperCase();
+    var li=(document.getElementById("lisInfo")?.innerText||"").toLowerCase();
+    var isM=(sb.includes("MAINT")||li.includes("maintenance"));
+    document.querySelectorAll(".nav-bar,.bnav,.bottom-nav,nav,#wrapDownloadPanduan").forEach(function(el){el.style.setProperty("display","none","important");});
+    var mb=document.getElementById("maintBadgeWrap"), mn=document.getElementById("maintNoticeBox"), af=document.getElementById("aktivasiFormWrap"), bc=document.getElementById("btnCekMaint"), lt=document.getElementById("lisTitle");
+    if(mb)mb.style.display=isM?"block":"none";
+    if(mn)mn.style.display=isM?"block":"none";
+    if(af)af.style.display=isM?"none":"block";
+    if(bc)bc.style.display=isM?"block":"none";
+    if(lt&&isM){lt.innerText="Sistem Sedang Maintenance";lt.style.textAlign="center";lt.style.color="#38bdf8";}
+    if(isM&&window._syncMaintBgm)window._syncMaintBgm("");
+  }
+  setInterval(_paksaTampilanMaint, 500);
+  document.addEventListener("DOMContentLoaded", _paksaTampilanMaint);
+})();</script>
 </body></html>"""
 
 
