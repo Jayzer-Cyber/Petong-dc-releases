@@ -1225,7 +1225,7 @@ async function kirimAktivasi(){let r=await api('/api/aktivasi',{token:document.g
 async function perpanjangVoucher(){let r=await api('/api/aktivasi',{token:document.getElementById('tknPerpanjang').value});tampilPopupModern(r.ok,"Perpanjang Lisensi",r.ok?"Diperpanjang! Sisa: "+r.msg:r.msg);refresh();}
 function salinDev(){let el=document.getElementById('devIdBox');el.select();document.execCommand('copy');tampilPopupModern(true,"Device ID Disalin",el.value);}
 function tutupGagal(){_modeGagal=false;refresh();}function lihatGagal(){_modeGagal=true;let lb=document.getElementById("logBox");if(!lb)return;lb.innerHTML=`<div style="font-family:system-ui,sans-serif;background:#1e1b2e;border:1px solid #ef4444;border-radius:10px;padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#f87171;font-size:12px">⚠️ CATATAN CHANNEL GAGAL</b><button class="btn btn-sec" style="width:auto;padding:3px 9px;margin:0;font-size:11px" onclick="tutupGagal()">✖ Tutup</button></div><div style="white-space:pre-wrap;font-size:11px;color:#fecaca;line-height:1.45;min-height:110px">${gagalText||"Tidak ada catatan gagal."}</div></div>`;}
-async function segarkanPesan(){
+async function segarkanPesan(){try{await fetch('/api/bersihkan_duplikat_pesan');}catch(e){}
   const r=await fetch("/api/status_semua_pesan");const d=await r.json();if(!d.ok)return;let _rawP=d.files||{},_dedupP={},_seenK={};Object.keys(_rawP).sort().forEach(k=>{let nk=k.split("/").map(s=>{let m=s.match(/^(\d+)/);return m?m[1]:s.toLowerCase().replace(/[^a-z0-9]/g,"");}).join("/");let it=_rawP[k];if(!_seenK[nk]||(it.status!=="merah"&&_dedupP[_seenK[nk]].status==="merah")||(it.status===_dedupP[_seenK[nk]].status&&k.includes("・")&&!_seenK[nk].includes("・"))){if(_seenK[nk])delete _dedupP[_seenK[nk]];_seenK[nk]=k;_dedupP[k]=it;}});_stP=_dedupP;d.hijau=Object.values(_stP).filter(x=>x.status==="hijau").length;d.kuning=Object.values(_stP).filter(x=>x.status==="kuning").length;d.merah=Object.values(_stP).filter(x=>x.status==="merah").length;if(document.getElementById('statCh')&&typeof d.hijau==='number')document.getElementById('statCh').innerText=d.hijau;
   if(!_allFiles || !_allFiles.length){
     _allFiles = Object.keys(_stP).sort();
@@ -1598,6 +1598,8 @@ def _bersihkan_struktur_pesan_resmi():
             json.dump(cfg, open(cfg_p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     except Exception:
         pass
+
+_bersihkan_struktur_pesan_resmi()
 
 def ambil_html_ui(*args, **kwargs):
     return _HTML_APP
