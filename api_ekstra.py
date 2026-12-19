@@ -310,6 +310,14 @@ def proses_api_submenu(path, body_str):
                     os.makedirs(_bak_yatim, exist_ok=True)
                     shutil.move(_yp, os.path.join(_bak_yatim, _yd + "_" + os.urandom(3).hex()))
 
+            for _r_resmi in _FOLDER_RESMI:
+                _p_resmi = os.path.join(_tujuan_psn, _r_resmi)
+                if os.path.isdir(_p_resmi):
+                    for _sub_d in list(os.listdir(_p_resmi)):
+                        _sp_sub = os.path.join(_p_resmi, _sub_d)
+                        if os.path.isdir(_sp_sub) and "・" not in _sub_d and not _sub_d.startswith("00_"):
+                            os.makedirs(_bak_yatim, exist_ok=True)
+                            shutil.move(_sp_sub, os.path.join(_bak_yatim, _sub_d + "_" + os.urandom(3).hex()))
             _srv_kw = "nemo" if str(srv_kode) == "1" else "ihemo"
             _ch_s = {}
             _belum_cocok = []
@@ -347,6 +355,12 @@ def proses_api_submenu(path, body_str):
                                 if (_k_nb and _k_nb == _pk_nb) or (_ch_t.rstrip("s") == _pk.rstrip("s")):
                                     _baru = _pv
                                     break
+                        if not _baru and _ch_t.startswith("viplounge") and _peta_single:
+                            _vip_cands = [v for k, v in sorted(_peta_single.items()) if k.startswith("viplounge")]
+                            if _vip_cands:
+                                _num_m = re.search(r"(\d+)$", _ch_t)
+                                _idx_v = (int(_num_m.group(1)) - 1) if _num_m else 0
+                                _baru = _vip_cands[_idx_v % len(_vip_cands)]
                         if not _baru and len(_ch_t) >= 5 and _peta_single:
                             _m_fz = difflib.get_close_matches(_ch_t, list(_peta_single.keys()), n=1, cutoff=0.72)
                             if _m_fz:
