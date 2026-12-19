@@ -208,7 +208,7 @@ def proses_api_submenu(path, body_str):
             if not target_url:
                 u_gh = "https://https://githubusercontent.com/Jayzer-Cyber/Auto-Post-Chanel-DC/main/lisensi_status.json"
                 st_d = json.loads(urllib.request.urlopen(u_gh, context=ssl._create_unverified_context(), timeout=8).read().decode("utf-8", errors="ignore"))
-                target_url = str(st_d.get("maint_bgm_url") or "").strip()
+                target_url = str(st_d.get("maint_bgm_url") or "").strip().replace("Auto-Post-Chanel-DC/", "Petong-dc-releases/")
             if not target_url:
                 return {"ok": False, "b64": ""}
             cached_url = open(url_p, encoding="utf-8").read().strip() if os.path.exists(url_p) else ""
