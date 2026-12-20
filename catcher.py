@@ -7,27 +7,32 @@ from safety_guard import bersihkan_memori_ringan, is_token_cooldown, is_token_te
 
 BASE_API = "https://discord.com" + "/api/v9"
 WEB_CH = "https://discord.com"
+_CATCHER_RD = os.getcwd()
+def set_dir_catcher(p):
+    global _CATCHER_RD
+    if p and os.path.isdir(p): _CATCHER_RD = p
+
 CATCHER_STATE = {
     "aktif": False, "thread": None, "stop_event": threading.Event(),
     "last_dm_ids": {}, "last_mention_ids": {}, "user_ids": {},
-    "usernames": {}, "total_tertangkap": 0, "replied_cd": {},
+    "usernames": {}, "total_tertangkap": 0, "replied_cd": {}, "riwayat": [],
 }
 
 def _baca_config():
     try:
-        with open("config.json", "r", encoding="utf-8") as f:
+        with open(os.path.join(_CATCHER_RD, "config.json") if os.path.exists(os.path.join(_CATCHER_RD, "config.json")) else "config.json", "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return {}
 
 def _simpan_config(cfg):
-    with open("config.json", "w", encoding="utf-8") as f:
+    with open(os.path.join(_CATCHER_RD, "config.json"), "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
 
 def _baca_tokens():
-    if not os.path.exists("token.txt"):
-        return []
-    with open("token.txt", "r", encoding="utf-8") as f:
+    tp = next((os.path.join(b, fn) for b in (_CATCHER_RD, os.getcwd()) for fn in ("tokens.txt", "token.txt") if os.path.exists(os.path.join(b, fn)) and os.path.getsize(os.path.join(b, fn)) > 5), "")
+    if not tp: return []
+    with open(tp, "r", encoding="utf-8") as f:
         return [l.strip() for l in f if l.strip() and not l.strip().startswith("#")]
 
 def _kirim_notif_hp(judul, isi):
@@ -61,21 +66,23 @@ def _kirim_webhook(wh_url, tipe, akun, pengirim, isi, link, asal):
         return False
 
 def _profil_token(tok):
-    if tok in CATCHER_STATE["user_ids"]:
-        return CATCHER_STATE["user_ids"][tok], CATCHER_STATE["usernames"][tok]
-    try:
-        r = request_aman("GET", f"{BASE_API}/users/@me", tok, timeout=8)
-        if r is not None and r.status_code == 200:
-            d = r.json()
-            if len(CATCHER_STATE["user_ids"]) > 30:
-                CATCHER_STATE["user_ids"].clear()
-                CATCHER_STATE["usernames"].clear()
-            CATCHER_STATE["user_ids"][tok] = str(d.get("id", ""))
-            CATCHER_STATE["usernames"][tok] = d.get("username", "Unknown")
-            return CATCHER_STATE["user_ids"][tok], CATCHER_STATE["usernames"][tok]
-    except Exception:
-        pass
-    return "", "Unknown"
+    if tok in CATCHER_STATE["user_ids"]: return CATCHER_STATE["user_ids"][tok], CATCHER_STATE["usernames"][tok]
+    import base64 as _b
+    uid = ""
+    pt = tok.strip().split(".")
+    if len(pt) == 3:
+        try: uid = _b.b64decode(pt[0] + "==").decode("utf-8", errors="ignore")
+        except Exception: pass
+    un = f"ID:{uid[-6:]}" if uid.isdigit() else "User"
+    for b in (_CATCHER_RD, os.getcwd()):
+        np = os.path.join(b, "token_names.json")
+        if os.path.exists(np):
+            try:
+                nm = str(json.load(open(np, encoding="utf-8")).get(uid, "")).strip()
+                if nm: un = nm.lstrip("@"); break
+            except Exception: pass
+    if uid.isdigit(): CATCHER_STATE["user_ids"][tok], CATCHER_STATE["usernames"][tok] = uid, un
+    return (uid if uid.isdigit() else ""), un
 
 def _baca_clipboard_sistem():
     perintah_baca = [
@@ -450,7 +457,7 @@ def _cek_dm(idx, tok, uid, uname, wh, hp):
             pengirim, konten = auth.get("username", "User"), msg.get("content") or "[Lampiran / Embed]"
             if _proses_remote_command(tok, cid, str(auth.get("id", "")), konten):
                 continue
-            CATCHER_STATE["total_tertangkap"] += 1
+            CATCHER_STATE["total_tertangkap"] += 1; CATCHER_STATE.setdefault("riwayat", []).insert(0, f"[{time.strftime('%H:%M')}] {tipe} ({pengirim}): {isi[:55]}"); del CATCHER_STATE["riwayat"][20:]
             _dibalas = _auto_reply_dm(tok, cid, konten)
             _asal_dm = "Direct Message (DM • Auto-Replied)" if _dibalas else "Direct Message (DM)"
             _kirim_webhook(wh, "DM MASUK", f"Token #{idx} ({uname})", pengirim, konten, f"{WEB_CH}/@me/{cid}/{lmid}", _asal_dm)
@@ -481,7 +488,7 @@ def _cek_mention(idx, tok, uid, uname, wh, hp):
             continue
         pengirim, konten = auth.get("username", "User"), msg.get("content") or "[Mention / Reply]"
         gid, cid = msg.get("guild_id", "@me"), msg.get("channel_id", "")
-        CATCHER_STATE["total_tertangkap"] += 1
+        CATCHER_STATE["total_tertangkap"] += 1; CATCHER_STATE.setdefault("riwayat", []).insert(0, f"[{time.strftime('%H:%M')}] {tipe} ({pengirim}): {isi[:55]}"); del CATCHER_STATE["riwayat"][20:]
         _kirim_webhook(wh, "MENTION / REPLY", f"Token #{idx} ({uname})", pengirim, konten, f"{WEB_CH}/{gid}/{cid}/{mid}", f"Channel ID: `{cid}`")
         if hp:
             _kirim_notif_hp(f"Mention ({uname})", f"{pengirim}: {konten[:80]}")
