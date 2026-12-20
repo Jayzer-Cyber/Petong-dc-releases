@@ -22,19 +22,58 @@ def kirim_heartbeat_sekali(dev_id=None, mode_akses="VOUCHER"):
         if not dev_id:
             dev_id = dapatkan_device_id()
         plat = _deteksi_platform_app()
+        payload = json.dumps({
+            "username": "Petong Telemetry",
+            "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}|{plat}"
+        }).encode("utf-8")
+        hdrs = {
+            "Content-Type": "application/json",
+            "User-Agent": "DiscordBot (https://discord.com, 1.0)",
+        }
+        status_code = 0
+        err_msg = ""
         try:
-            import urllib3
-            urllib3.disable_warnings()
+            import urllib.request, ssl
+            ctx = ssl._create_unverified_context()
+            req = urllib.request.Request(WEBHOOK_MONITOR, data=payload, headers=hdrs, method="POST")
+            with urllib.request.urlopen(req, context=ctx, timeout=10) as resp:
+                status_code = getattr(resp, "status", 204)
+        except Exception as e1:
+            err_msg = str(e1)
+            try:
+                import urllib3
+                urllib3.disable_warnings()
+            except Exception:
+                pass
+            try:
+                r = requests.post(WEBHOOK_MONITOR, data=payload, headers=hdrs, timeout=10, verify=False)
+                status_code = r.status_code
+                err_msg = "" if status_code in (200, 204) else r.text[:100]
+            except Exception as e2:
+                err_msg = f"{err_msg} | {e2}"
+        try:
+            with open(".hb_last.json", "w", encoding="utf-8") as fh:
+                json.dump({"ts": int(time.time()), "dev_id": dev_id, "plat": plat, "code": status_code, "err": err_msg}, fh)
         except Exception:
             pass
-        requests.post(
-            WEBHOOK_MONITOR,
-            json={"username": "Petong Telemetry", "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}|{plat}"},
-            timeout=8,
-            verify=False,
-        )
     except Exception:
         pass
+
+def mulai_heartbeat_background(dev_id=None, mode_akses="VOUCHER"):
+    global _HB_STARTED
+    if _HB_STARTED: return
+    _HB_STARTED = True
+    def _loop():
+        did_aktif = dev_id or dapatkan_device_id()
+        while True:
+            kirim_heartbeat_sekali(did_aktif, mode_akses)
+            if mode_akses == "FREE_PROMO":
+                ok_bg, msg_bg, _ = cek_server_dan_exp(did_aktif, 0)
+                if not ok_bg and msg_bg in ("PROMO_HABIS", "MAINTENANCE_AKTIF"):
+                    print(Fore.RED + "[!] Masa promosi Anda telah berakhir. Silakan buka ulang aplikasi & masukkan voucher berbayar.")
+                    os._exit(0)
+            time.sleep(150)
+    threading.Thread(target=_loop, name="LicenseHeartbeat", daemon=True).start()
 
 def mulai_heartbeat_background(dev_id=None, mode_akses="VOUCHER"):
     global _HB_STARTED
