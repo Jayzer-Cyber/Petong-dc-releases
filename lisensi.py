@@ -16,8 +16,13 @@ def _deteksi_platform_app():
         return "APK"
     return "TERMUX"
 
+_HB_STATUS_TXT = "HB:INIT"
+
 def kirim_heartbeat_sekali(dev_id=None, mode_akses="VOUCHER"):
-    if not WEBHOOK_MONITOR.startswith("https://"): return
+    global _HB_STATUS_TXT
+    if not WEBHOOK_MONITOR.startswith("https://"):
+        _HB_STATUS_TXT = "HB:NO_URL"
+        return
     try:
         if not dev_id:
             dev_id = dapatkan_device_id()
@@ -48,16 +53,35 @@ def kirim_heartbeat_sekali(dev_id=None, mode_akses="VOUCHER"):
             try:
                 r = requests.post(WEBHOOK_MONITOR, data=payload, headers=hdrs, timeout=10, verify=False)
                 status_code = r.status_code
-                err_msg = "" if status_code in (200, 204) else r.text[:100]
+                if status_code in (200, 204):
+                    err_msg = ""
+                else:
+                    err_msg = r.text[:60]
             except Exception as e2:
-                err_msg = f"{err_msg} | {e2}"
-        try:
-            with open(".hb_last.json", "w", encoding="utf-8") as fh:
-                json.dump({"ts": int(time.time()), "dev_id": dev_id, "plat": plat, "code": status_code, "err": err_msg}, fh)
-        except Exception:
-            pass
-    except Exception:
-        pass
+                err_msg = f"{err_msg}|{e2}"
+        if status_code in (200, 204):
+            _HB_STATUS_TXT = f"HB:OK({dev_id[-4:]})"
+        else:
+            _HB_STATUS_TXT = f"HB:E{status_code}:{err_msg[:35]}"
+    except Exception as ex:
+        _HB_STATUS_TXT = f"HB:EX:{str(ex)[:35]}"
+
+def mulai_heartbeat_background(dev_id=None, mode_akses="VOUCHER"):
+    global _HB_STATUS_TXT
+    if globals().get("_HB_THREAD_ALIVE"):
+        return
+    globals()["_HB_THREAD_ALIVE"] = True
+    def _loop():
+        did_aktif = dev_id or dapatkan_device_id()
+        while True:
+            kirim_heartbeat_sekali(did_aktif, mode_akses)
+            if mode_akses == "FREE_PROMO":
+                ok_bg, msg_bg, _ = cek_server_dan_exp(did_aktif, 0)
+                if not ok_bg and msg_bg in ("PROMO_HABIS", "MAINTENANCE_AKTIF"):
+                    print(Fore.RED + "[!] Masa promosi Anda telah berakhir. Silakan buka ulang aplikasi & masukkan voucher berbayar.")
+                    os._exit(0)
+            time.sleep(150)
+    threading.Thread(target=_loop, name="LicenseHeartbeat", daemon=True).start()
 
 def mulai_heartbeat_background(dev_id=None, mode_akses="VOUCHER"):
     global _HB_STARTED
@@ -430,7 +454,7 @@ def cek_status_lisensi_ui():
     tbgm = globals().get("_TEMA_BGM", "")
     if not ok_srv and msg_srv == "MAINTENANCE_AKTIF":
         return {"lis_status": "MAINT", "lis_msg": "Server Maintenance.", "maint_bgm": globals().get("_MAINT_BGM", ""), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
-    _res_promo = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+    _res_promo = {"lis_status": "OK", "lis_msg": f"Mode Promo Aktif • {globals().get('_HB_STATUS_TXT', 'HB:?')}", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
     if ok_srv and msg_srv == "FREE_PROMO":
         globals()["_LAST_OK_PROMO"] = (time.time(), _res_promo)
         try:
