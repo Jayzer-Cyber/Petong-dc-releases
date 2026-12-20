@@ -1,23 +1,45 @@
-_TK_INFO_CACHE = {}
-def _cek_user_me_aman(t):
-    import time as _tm
-    sg = __import__("safety_guard")
-    now = _tm.time()
-    c = _TK_INFO_CACHE.get(t)
-    if c and (now - c[0]) < 600:
-        return c[1], c[2]
+import base64 as _b64_tk
+def _get_uid_token(t):
+    parts = t.strip().strip('"').strip("'").split(".")
+    if len(parts) != 3 or len(t.strip()) < 50:
+        return ""
     try:
-        r = sg.get_session(t).get("https://discord.com" + "/api/v9/users/@me", headers=sg.buat_headers_aman(t), timeout=12)
-        if r.status_code == 200:
-            res = (True, r.json().get("username", "User"))
-            _TK_INFO_CACHE[t] = (now, res[0], res[1])
-            return res
-        elif r.status_code == 401:
-            _TK_INFO_CACHE.pop(t, None)
-            return False, "INVALID (HTTP 401)"
-        return True, f"HTTP {r.status_code}"
+        pad = "=" * ((4 - len(parts[0]) % 4) % 4)
+        uid = _b64_tk.b64decode(parts[0] + pad).decode("utf-8")
+        return uid if uid.isdigit() else ""
     except Exception:
-        return True, "Error"
+        return ""
+
+def _cek_user_me_aman(t):
+    uid = _get_uid_token(t)
+    if not uid:
+        return False, "Token Tidak Valid"
+    rd = globals().get("_ambil_dir_kerja", lambda: os.getcwd())()
+    np = os.path.join(rd, "token_names.json")
+    mp = {}
+    try:
+        if os.path.exists(np):
+            mp = json.load(open(np, encoding="utf-8"))
+            nm = str(mp.get(uid, "")).strip()
+            if nm:
+                return True, nm.lstrip("@")
+    except Exception:
+        mp = {}
+    # Ambil username 1x saja lalu simpan permanen ke token_names.json agar tidak pernah request ulang
+    try:
+        sg = __import__("safety_guard")
+        r = sg.get_session(t).get("https://discord.com" + "/api/v9/users/" + uid, headers=sg.buat_headers_aman(t), timeout=10)
+        if r.status_code == 200:
+            nm_baru = str(r.json().get("username", "")).strip()
+            if nm_baru:
+                mp[uid] = nm_baru
+                with open(np + ".tmp", "w", encoding="utf-8") as fn:
+                    json.dump(mp, fn, indent=2); fn.flush(); os.fsync(fn.fileno())
+                os.replace(np + ".tmp", np)
+                return True, nm_baru
+    except Exception:
+        pass
+    return True, f"ID:{uid[-6:]}"
 
 import os, time
 import difflib
