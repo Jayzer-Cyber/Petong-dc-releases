@@ -1616,3 +1616,48 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "msg": "🔔 Pengaturan Token, Webhook & Alert Sniper tersimpan!"}
 
     return None
+
+def _layani_maint_bgm_blob(handler):
+    try:
+        import urllib.request, ssl
+        rd = os.getcwd()
+        try:
+            import lisensi as _lm
+            if hasattr(_lm, '_get_rd'): rd = _lm._get_rd()
+        except Exception: pass
+        os.makedirs(rd, exist_ok=True)
+        c_mp3 = os.path.join(rd, 'maint_bgm_cache.mp3')
+        c_url = os.path.join(rd, 'maint_bgm_url.txt')
+        t_url = 'https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main/maint_bgm.mp3'
+        try:
+            import lisensi as _lm2
+            st = _lm2.cek_status_lisensi_ui()
+            u_s = str(st.get('maint_bgm') or st.get('maint_bgm_url') or '').strip()
+            if u_s.startswith('http'): t_url = u_s
+        except Exception: pass
+        if '/Auto-Post-Chanel-DC/' in t_url:
+            t_url = t_url.replace('/Auto-Post-Chanel-DC/', '/Petong-dc-releases/')
+        s_u = open(c_url, 'r', encoding='utf-8').read().strip() if os.path.exists(c_url) else ''
+        if (not os.path.exists(c_mp3)) or os.path.getsize(c_mp3) < 2000 or s_u != t_url:
+            try:
+                sep = '&t=' if '?' in t_url else '?t='
+                req = urllib.request.Request(t_url + sep + str(int(__import__('time').time())), headers={'User-Agent': 'PetongBGM/1.0'})
+                with urllib.request.urlopen(req, context=ssl._create_unverified_context(), timeout=12) as resp:
+                    raw = resp.read()
+                if raw and len(raw) > 2000:
+                    with open(c_mp3 + '.tmp', 'wb') as fm:
+                        fm.write(raw); fm.flush(); os.fsync(fm.fileno())
+                    os.replace(c_mp3 + '.tmp', c_mp3)
+                    open(c_url, 'w', encoding='utf-8').write(t_url)
+            except Exception: pass
+        if os.path.exists(c_mp3) and os.path.getsize(c_mp3) > 2000:
+            rb = open(c_mp3, 'rb').read()
+            handler.send_response(200)
+            handler.send_header('Content-Type', 'audio/mpeg')
+            handler.send_header('Content-Length', str(len(rb)))
+            handler.send_header('Cache-Control', 'no-store')
+            handler.end_headers()
+            handler.wfile.write(rb)
+            return True
+    except Exception: pass
+    return False
