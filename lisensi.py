@@ -454,7 +454,7 @@ def cek_status_lisensi_ui():
     tbgm = globals().get("_TEMA_BGM", "")
     if not ok_srv and msg_srv == "MAINTENANCE_AKTIF":
         return {"lis_status": "MAINT", "lis_msg": "Server Maintenance.", "maint_bgm": globals().get("_MAINT_BGM", ""), "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
-    _res_promo = {"lis_status": "OK", "lis_msg": f"Mode Promo Aktif • {globals().get('_HB_STATUS_TXT', 'HB:?')}", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
+    _res_promo = {"lis_status": "OK", "lis_msg": "Mode Promo Aktif (Gratis)", "dev_id": dev_id, "admin": KONTAK_ADMIN, "donasi_world": dw, "donasi_ewallet": de, "donasi_qr_url": dq, "tema_app": ta, "tema_bg_url": tb, "tema_video_url": tv, "tema_bgm_url": tbgm}
     if ok_srv and msg_srv == "FREE_PROMO":
         globals()["_LAST_OK_PROMO"] = (time.time(), _res_promo)
         try:
