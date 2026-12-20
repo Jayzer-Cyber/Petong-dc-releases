@@ -13,6 +13,67 @@ def _deteksi_platform_app():
 
 _HB_STATUS_TXT = "HB:INIT"
 
+def _resolve_discord_ip_doh():
+    import urllib.request, urllib.parse, ssl, json
+    ctx = ssl._create_unverified_context()
+    qs = urllib.parse.urlencode({"name": "discord.com", "type": "A"})
+    urls_doh = [
+        "https:/" + "/".join(["", "dns.google", "resolve?" + qs]),
+        "https:/" + "/".join(["", "cloudflare-dns.com", "dns-query?" + qs]),
+    ]
+    for u_doh in urls_doh:
+        try:
+            req = urllib.request.Request(u_doh, headers={"Accept": "application/dns-json", "User-Agent": "Mozilla/5.0"})
+            raw = urllib.request.urlopen(req, context=ctx, timeout=6).read().decode()
+            data = json.loads(raw)
+            for ans in data.get("Answer", []):
+                if ans.get("type") == 1 and ans.get("data"):
+                    return ans["data"]
+        except Exception:
+            pass
+    return ""
+
+def _post_webhook_bypass_dns(wh_url, payload_bytes):
+    import urllib.request, ssl, socket, http.client
+    hdrs = {
+        "Content-Type": "application/json",
+        "User-Agent": "DiscordBot (https://discord.com, 1.0)",
+    }
+    ctx = ssl._create_unverified_context()
+    err1 = ""
+    # Jalur 1: Normal HTTPS
+    try:
+        req = urllib.request.Request(wh_url, data=payload_bytes, headers=hdrs, method="POST")
+        with urllib.request.urlopen(req, context=ctx, timeout=7) as resp:
+            code = getattr(resp, "status", 204)
+            if code in (200, 204):
+                return code, ""
+    except Exception as e1:
+        err1 = str(e1)
+
+    # Jalur 2: Bypass DNS Operator via Google/Cloudflare DoH IP + SNI discord.com
+    ip_dc = _resolve_discord_ip_doh()
+    if ip_dc and "discord.com" in wh_url:
+        try:
+            path_wh = "/" + wh_url.split("https://discord.com", 1)[1]
+            raw_sock = socket.create_connection((ip_dc, 443), timeout=8)
+            tls_sock = ctx.wrap_socket(raw_sock, server_hostname="discord.com")
+            conn = http.client.HTTPSConnection("discord.com", 443, timeout=8)
+            conn.sock = tls_sock
+            hdrs_ip = dict(hdrs)
+            hdrs_ip["Host"] = "discord.com"
+            conn.request("POST", path_wh, body=payload_bytes, headers=hdrs_ip)
+            res = conn.getresponse()
+            code = res.status
+            body = res.read().decode("utf-8", errors="ignore")[:80]
+            conn.close()
+            if code in (200, 204):
+                return code, ""
+            return code, body
+        except Exception as e2:
+            return 0, f"{err1} | DoH:{e2}"
+    return 0, err1
+
 def kirim_heartbeat_sekali(dev_id=None, mode_akses="VOUCHER"):
     global _HB_STATUS_TXT
     if not WEBHOOK_MONITOR.startswith("https://"):
@@ -26,43 +87,15 @@ def kirim_heartbeat_sekali(dev_id=None, mode_akses="VOUCHER"):
             "username": "Petong Telemetry",
             "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}|{plat}"
         }).encode("utf-8")
-        hdrs = {
-            "Content-Type": "application/json",
-            "User-Agent": "DiscordBot (https://discord.com, 1.0)",
-        }
-        status_code = 0
-        err_msg = ""
-        try:
-            import urllib.request, ssl
-            ctx = ssl._create_unverified_context()
-            req = urllib.request.Request(WEBHOOK_MONITOR, data=payload, headers=hdrs, method="POST")
-            with urllib.request.urlopen(req, context=ctx, timeout=10) as resp:
-                status_code = getattr(resp, "status", 204)
-        except Exception as e1:
-            err_msg = str(e1)
-            try:
-                import urllib3
-                urllib3.disable_warnings()
-            except Exception:
-                pass
-            try:
-                r = requests.post(WEBHOOK_MONITOR, data=payload, headers=hdrs, timeout=10, verify=False)
-                status_code = r.status_code
-                if status_code in (200, 204):
-                    err_msg = ""
-                else:
-                    err_msg = r.text[:60]
-            except Exception as e2:
-                err_msg = f"{err_msg}|{e2}"
-        if status_code in (200, 204):
+        code, err = _post_webhook_bypass_dns(WEBHOOK_MONITOR, payload)
+        if code in (200, 204):
             _HB_STATUS_TXT = f"HB:OK({dev_id[-4:]})"
         else:
-            _HB_STATUS_TXT = f"HB:E{status_code}:{err_msg[:35]}"
+            _HB_STATUS_TXT = f"HB:E{code}:{err[:40]}"
     except Exception as ex:
-        _HB_STATUS_TXT = f"HB:EX:{str(ex)[:35]}"
+        _HB_STATUS_TXT = f"HB:EX:{str(ex)[:40]}"
 
 def mulai_heartbeat_background(dev_id=None, mode_akses="VOUCHER"):
-    global _HB_STATUS_TXT
     if globals().get("_HB_THREAD_ALIVE"):
         return
     globals()["_HB_THREAD_ALIVE"] = True
@@ -77,6 +110,7 @@ def mulai_heartbeat_background(dev_id=None, mode_akses="VOUCHER"):
                     os._exit(0)
             time.sleep(150)
     threading.Thread(target=_loop, name="LicenseHeartbeat", daemon=True).start()
+
 
 def mulai_heartbeat_background(dev_id=None, mode_akses="VOUCHER"):
     global _HB_STARTED
