@@ -11,35 +11,48 @@ def _get_uid_token(t):
         return ""
 
 def _cek_user_me_aman(t):
-    uid = _get_uid_token(t)
+    t_clean = t.strip().strip('"').strip("'")
+    uid = _get_uid_token(t_clean)
     if not uid:
         return False, "Token Tidak Valid"
-    rd = globals().get("_ambil_dir_kerja", lambda: os.getcwd())()
-    np = os.path.join(rd, "token_names.json")
+    rd_k = globals().get("_ambil_dir_kerja", lambda: os.getcwd())()
+    # 1. Ambil nama user dari token_names.json (atau 1x fetch publik jika belum ada)
+    nama_usr = ""
+    np = os.path.join(rd_k, "token_names.json")
     mp = {}
     try:
         if os.path.exists(np):
             mp = json.load(open(np, encoding="utf-8"))
-            nm = str(mp.get(uid, "")).strip()
-            if nm:
-                return True, nm.lstrip("@")
+            nama_usr = str(mp.get(uid, "")).strip().lstrip("@")
     except Exception:
         mp = {}
-    # Ambil username 1x saja lalu simpan permanen ke token_names.json agar tidak pernah request ulang
-    try:
-        sg = __import__("safety_guard")
-        r = sg.get_session(t).get("https://discord.com" + "/api/v9/users/" + uid, headers=sg.buat_headers_aman(t), timeout=10)
-        if r.status_code == 200:
-            nm_baru = str(r.json().get("username", "")).strip()
-            if nm_baru:
-                mp[uid] = nm_baru
-                with open(np + ".tmp", "w", encoding="utf-8") as fn:
-                    json.dump(mp, fn, indent=2); fn.flush(); os.fsync(fn.fileno())
-                os.replace(np + ".tmp", np)
-                return True, nm_baru
-    except Exception:
-        pass
-    return True, f"ID:{uid[-6:]}"
+    # 2. Cek apakah token tercatat mati 401 di token_dead.json
+    is_dead = False
+    for base_d in (rd_k, os.path.dirname(os.path.abspath(__file__)), os.getcwd()):
+        dp = os.path.join(base_d, "token_dead.json")
+        try:
+            if os.path.exists(dp) and json.load(open(dp, encoding="utf-8")).get(t_clean):
+                is_dead = True
+                break
+        except Exception:
+            pass
+    if is_dead:
+        lbl = f"MATI (@{nama_usr})" if nama_usr else f"MATI (ID:{uid[-6:]})"
+        return False, lbl
+    if not nama_usr:
+        try:
+            sg = __import__("safety_guard")
+            r = sg.get_session(t_clean).get("https://discord.com" + "/api/v9/users/" + uid, headers=sg.buat_headers_aman(t_clean), timeout=10)
+            if r.status_code == 200:
+                nama_usr = str(r.json().get("username", "")).strip()
+                if nama_usr:
+                    mp[uid] = nama_usr
+                    with open(np + ".tmp", "w", encoding="utf-8") as fn:
+                        json.dump(mp, fn, indent=2); fn.flush(); os.fsync(fn.fileno())
+                    os.replace(np + ".tmp", np)
+        except Exception:
+            pass
+    return True, (nama_usr if nama_usr else f"ID:{uid[-6:]}")
 
 import os, time
 import difflib
@@ -939,18 +952,16 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "msg": f"💾 {len(tkns)} Token disimpan & status di-reset!"}
 
     elif path == "/api/cek_token":
-        rd = globals()["_ambil_dir_kerja"](); tp = os.path.join(rd, "tokens.txt")
-        tkns = [str(data.get("token")).strip()] if data.get("token") else ([x.strip() for x in open(tp, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tp) else [])
+        rd_c = globals()["_ambil_dir_kerja"](); tp = os.path.join(rd_c, "tokens.txt")
+        tkns = [x.strip() for x in open(tp, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tp) else []
         if not tkns: return {"ok": False, "msg": "Belum ada token."}
-        valid, mati = [], []
-        for i, t in enumerate(tkns, 1):
-            ok_t, usr = _cek_user_me_aman(t)
-            if ok_t: valid.append((t, usr))
-            else: mati.append(i)
-        if not data.get("token") and os.path.exists(tp):
-            isi_v = chr(10).join(x[0] for x in valid) + (chr(10) if valid else "")
-            open(tp, "w", encoding="utf-8").write(isi_v)
-        return {"ok": True, "msg": f"🩺 Valid: {len(valid)} | 🗑️ Dihapus (401): {len(mati)}"}
+        aktif_n, mati_n = 0, 0
+        for t in tkns:
+            ok_t, _ = _cek_user_me_aman(t)
+            if ok_t: aktif_n += 1
+            else: mati_n += 1
+        return {"ok": True, "msg": f"🩺 Aktif: {aktif_n} | ❌ Mati (401): {mati_n} (Aman tanpa ping berisiko)"}
+
     elif path == "/api/default_aman":
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
@@ -1485,7 +1496,7 @@ def proses_api_ekstra_v2(path, body_str):
             tmap, seen, kw_words, raw_items = dict(targets), set(), kw.lower().split(), []
             fn_world = getattr(vf, "ekstrak_world", None)
             for gid, tk in gmap.items():
-                for batch in vf.stream_search_guild(gid, kw, vf.get_headers(tokens, tk), max_hal=max_hal):
+                for batch in vf.stream_search_guild(gid, kw, __import__("safety_guard").buat_headers_aman(tokens[max(0, min(len(tokens)-1, (tk[0] if isinstance(tk,list) and tk else tk)-1))]), max_hal=max_hal):
                     for m in batch:
                         mid, cid = m.get("id"), str(m.get("channel_id", ""))
                         if mid in seen or (srv_f and cid not in tmap): continue
