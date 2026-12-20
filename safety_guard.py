@@ -31,6 +31,21 @@ def bersihkan_memori_ringan():
             _HEADERS_CACHE.clear()
     gc.collect()
 
+def tandai_token_mati_401(token, mati=True):
+    tk = token.strip().strip('"').strip("'")
+    if not tk: return
+    for base in (os.path.dirname(os.path.abspath(__file__)), os.getcwd()):
+        dp = os.path.join(base, "token_dead.json")
+        try:
+            d = json.load(open(dp, encoding="utf-8")) if os.path.exists(dp) else {}
+            if mati: d[tk] = True
+            else: d.pop(tk, None)
+            with open(dp + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(d, f); f.flush(); os.fsync(f.fileno())
+            os.replace(dp + ".tmp", dp)
+        except Exception:
+            pass
+
 def tandai_token_terkunci(token, alasan="CAPTCHA / VERIFIKASI"):
     _LOCKED_TOKENS[token] = alasan
     _COOLDOWN_UNTIL[token] = time.time() + 86400
@@ -86,6 +101,8 @@ def catat_respons_api(token, status_code, resp=None):
         except Exception:
             pass
 
+        if status_code == 401:
+            tandai_token_mati_401(token, True)
         if status_code in (400, 401, 403):
             try:
                 ctype = resp.headers.get("Content-Type", "")
