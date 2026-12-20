@@ -1,4 +1,4 @@
-import base64, gc, json, random, threading, time, requests
+import base64, gc, os, json, random, threading, time, requests
 from requests.adapters import HTTPAdapter
 
 _TOKEN_LOCKS = {}
@@ -41,38 +41,14 @@ def is_token_terkunci(token):
     return False, ""
 
 def buat_headers_aman(token, referer="https://discord.com"):
-    tk_clean = token.strip()
-    if tk_clean not in _HEADERS_CACHE:
-        props = {
-            "os": "Linux",
-            "browser": "Chrome",
-            "device": "",
-            "system_locale": "id-ID",
-            "browser_user_agent": "Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
-            "browser_version": "131.0.0.0",
-            "os_version": "13",
-            "referrer": "",
-            "referring_domain": "",
-            "referrer_current": "",
-            "referring_domain_current": "",
-            "release_channel": "stable",
-            "client_build_number": 346892,
-            "client_event_source": None
-        }
-        b64_props = base64.b64encode(json.dumps(props, separators=(",", ":")).encode()).decode()
-        _HEADERS_CACHE[tk_clean] = {
-            "Authorization": tk_clean,
-            "User-Agent": props["browser_user_agent"],
-            "Accept": "*/*",
-            "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
-                        "Origin": "https://discord.com",
-            "X-Discord-Locale": "id",
-            "X-Discord-Timezone": "Asia/Jakarta",
-            "X-Super-Properties": b64_props,
-        }
-    hdrs = dict(_HEADERS_CACHE[tk_clean])
-    hdrs["Referer"] = referer
-    return hdrs
+    tk = token.strip().strip('"').strip("'")
+    if tk not in _HEADERS_CACHE:
+        ua = "Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36"
+        p = {"os":"Android","browser":"Chrome","device":"","system_locale":"id-ID","browser_user_agent":ua,"browser_version":"143.0.0.0","os_version":"13","referrer":"","referring_domain":"","referrer_current":"","referring_domain_current":"","release_channel":"stable","client_build_number":472910,"client_event_source":None,"has_client_mods":False}
+        b64 = base64.b64encode(json.dumps(p, separators=(",",":")).encode()).decode()
+        _HEADERS_CACHE[tk] = {"Authorization":tk,"User-Agent":ua,"Accept":"*/*","Accept-Language":"id-ID,id;q=0.9,en-US;q=0.8","Origin":"https://discord.com","Sec-Ch-Ua":'"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',"Sec-Ch-Ua-Mobile":"?1","Sec-Ch-Ua-Platform":'"Android"',"Sec-Fetch-Dest":"empty","Sec-Fetch-Mode":"cors","Sec-Fetch-Site":"same-origin","X-Discord-Locale":"id","X-Discord-Timezone":"Asia/Jakarta","X-Super-Properties":b64}
+    h = dict(_HEADERS_CACHE[tk]); h["Referer"] = referer
+    return h
 
 def _load_cd_disk():
     try:
