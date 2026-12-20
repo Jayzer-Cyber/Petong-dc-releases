@@ -1,11 +1,12 @@
 {
-  "version": "7.2.37",
+  "version": "7.2.38",
   "changelog": "Pembaruan modul & peningkatan stabilitas APK",
   "files": [
     "ui_web.py",
     "lisensi.py",
     "engine_autopost.py",
     "api_ekstra.py",
-    "safety_guard.py"
+    "safety_guard.py",
+    "catcher.py"
   ]
 }
