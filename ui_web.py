@@ -1438,7 +1438,7 @@ async function cekOtaOtomatis(){
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
     if(window._IS_MAINT_MODE)return;
-    const _modVer='7.2.31';
+    const _modVer='7.2.32';
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
     const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
