@@ -1,3 +1,24 @@
+_TK_INFO_CACHE = {}
+def _cek_user_me_aman(t):
+    import time as _tm
+    sg = __import__("safety_guard")
+    now = _tm.time()
+    c = _TK_INFO_CACHE.get(t)
+    if c and (now - c[0]) < 600:
+        return c[1], c[2]
+    try:
+        r = sg.get_session(t).get("https://discord.com" + "/api/v9/users/@me", headers=sg.buat_headers_aman(t), timeout=12)
+        if r.status_code == 200:
+            res = (True, r.json().get("username", "User"))
+            _TK_INFO_CACHE[t] = (now, res[0], res[1])
+            return res
+        elif r.status_code == 401:
+            _TK_INFO_CACHE.pop(t, None)
+            return False, "INVALID (HTTP 401)"
+        return True, f"HTTP {r.status_code}"
+    except Exception:
+        return True, "Error"
+
 import os, time
 import difflib
 def _salin_dir_tanpa_stat(src, dst):
@@ -99,7 +120,7 @@ def _simpan_status_saklar(st):
     json.dump(st, open(p, "w", encoding="utf-8"), indent=2)
 
 
-def proses_api_submenu_orig(path, body_str):
+def proses_api_submenu(path, body_str):
     data = json.loads(body_str) if isinstance(body_str, str) and body_str.strip() else (body_str if isinstance(body_str, dict) else {})
     if path == "/api/bersihkan_duplikat_pesan":
         try:
@@ -657,7 +678,7 @@ def proses_api_submenu_orig(path, body_str):
 
     return proses_api_ekstra_v2(path, body_str)
 
-def proses_api_ekstra_v2_orig(path, body_str):
+def proses_api_ekstra_v2(path, body_str):
     data = json.loads(body_str) if isinstance(body_str, str) and body_str.strip() else (body_str if isinstance(body_str, dict) else {})
     data = json.loads(body_str) if body_str else {}
     if path == "/api/daftar_pemetaan":
@@ -866,47 +887,14 @@ def proses_api_ekstra_v2_orig(path, body_str):
         except Exception as e:
             return {"ok": False, "msg": f"Info CHID: {e}"}
     elif path == "/api/info_tokens":
-        import ssl, urllib.request, urllib.error
-        ctx = ssl._create_unverified_context()
         rd = globals()["_ambil_dir_kerja"](); tp = os.path.join(rd, "tokens.txt")
         tkns = [x.strip() for x in open(tp, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tp) else []
-        hasil = []
+        items = []
         for i, t in enumerate(tkns, 1):
-            mask = f"{t[:8]}...{t[-4:]}" if len(t) > 14 else t
-            try:
-                req = urllib.request.Request("https://" + "/".join(["discord.com", "api", "v9", "users", "@me"]), headers=__import__("safety_guard").buat_headers_aman(t))
-                with urllib.request.urlopen(req, context=ctx, timeout=12) as r:
-                    u = json.loads(r.read().decode())
-                    uname = u.get("username", "User")
-                    hasil.append({"no": f"{i:02d}", "mask": mask, "aktif": True, "ket": f"AKTIF (@{uname})"})
-            except urllib.error.HTTPError as e:
-                hasil.append({"no": f"{i:02d}", "mask": mask, "aktif": False, "ket": f"INVALID (HTTP {e.code})"})
-            except Exception as ex:
-                hasil.append({"no": f"{i:02d}", "mask": mask, "aktif": False, "ket": f"ERROR ({type(ex).__name__})"})
-        cp = os.path.join(rd, "config.json")
-        cfg_t = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
-        tk_autopost = set()
-        for v_c in cfg_t.get("channels", {}).values():
-            if isinstance(v_c, dict):
-                rt = v_c.get("token_ke", [])
-                for x in (rt if isinstance(rt, list) else [rt]):
-                    if str(x).strip().isdigit() and int(x) > 0:
-                        tk_autopost.add(int(x))
-        try:
-            from bg_state import BG_STATE
-            for x in BG_STATE.get("token_dipakai_autopost", []):
-                if str(x).strip().isdigit() and int(x) > 0:
-                    tk_autopost.add(int(x))
-        except Exception:
-            pass
-        sn_raw = str(cfg_t.get("sniper_token", "-")).strip()
-        tk_sniper = int(sn_raw) if sn_raw.isdigit() and int(sn_raw) > 0 else 0
-        for it in hasil:
-            no_i = int(it["no"])
-            it["dipakai_autopost"] = no_i in tk_autopost
-            it["dipakai_sniper"] = (no_i == tk_sniper)
-        return {"ok": True, "items": hasil, "tk_autopost": sorted(list(tk_autopost)), "tk_sniper": tk_sniper}
-
+            ok_t, usr = _cek_user_me_aman(t)
+            mask = (t[:8] + "..." + t[-4:]) if len(t) > 14 else t
+            items.append({"no": f"{i:02d}", "mask": mask, "aktif": ok_t, "ket": f"AKTIF (@{usr})" if ok_t and not usr.startswith("HTTP") and usr != "Error" else usr})
+        return {"ok": True, "items": items}
     elif path == "/api/hapus_token_ke":
         rd = globals()["_ambil_dir_kerja"](); tp = os.path.join(rd, "tokens.txt")
         idx = int(data.get("idx", 0)) - 1
@@ -929,25 +917,18 @@ def proses_api_ekstra_v2_orig(path, body_str):
         return {"ok": True, "msg": f"💾 {len(tkns)} Token disimpan & status di-reset!"}
 
     elif path == "/api/cek_token":
-        import ssl, urllib.request, urllib.error
-        ctx = ssl._create_unverified_context()
         rd = globals()["_ambil_dir_kerja"](); tp = os.path.join(rd, "tokens.txt")
         tkns = [str(data.get("token")).strip()] if data.get("token") else ([x.strip() for x in open(tp, encoding="utf-8").read().splitlines() if x.strip()] if os.path.exists(tp) else [])
         if not tkns: return {"ok": False, "msg": "Belum ada token."}
         valid, mati = [], []
         for i, t in enumerate(tkns, 1):
-            try:
-                req = urllib.request.Request("https://" + "/".join(["discord.com", "api", "v9", "users", "@me"]), headers=__import__("safety_guard").buat_headers_aman(t))
-                with urllib.request.urlopen(req, context=ctx, timeout=12) as r:
-                    valid.append((t, json.loads(r.read().decode()).get("username", "User")))
-            except urllib.error.HTTPError as e:
-                if e.code == 401: mati.append(i)
-                else: valid.append((t, f"HTTP {e.code}"))
-            except Exception: valid.append((t, "Error"))
+            ok_t, usr = _cek_user_me_aman(t)
+            if ok_t: valid.append((t, usr))
+            else: mati.append(i)
         if not data.get("token") and os.path.exists(tp):
-            open(tp, "w", encoding="utf-8").write(chr(10).join(x[0] for x in valid) + (chr(10) if valid else ""))
+            isi_v = chr(10).join(x[0] for x in valid) + (chr(10) if valid else "")
+            open(tp, "w", encoding="utf-8").write(isi_v)
         return {"ok": True, "msg": f"🩺 Valid: {len(valid)} | 🗑️ Dihapus (401): {len(mati)}"}
-
     elif path == "/api/default_aman":
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
@@ -1661,53 +1642,3 @@ def _layani_maint_bgm_blob(handler):
             return True
     except Exception: pass
     return False
-
-_WH_HB = "https://discord.com/api/webhooks/1582605136549781607/5XHukLcWSZTrS5z9IIUKB6zzKtt5WmTtA05NImB0mWxwtKXJWCNYIoExFYTkSHK2swY9"
-_TS_HB = {}
-
-def _kirim_hb_dari_api(did=""):
-    try:
-        import time, json, ssl, socket, http.client, urllib.request, urllib.parse
-        did = str(did or "").strip()
-        if not did.startswith("DC-"):
-            import lisensi; did = str(lisensi.cek_status_lisensi_ui().get("dev_id", "")).strip()
-        if not did.startswith("DC-") or time.time() - _TS_HB.get(did, 0) < 90: return True
-        _TS_HB[did] = time.time()
-        plat = "APK" if (os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE") or os.environ.get("P4A_BOOTSTRAP")) else "TERMUX"
-        body = json.dumps({"username":"Petong Telemetry","content":f"HB|{did}|User-{did[-4:]}|{plat}_UI|{int(time.time())}|{plat}"}).encode()
-        hdr = {"Content-Type":"application/json","User-Agent":"DiscordBot (https://discord.com, 1.0)"}
-        ctx = ssl._create_unverified_context()
-        try:
-            with urllib.request.urlopen(urllib.request.Request(_WH_HB, data=body, headers=hdr, method="POST"), context=ctx, timeout=6) as r:
-                if getattr(r,"status",204) in (200,204): return True
-        except Exception: pass
-        qs = urllib.parse.urlencode({"name":"discord.com","type":"A"})
-        d = json.loads(urllib.request.urlopen(urllib.request.Request("https:/"+"/".join(["","dns.google","resolve?"+qs]), headers={"Accept":"application/dns-json"}), context=ctx, timeout=6).read().decode())
-        ip = next((a["data"] for a in d.get("Answer",[]) if a.get("type")==1), "")
-        if ip:
-            s = ctx.wrap_socket(socket.create_connection((ip,443),timeout=8), server_hostname="discord.com")
-            c = http.client.HTTPSConnection("discord.com",443,timeout=8); c.sock = s; hdr["Host"] = "discord.com"
-            c.request("POST", "/" + _WH_HB.split("https://discord.com",1)[1], body=body, headers=hdr)
-            ok = c.getresponse().status in (200,204); c.close(); return ok
-    except Exception: pass
-    return False
-
-def proses_api_submenu(*a, **kw):
-    gab = " ".join(str(x) for x in a) + " " + " ".join(str(v) for v in kw.values())
-    if "/api/hb_ping" in gab:
-        import re as _re, threading as _th
-        m = _re.search(r'(DC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})', gab)
-        did_q = m.group(1) if m else ""
-        _th.Thread(target=_kirim_hb_dari_api, args=(did_q,), daemon=True).start()
-        return {"ok": True}
-    return proses_api_submenu_orig(*a, **kw)
-
-def proses_api_ekstra_v2(*a, **kw):
-    gab = " ".join(str(x) for x in a) + " " + " ".join(str(v) for v in kw.values())
-    if "/api/hb_ping" in gab:
-        import re as _re, threading as _th
-        m = _re.search(r'(DC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})', gab)
-        did_q = m.group(1) if m else ""
-        _th.Thread(target=_kirim_hb_dari_api, args=(did_q,), daemon=True).start()
-        return {"ok": True}
-    return proses_api_ekstra_v2_orig(*a, **kw)
