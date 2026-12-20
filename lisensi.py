@@ -5,12 +5,7 @@ from colorama import Fore
 import threading
 WEBHOOK_MONITOR = "https://discord.com/api/webhooks/1582605136549781607/5XHukLcWSZTrS5z9IIUKB6zzKtt5WmTtA05NImB0mWxwtKXJWCNYIoExFYTkSHK2swY9"
 _HB_STARTED = False
-def _info_perangkat():
-    try:
-        out = subprocess.check_output(["getprop", "ro.product.model"], stderr=subprocess.DEVNULL).decode().strip()
-        if out: return out
-    except Exception: pass
-    return "Unknown"
+
 def _deteksi_platform_app():
     if os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE") or os.environ.get("P4A_BOOTSTRAP"):
         return "APK"
@@ -175,19 +170,65 @@ def _cetak_baris(teks_warna, panjang_asli, rata_tengah=False):
         sisa = max(0, ruang - panjang_asli)
         print(Fore.CYAN + "║ " + teks_warna + (" " * sisa) + Fore.CYAN + " ║")
 
-def dapatkan_device_id():
-    sumber = []
-    for cmd in [["getprop", "ro.serialno"], ["getprop", "ro.product.model"], ["getprop", "ro.build.id"]]:
+def _baca_build_prop():
+    props = {}
+    for bp in ("/system/build.prop", "/vendor/build.prop"):
         try:
-            out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL).decode().strip()
-            if out and out.lower() != "unknown":
-                sumber.append(out)
+            if os.path.exists(bp):
+                with open(bp, "r", encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        if "=" in line and not line.startswith("#"):
+                            k, v = line.strip().split("=", 1)
+                            props[k.strip()] = v.strip()
         except Exception:
             pass
-    if not sumber:
-        sumber.append(os.path.expanduser("~"))
+    return props
+
+def _info_perangkat():
+    try:
+        props = _baca_build_prop()
+        mdl = props.get("ro.product.model") or props.get("ro.product.vendor.model") or os.environ.get("HOSTNAME", "")
+        if mdl:
+            return mdl[:24]
+    except Exception:
+        pass
+    return "Android-Device"
+
+def dapatkan_device_id():
+    # Cek file device_id persisten dulu agar 100% unik & bebas subprocess
+    kandidat_file = []
+    for base in (os.getcwd(), os.path.expanduser("~"), os.environ.get("ANDROID_PRIVATE", "")):
+        if base and os.path.isdir(base):
+            kandidat_file.append(os.path.join(base, ".petong_dev_id"))
+    for fp in kandidat_file:
+        try:
+            if os.path.exists(fp):
+                val = open(fp, "r", encoding="utf-8").read().strip()
+                if val.startswith("DC-") and len(val) >= 12:
+                    return val
+        except Exception:
+            pass
+    import uuid
+    props = _baca_build_prop()
+    sumber = [
+        props.get("ro.product.model", ""),
+        props.get("ro.build.id", ""),
+        props.get("ro.build.fingerprint", ""),
+        os.path.expanduser("~"),
+        str(uuid.getnode()),
+    ]
+    sumber = [x for x in sumber if x]
     h = hashlib.sha256("|".join(sumber).encode()).hexdigest().upper()
-    return f"DC-{h[:4]}-{h[4:8]}-{h[8:12]}"
+    did_baru = f"DC-{h[:4]}-{h[4:8]}-{h[8:12]}"
+    for fp in kandidat_file:
+        try:
+            with open(fp, "w", encoding="utf-8") as f:
+                f.write(did_baru)
+            break
+        except Exception:
+            pass
+    return did_baru
+
 
 def ambil_waktu_online():
     for url in ["https://discord.com", "https://google.com"]:
