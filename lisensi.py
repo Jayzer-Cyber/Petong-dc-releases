@@ -16,12 +16,42 @@ def _deteksi_platform_app():
         return "APK"
     return "TERMUX"
 
-def kirim_heartbeat_sekali(dev_id, mode_akses="VOUCHER"):
+def kirim_heartbeat_sekali(dev_id=None, mode_akses="VOUCHER"):
     if not WEBHOOK_MONITOR.startswith("https://"): return
     try:
+        if not dev_id:
+            dev_id = dapatkan_device_id()
         plat = _deteksi_platform_app()
-        requests.post(WEBHOOK_MONITOR, json={"username": "Petong Telemetry", "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}|{plat}"}, timeout=6)
-    except Exception: pass
+        try:
+            import urllib3
+            urllib3.disable_warnings()
+        except Exception:
+            pass
+        requests.post(
+            WEBHOOK_MONITOR,
+            json={"username": "Petong Telemetry", "content": f"HB|{dev_id}|{_info_perangkat()}|{mode_akses}|{int(time.time())}|{plat}"},
+            timeout=8,
+            verify=False,
+        )
+    except Exception:
+        pass
+
+def mulai_heartbeat_background(dev_id=None, mode_akses="VOUCHER"):
+    global _HB_STARTED
+    if _HB_STARTED: return
+    _HB_STARTED = True
+    def _loop():
+        did_aktif = dev_id or dapatkan_device_id()
+        while True:
+            kirim_heartbeat_sekali(did_aktif, mode_akses)
+            if mode_akses == "FREE_PROMO":
+                ok_bg, msg_bg, _ = cek_server_dan_exp(did_aktif, 0)
+                if not ok_bg and msg_bg in ("PROMO_HABIS", "MAINTENANCE_AKTIF"):
+                    print(Fore.RED + "[!] Masa promosi Anda telah berakhir. Silakan buka ulang aplikasi & masukkan voucher berbayar.")
+                    os._exit(0)
+            time.sleep(150)
+    threading.Thread(target=_loop, name="LicenseHeartbeat", daemon=True).start()
+
 def mulai_heartbeat_background(dev_id, mode_akses="VOUCHER"):
     global _HB_STARTED
     if _HB_STARTED: return
@@ -346,6 +376,10 @@ def cek_akses_lisensi():
 
 
 def cek_status_lisensi_ui():
+    try:
+        mulai_heartbeat_background()
+    except Exception:
+        pass
     dev_id = dapatkan_device_id()
     ok_srv, msg_srv, _ = cek_server_dan_exp(dev_id, 0)
     dw = globals().get("_DON_WORLD", "PETONGDONATE")
@@ -435,7 +469,6 @@ _petong_sync_ota_persist()
 # === PETONG_OTA_PERSIST_GUARD_END ===
 
 try:
-    if "mulai_heartbeat_background" in globals():
-        mulai_heartbeat_background()
+    mulai_heartbeat_background()
 except Exception:
     pass
