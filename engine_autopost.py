@@ -171,20 +171,37 @@ def cetak_ringkasan_kesehatan_token():
 
 USER_API = "https://discord.com" + "/api/v9/users/@me"
 
+def _semua_path_config():
+    kandidat = [os.path.join(_rd_engine(), "config.json"), os.path.join(os.getcwd(), "config.json"), os.path.join(os.getcwd(), "petong_data", "config.json")]
+    hasil = []
+    for p in kandidat:
+        ap = os.path.abspath(p)
+        if os.path.exists(ap) and ap not in hasil:
+            hasil.append(ap)
+    return hasil
+
 def simpan_jadwal_config(channel_configs):
-    try:
-        with open("config.json", "r", encoding="utf-8") as f:
-            data = json.load(f)
-        for cid, c in channel_configs.items():
-            if cid in data.get("channels", {}):
-                data["channels"][cid]["waktu_berikutnya"] = c["waktu_kirim_berikutnya"]
-                data["channels"][cid]["waktu_limit_dc"] = c.get("waktu_limit_dc", 0)
-                data["channels"][cid]["slowmode_terakhir"] = c.get("slowmode_terakhir", 0)
-                data["channels"][cid]["last_sent_at"] = c.get("last_sent_at", 0)
-        with open("config.json", "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-    except Exception:
-        pass
+    for cfg_path in _semua_path_config():
+        try:
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            ubah = False
+            for cid, c in channel_configs.items():
+                if cid in data.get("channels", {}):
+                    data["channels"][cid]["waktu_berikutnya"] = c["waktu_kirim_berikutnya"]
+                    data["channels"][cid]["waktu_limit_dc"] = c.get("waktu_limit_dc", 0)
+                    data["channels"][cid]["slowmode_terakhir"] = c.get("slowmode_terakhir", 0)
+                    data["channels"][cid]["last_sent_at"] = c.get("last_sent_at", 0)
+                    ubah = True
+            if ubah:
+                tmp_p = cfg_path + ".tmp_jdw"
+                with open(tmp_p, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp_p, cfg_path)
+        except Exception:
+            pass
 
 def _rd_engine():
     for _m_nm in ("ui_web", "main", "__main__"):
@@ -206,6 +223,21 @@ def muat_konfigurasi():
     try:
         with open(os.path.join(_rd, "config.json"), "r", encoding="utf-8") as f:
             cfg_data = json.load(f)
+        for _alt_cfg in _semua_path_config():
+            if os.path.abspath(_alt_cfg) != os.path.abspath(os.path.join(_rd, "config.json")):
+                try:
+                    _d_alt = json.load(open(_alt_cfg, "r", encoding="utf-8"))
+                    for _cid_a, _inf_a in _d_alt.get("channels", {}).items():
+                        if _cid_a in cfg_data.get("channels", {}) and isinstance(_inf_a, dict):
+                            _c_cur = cfg_data["channels"][_cid_a]
+                            if float(_inf_a.get("waktu_berikutnya", 0) or 0) > float(_c_cur.get("waktu_berikutnya", 0) or 0):
+                                _c_cur["waktu_berikutnya"] = _inf_a["waktu_berikutnya"]
+                            if float(_inf_a.get("waktu_limit_dc", 0) or 0) > float(_c_cur.get("waktu_limit_dc", 0) or 0):
+                                _c_cur["waktu_limit_dc"] = _inf_a["waktu_limit_dc"]
+                            if float(_inf_a.get("last_sent_at", 0) or 0) > float(_c_cur.get("last_sent_at", 0) or 0):
+                                _c_cur["last_sent_at"] = _inf_a["last_sent_at"]
+                except Exception:
+                    pass
         tkn_file = os.path.join(_rd, "tokens.txt") if os.path.exists(os.path.join(_rd, "tokens.txt")) else os.path.join(_rd, "token.txt")
         with open(tkn_file, "r", encoding="utf-8") as f:
             daftar_token = [line.strip().split("|")[-1].strip() for line in f if line.strip() and not line.strip().startswith("#")]
@@ -549,11 +581,24 @@ def _worker_autopost():
                         if sisa > 10:
                             cfg["status"] = "limit"; cfg["last_st"] = "limit"
                             cfg["percobaan_gagal"] = 0
+                            ikut_limit = 0
+                            tkn_limit = cfg.get("token", "")
+                            for _sisa_cid, _sisa_cfg in siap_kirim[idx + 1:]:
+                                if not tkn_limit or _sisa_cfg.get("token", "") == tkn_limit:
+                                    _sisa_cfg["status"] = "limit"
+                                    _sisa_cfg["last_st"] = "limit"
+                                    _sisa_cfg["percobaan_gagal"] = 0
+                                    _sisa_cfg["waktu_limit_dc"] = sekarang_429 + sisa + 3
+                                    _sisa_cfg["waktu_kirim_berikutnya"] = sekarang_429 + total_429
+                                    ikut_limit += 1
                             simpan_jadwal_config(channel_configs)
-                            BG_STATE["last_info"] = f"⚠️ Terakhir: {label} Kena Slowmode DC ({format_waktu(int(sisa) + 3)})"; BG_STATE["jeda_label"] = f"Slowmode Discord ({format_waktu(int(sisa) + 3)})"; tampilkan_progress_kirim(100, f"LIMIT DC (Tunggu Slowmode {format_waktu(int(sisa) + 3)})", Fore.YELLOW)
+                            ket_rot = f" (+{ikut_limit} ch sisa antrean masuk antrean rotasi berikutnya)" if ikut_limit > 0 else ""
+                            BG_STATE["last_info"] = f"⚠️ Terakhir: {label} Kena Slowmode DC ({format_waktu(int(sisa) + 3)}){ket_rot}"; BG_STATE["jeda_label"] = f"Slowmode Discord ({format_waktu(int(sisa) + 3)})"; tampilkan_progress_kirim(100, f"LIMIT DC (Tunggu Slowmode {format_waktu(int(sisa) + 3)}{ket_rot})", Fore.YELLOW)
                             time.sleep(1.4)
                             print("")
-                            hasil_notif = Fore.YELLOW + f"[LIMIT DC] {label} Tertahan slowmode! Ulang dalam {format_waktu(total_429)}."
+                            hasil_notif = Fore.YELLOW + f"[LIMIT DC] {label} Tertahan slowmode! Ulang dalam {format_waktu(total_429)}{ket_rot}."
+                            if ikut_limit > 0:
+                                break
                         else:
                             cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                             cfg["percobaan_gagal"] += 1
