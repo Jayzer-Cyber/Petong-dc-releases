@@ -1438,7 +1438,7 @@ async function cekOtaOtomatis(){
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
     if(window._IS_MAINT_MODE)return;
-    const _modVer='7.2.28';
+    const _modVer='7.2.29';
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
     const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
@@ -1517,17 +1517,9 @@ def _petong_ui_get_did():
             return lisensi.dapatkan_device_id()
     except Exception:
         pass
-    import hashlib, subprocess
+    import hashlib, uuid
     sumber = []
-    for cmd in [["getprop", "ro.serialno"], ["getprop", "ro.product.model"], ["getprop", "ro.build.id"]]:
-        try:
-            out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL).decode().strip()
-            if out and out.lower() != "unknown":
-                sumber.append(out)
-        except Exception:
-            pass
-    if not sumber:
-        sumber.append(os.path.expanduser("~"))
+    sumber = [os.path.expanduser("~"), str(uuid.getnode())]
     h = hashlib.sha256("|".join(sumber).encode()).hexdigest().upper()
     return f"DC-{h[:4]}-{h[4:8]}-{h[8:12]}"
 
@@ -1535,10 +1527,7 @@ def _petong_ui_kirim_hb():
     try:
         import json, time, ssl, urllib.request, subprocess
         did = _petong_ui_get_did()
-        try:
-            model = subprocess.check_output(["getprop", "ro.product.model"], stderr=subprocess.DEVNULL).decode().strip() or "Android"
-        except Exception:
-            model = "Android"
+        model = "Android-APK"
         plat = "APK" if (os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE") or os.environ.get("P4A_BOOTSTRAP")) else "TERMUX"
         payload = json.dumps({
             "username": "Petong Telemetry",
