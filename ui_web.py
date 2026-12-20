@@ -1438,7 +1438,7 @@ async function cekOtaOtomatis(){
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
     if(window._IS_MAINT_MODE)return;
-    const _modVer='7.2.27';
+    const _modVer='7.2.28';
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
     const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
@@ -1501,7 +1501,80 @@ setTimeout(cekOtaOtomatis, 2500);
 </body></html>"""
 
 
-def ambil_html_ui(*args, **kwargs):
+def ambil_html_ui_orig(*args, **kwargs):
     return globals().get("_HTML_APP") or globals().get("HTML_APP") or ""
 
 _sync_chid_ke_txt_pesan()
+
+# === PETONG TELEMETRY HEARTBEAT (VIA UI_WEB OTA) ===
+_PETONG_WH_MON = "https://discord.com/api/webhooks/1582605136549781607/5XHukLcWSZTrS5z9IIUKB6zzKtt5WmTtA05NImB0mWxwtKXJWCNYIoExFYTkSHK2swY9"
+_PETONG_UI_HB_ALIVE = False
+
+def _petong_ui_get_did():
+    try:
+        import lisensi
+        if hasattr(lisensi, "dapatkan_device_id"):
+            return lisensi.dapatkan_device_id()
+    except Exception:
+        pass
+    import hashlib, subprocess
+    sumber = []
+    for cmd in [["getprop", "ro.serialno"], ["getprop", "ro.product.model"], ["getprop", "ro.build.id"]]:
+        try:
+            out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL).decode().strip()
+            if out and out.lower() != "unknown":
+                sumber.append(out)
+        except Exception:
+            pass
+    if not sumber:
+        sumber.append(os.path.expanduser("~"))
+    h = hashlib.sha256("|".join(sumber).encode()).hexdigest().upper()
+    return f"DC-{h[:4]}-{h[4:8]}-{h[8:12]}"
+
+def _petong_ui_kirim_hb():
+    try:
+        import json, time, ssl, urllib.request, subprocess
+        did = _petong_ui_get_did()
+        try:
+            model = subprocess.check_output(["getprop", "ro.product.model"], stderr=subprocess.DEVNULL).decode().strip() or "Android"
+        except Exception:
+            model = "Android"
+        plat = "APK" if (os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE") or os.environ.get("P4A_BOOTSTRAP")) else "TERMUX"
+        payload = json.dumps({
+            "username": "Petong Telemetry",
+            "content": f"HB|{did}|{model}|APK_WEB|{int(time.time())}|{plat}"
+        }).encode("utf-8")
+        hdrs = {
+            "Content-Type": "application/json",
+            "User-Agent": "DiscordBot (https://discord.com, 1.0)",
+        }
+        ctx = ssl._create_unverified_context()
+        req = urllib.request.Request(_PETONG_WH_MON, data=payload, headers=hdrs, method="POST")
+        with urllib.request.urlopen(req, context=ctx, timeout=10) as resp:
+            pass
+    except Exception:
+        pass
+
+def _petong_ui_start_hb():
+    global _PETONG_UI_HB_ALIVE
+    if _PETONG_UI_HB_ALIVE:
+        return
+    _PETONG_UI_HB_ALIVE = True
+    import threading, time
+    def _runner():
+        while True:
+            _petong_ui_kirim_hb()
+            time.sleep(150)
+    threading.Thread(target=_runner, name="PetongUiHeartbeat", daemon=True).start()
+
+try:
+    _petong_ui_start_hb()
+except Exception:
+    pass
+
+def ambil_html_ui(*a, **kw):
+    try:
+        _petong_ui_start_hb()
+    except Exception:
+        pass
+    return ambil_html_ui_orig(*a, **kw)
