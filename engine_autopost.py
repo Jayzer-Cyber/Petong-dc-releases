@@ -40,17 +40,43 @@ def hitung_jitter_proporsional(base_detik, antar_pesan=False):
 _CACHE_USERNAME_TOKEN = {}
 
 def dapatkan_username_token(token_str):
-    if token_str in _CACHE_USERNAME_TOKEN:
-        return _CACHE_USERNAME_TOKEN[token_str]
+    import base64 as _b64_e
+    tk = token_str.strip().strip('"').strip("'")
+    parts = tk.split(".")
+    uid = ""
+    if len(parts) == 3:
+        try:
+            pad = "=" * ((4 - len(parts[0]) % 4) % 4)
+            u = _b64_e.b64decode(parts[0] + pad).decode("utf-8")
+            if u.isdigit(): uid = u
+        except Exception:
+            pass
+    if not uid:
+        return "Token Tidak Valid"
+    for base_d in (os.path.dirname(os.path.abspath(__file__)), os.getcwd()):
+        np = os.path.join(base_d, "token_names.json")
+        try:
+            if os.path.exists(np):
+                nm = str(json.load(open(np, encoding="utf-8")).get(uid, "")).strip()
+                if nm: return f"@{nm.lstrip('@')}"
+        except Exception:
+            pass
     try:
-        r = requests.get(USER_API, headers={"Authorization": token_str}, timeout=8)
+        sg = __import__("safety_guard")
+        r = sg.get_session(tk).get("https://discord.com" + "/api/v9/users/" + uid, headers=sg.buat_headers_aman(tk), timeout=8)
         if r.status_code == 200:
-            uname = r.json().get("username", "me")
-            _CACHE_USERNAME_TOKEN[token_str] = uname
-            return uname
+            nm = str(r.json().get("username", "")).strip()
+            if nm:
+                np = os.path.join(os.path.dirname(os.path.abspath(__file__)), "token_names.json")
+                mp = json.load(open(np, encoding="utf-8")) if os.path.exists(np) else {}
+                mp[uid] = nm
+                with open(np + ".tmp", "w", encoding="utf-8") as fn:
+                    json.dump(mp, fn, indent=2); fn.flush(); os.fsync(fn.fileno())
+                os.replace(np + ".tmp", np)
+                return f"@{nm}"
     except Exception:
         pass
-    return "me"
+    return f"@ID:{uid[-6:]}"
 
 def is_auto_variasi_aktif():
     try:
