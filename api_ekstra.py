@@ -1461,6 +1461,16 @@ def proses_api_ekstra_v2(path, body_str):
             return {"ok": True, "val": cfg[key], "msg": f"Pengaturan diubah menjadi {'ON' if cfg[key] else 'OFF'}!"}
         return {"ok": False, "msg": "Key tidak valid"}
 
+    elif path == "/api/hapus_log":
+        try:
+            from bg_state import BG_STATE as _BGS
+            for _k in ("log", "riwayat", "log_aktif", "gagal_list", "log_gagal"):
+                if isinstance(_BGS.get(_k), list): _BGS[_k].clear()
+                elif _k in _BGS: _BGS[_k] = ""
+        except Exception:
+            pass
+        return {"ok": True, "msg": "Log berhasil dihapus!"}
+
     elif path == "/api/vf_riwayat":
         _ambil_dir_kerja = globals().get('_ambil_dir_kerja') or (lambda: os.getcwd())
         rd = globals()["_ambil_dir_kerja"](); cwd = os.getcwd()
