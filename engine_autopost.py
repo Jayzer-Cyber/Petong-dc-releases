@@ -606,20 +606,10 @@ def _worker_autopost():
                         cfg["waktu_limit_dc"] = sekarang_429 + sisa + 3
                         cfg["waktu_kirim_berikutnya"] = sekarang_429 + total_429
                         if sisa > 10:
-                            cfg["status"] = "limit"; cfg["last_st"] = "limit"
+                            cfg["status"] = "jeda"; cfg["last_st"] = "jeda"
                             cfg["percobaan_gagal"] = 0
-                            ikut_limit = 0
-                            tkn_limit = cfg.get("token", "")
-                            for _sisa_cid, _sisa_cfg in siap_kirim[idx + 1:]:
-                                if not tkn_limit or _sisa_cfg.get("token", "") == tkn_limit:
-                                    _sisa_cfg["status"] = "limit"
-                                    _sisa_cfg["last_st"] = "limit"
-                                    _sisa_cfg["percobaan_gagal"] = 0
-                                    _sisa_cfg["waktu_limit_dc"] = sekarang_429 + sisa + 3
-                                    _sisa_cfg["waktu_kirim_berikutnya"] = sekarang_429 + total_429
-                                    ikut_limit += 1
                             simpan_jadwal_config(channel_configs)
-                            ket_rot = f" (+{ikut_limit} ch sisa antrean masuk antrean rotasi berikutnya)" if ikut_limit > 0 else ""
+                            ket_rot = " (masuk jeda DC JSON, lanjut ch berikutnya)"
                             BG_STATE["last_info"] = f"⚠️ Terakhir: {label} Kena Slowmode DC ({format_waktu(int(sisa) + 3)}){ket_rot}"; BG_STATE["jeda_label"] = f"Slowmode Discord ({format_waktu(int(sisa) + 3)})"; tampilkan_progress_kirim(100, f"LIMIT DC (Tunggu Slowmode {format_waktu(int(sisa) + 3)}{ket_rot})", Fore.YELLOW)
                             time.sleep(1.4)
                             print("")
