@@ -206,8 +206,9 @@ def deteksi_guild_ids(cfg, tokens):
         try:
             t_str = tokens[tk - 1]
             time.sleep(1.2)
-            r = sg.get_session(t_str).get(f"{API_V9}/channels/{cid}", headers=sg.buat_headers_aman(t_str), timeout=10)
-            if r.status_code == 401:
+            r = sg.request_aman("GET", f"{API_V9}/channels/{cid}", t_str, referer="https://discord.com", timeout=12)
+            if r is None: continue
+            if r is not None and r.status_code == 401:
                 sg.tandai_token_mati_401(t_str, True)
                 break
             elif r.status_code == 200:
@@ -249,7 +250,7 @@ def stream_search_guild(guild_id, keyword, headers, max_hal=3):
                             def json(self): return _VF_PAGE_CACHE[_ck][1]
                         r = _FakeR()
                     else:
-                        r = _sg.get_session(_tk_vf).get(url, headers=hdr_vf, timeout=14)
+                        r = _sg.request_aman("GET", url, _tk_vf, referer=hdr_vf["Referer"], timeout=15)
                         if getattr(r, "status_code", 0) == 200:
                             try: _VF_PAGE_CACHE[_ck] = (time.time(), r.json())
                             except Exception: pass
@@ -257,7 +258,10 @@ def stream_search_guild(guild_id, keyword, headers, max_hal=3):
                     if hasattr(_sg, "reset_session"):
                         _sg.reset_session(_tk_vf)
                     time.sleep(0.8)
-                    r = _sg.get_session(_tk_vf).get(url, headers=hdr_vf, timeout=14)
+                    r = _sg.request_aman("GET", url, _tk_vf, referer=hdr_vf["Referer"], timeout=15)
+                if r is None:
+                    time.sleep(0.6)
+                    continue
                 _sg.catat_aktivitas_fitur(_tk_vf, "vend_finder")
                 _sg.catat_respons_api(_tk_vf, r.status_code, resp=r)
                 if r.status_code == 200:
