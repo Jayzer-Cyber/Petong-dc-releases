@@ -528,7 +528,7 @@ def _worker_autopost():
                         terkirim_nyata, ket_verif = (bool(msg_id), "OK-Bridge")
                         if terkirim_nyata:
                             cfg["status"] = "sukses"; cfg["last_st"] = "sukses"
-                            cfg["percobaan_gagal"] = 0
+                            cfg["percobaan_gagal"] = 0; ikut_limit = 0
                             cfg["last_message_id"] = msg_id
                             tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN)
                             slowmode_dc = cfg.get("slowmode_terakhir", 0) if cfg.get("slowmode_terakhir", 0) > 0 else cek_slowmode_channel(cfg.get("real_cid", str(ch_id).partition(":")[0]), headers)
