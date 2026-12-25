@@ -1,15 +1,12 @@
 {
-  "version": "7.2.39",
-  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
+  "version": "7.0.61",
+  "changelog": "Perbaikan Anti-401 Browser Fetch Bridge, Anti-Burst pasca-kirim, & update client_build_number 700817.",
   "files": [
+    "main.py",
     "ui_web.py",
     "lisensi.py",
     "engine_autopost.py",
     "api_ekstra.py",
-    "safety_guard.py",
-    "preset_manager.py",
-    "catcher.py",
-    "vend_finder.py",
-    "discord_api.py"
+    "safety_guard.py"
   ]
 }
