@@ -1,5 +1,5 @@
 {
-  "version": "7.0.61",
+  "version": "7.2.39",
   "changelog": "Perbaikan Anti-401 Browser Fetch Bridge, Anti-Burst pasca-kirim, & update client_build_number 700817.",
   "files": [
     "main.py",
