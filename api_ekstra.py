@@ -42,7 +42,7 @@ def _cek_user_me_aman(t):
     if not nama_usr:
         try:
             sg = __import__("safety_guard")
-            r = sg.get_session(t_clean).get("https://discord.com" + "/api/v9/users/" + uid, headers=sg.buat_headers_aman(t_clean), timeout=10)
+            r = None  # Zero-ping anti-revoke 401
             if r.status_code == 200:
                 nama_usr = str(r.json().get("username", "")).strip()
                 if nama_usr:
@@ -157,6 +157,9 @@ def _simpan_status_saklar(st):
 
 def proses_api_submenu(path, body_str):
     data = json.loads(body_str) if isinstance(body_str, str) and body_str.strip() else (body_str if isinstance(body_str, dict) else {})
+    if path == "/api/preset":
+        import preset_manager
+        return preset_manager.proses_preset(data if isinstance(data, dict) else {})
     if path == "/api/bersihkan_duplikat_pesan":
         try:
             import ui_web as _uw_clean
@@ -165,6 +168,7 @@ def proses_api_submenu(path, body_str):
         except Exception:
             pass
         return {"ok": True}
+    if path in ("/api/bridge_pull", "/api/bridge_push"): return handle_bridge_api(path, d if isinstance(d:=data, dict) else {})
     if path == "/api/status_semua_pesan":
         try:
             rd = globals()["_ambil_dir_kerja"]()
@@ -263,7 +267,7 @@ def proses_api_submenu(path, body_str):
             d_in = json.loads(body_str) if body_str else {}
             target_url = str(d_in.get("url") or "").strip()
             if not target_url:
-                u_gh = "https://https://githubusercontent.com/Jayzer-Cyber/Auto-Post-Chanel-DC/main/lisensi_status.json"
+                u_gh = "https://githubusercontent.com/Jayzer-Cyber/Auto-Post-Chanel-DC/main/lisensi_status.json"
                 st_d = json.loads(urllib.request.urlopen(u_gh, context=ssl._create_unverified_context(), timeout=8).read().decode("utf-8", errors="ignore"))
                 target_url = str(st_d.get("maint_bgm_url") or "").strip()
             if not target_url:
@@ -912,6 +916,16 @@ def proses_api_ekstra_v2(path, body_str):
             finally:
                 builtins.input = old_input
                 os.chdir(cwd_lama)
+            sbx_cfg = os.path.join(sbx, "config.json")
+            if os.path.isfile(sbx_cfg) and os.path.getsize(sbx_cfg) > 10:
+                dst_cfg = os.path.join(rd_asli, "config.json")
+                tmp_cfg = dst_cfg + ".tmp"
+                shutil.copy2(sbx_cfg, tmp_cfg)
+                os.replace(tmp_cfg, dst_cfg)
+            dst_pesan_root = os.path.join(rd_asli, "pesan") if os.path.isdir(os.path.join(rd_asli, "pesan")) else rd_asli
+            for it in os.listdir(sbx):
+                if it.startswith(("01_", "02_")) and os.path.isdir(os.path.join(sbx, it)):
+                    shutil.copytree(os.path.join(sbx, it), os.path.join(dst_pesan_root, it), dirs_exist_ok=True)
             teks_out = re.sub(r'\x1b\[[0-9;]*m', '', out_buf.getvalue()).strip()
             ringkas = "\n".join([x.strip() for x in teks_out.splitlines() if x.strip()][-4:])
             return {"ok": True, "msg": ringkas or "Voucher CHID berhasil diterapkan!"}
@@ -1003,7 +1017,9 @@ def proses_api_ekstra_v2(path, body_str):
         if os.path.exists(rd): os.chdir(rd)
         try:
             import sys
-            if rd not in sys.path: sys.path.insert(0, rd)
+            app_dir = os.path.dirname(os.path.abspath(__file__))
+            for _p_sp in (app_dir, rd):
+                if _p_sp and _p_sp not in sys.path: sys.path.insert(0, _p_sp)
             from ui_pesan import salin_pesan_antar_server
             jml = salin_pesan_antar_server(arah=int(data.get("arah", 1)), timpa=bool(data.get("timpa", False)))
             return {"ok": True, "msg": f"✅ Berhasil menyalin {jml} file!"}
@@ -1151,7 +1167,9 @@ def proses_api_ekstra_v2(path, body_str):
         if os.path.exists(rd): os.chdir(rd)
         try:
             import sys
-            if rd not in sys.path: sys.path.insert(0, rd)
+            app_dir = os.path.dirname(os.path.abspath(__file__))
+            for _p_sp in (app_dir, rd):
+                if _p_sp and _p_sp not in sys.path: sys.path.insert(0, _p_sp)
             from ui_pesan import salin_pesan_antar_server
             jml = salin_pesan_antar_server(arah=int(data.get("arah", 1)), timpa=bool(data.get("timpa", False)))
             return {"ok": True, "msg": f"✅ Berhasil menyalin {jml} file!"}
@@ -1334,7 +1352,7 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": False, "msg": "Belum ada file backup .zip di Termux."}
 
     elif path == "/api/tarik_termux_lokal":
-        import urllib.request, tempfile, zipfile
+        import base64, urllib.request, tempfile, zipfile
         rd = globals()["_ambil_dir_kerja"]()
         try:
             req = urllib.request.Request("http://127.0.0.1:18998", data=b"{}", headers={"Content-Type": "application/json"})
@@ -1346,7 +1364,7 @@ def proses_api_ekstra_v2(path, body_str):
             zp = os.path.join(tmp_d, d_res.get("nama", "backup_termux.zip"))
             with open(zp, "wb") as fz:
                 fz.write(base64.b64decode(d_res["zip_b64"]))
-            return _proses_ekstra_api("/api/backup_restore", json.dumps({"path": zp}))
+            return proses_api_ekstra_v2("/api/backup_restore", json.dumps({"path": zp}))
         except Exception as e:
             return {"ok": False, "msg": f"Gagal terhubung ke Termux (18998): {e}"}
 
@@ -1675,3 +1693,56 @@ def _layani_maint_bgm_blob(handler):
             return True
     except Exception: pass
     return False
+
+
+# === HYBRID_AE_BOT_HOOK ===
+try:
+    from bot_official_adapter import cek_bot_resmi as _cek_bot_ae
+    if "_cek_user_me_aman" in globals():
+        _cma_orig = _cek_user_me_aman
+        def _cek_user_me_aman(tok, *a, **kw):
+            t = (tok or "").strip()
+            if t.startswith("Bot "):
+                ok, info = _cek_bot_ae(t)
+                if ok:
+                    return True, info
+            return _cma_orig(tok, *a, **kw)
+except Exception:
+    pass
+# === END_HYBRID_AE_BOT_HOOK ===
+
+
+# === HYBRID_UID_BOT_HOOK ===
+if "_get_uid_token" in globals():
+    _guid_orig = _get_uid_token
+    def _get_uid_token(tok, *a, **kw):
+        t = (tok or "").strip()
+        if t.startswith("Bot "):
+            t = t[4:].strip()
+        return _guid_orig(t, *a, **kw)
+# === END_HYBRID_UID_BOT_HOOK ===
+
+_BR_Q, _BR_R, _BR_L = None, None, __import__("threading").Lock()
+def bridge_http_browser(method, url, token, body=None, w=2.5):
+    import time, uuid; global _BR_Q, _BR_R
+    if not token or str(token).startswith("Bot "): return None
+    j = str(uuid.uuid4())
+    with _BR_L: _BR_Q, _BR_R = {"id": j, "method": method.upper(), "url": url, "token": token, "body": body, "ts": time.time()}, None
+    t0 = time.time()
+    while time.time() - t0 < w:
+        time.sleep(0.12)
+        with _BR_L:
+            if _BR_R and _BR_R.get("id") == j:
+                r = dict(_BR_R); _BR_Q = _BR_R = None; return r
+    with _BR_L:
+        if _BR_Q and _BR_Q.get("id") == j: _BR_Q = None
+    return None
+def handle_bridge_api(p, d):
+    if p == "/api/bridge_push": open(os.path.join(os.path.dirname(__file__),"bridge_debug.log"),"a").write("PUSH: "+str(d)+"\n")
+    import time; global _BR_Q, _BR_R
+    if p == "/api/bridge_pull":
+        with _BR_L: return {"ok": True, "job": _BR_Q if (_BR_Q and time.time()-_BR_Q["ts"]<3.5) else None}
+    if p == "/api/bridge_push":
+        with _BR_L:
+            if _BR_Q and str(d.get("id"))==str(_BR_Q.get("id")): _BR_R = d
+        return {"ok": True}
