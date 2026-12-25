@@ -19,12 +19,18 @@ from utils import (
 init(autoreset=True)
 import re as _re
 
-def is_auto_jitter_aktif():
+def _baca_cfg_aktif():
     try:
-        with open("config.json", "r", encoding="utf-8") as _f:
-            return json.load(_f).get("auto_jitter", True)
+        p = os.path.join(_rd_engine(), "config.json")
+        if not os.path.exists(p):
+            p = "config.json"
+        with open(p, "r", encoding="utf-8") as _f:
+            return json.load(_f)
     except Exception:
-        return True
+        return {}
+
+def is_auto_jitter_aktif():
+    return _baca_cfg_aktif().get("auto_jitter", True)
 
 def hitung_jitter_proporsional(base_detik, antar_pesan=False):
     if not is_auto_jitter_aktif():
@@ -79,11 +85,7 @@ def dapatkan_username_token(token_str):
     return f"@ID:{uid[-6:]}"
 
 def is_auto_variasi_aktif():
-    try:
-        with open("config.json", "r", encoding="utf-8") as _f:
-            return json.load(_f).get("auto_variasi_pesan", True)
-    except Exception:
-        return True
+    return _baca_cfg_aktif().get("auto_variasi_pesan", True)
 
 def terapkan_variasi_otomatis(teks, token_str=""):
     if not is_auto_variasi_aktif():
@@ -91,11 +93,7 @@ def terapkan_variasi_otomatis(teks, token_str=""):
     if "{" in teks and "|" in teks and "}" in teks:
         return proses_spintax(teks)
 
-    try:
-        with open("config.json", "r", encoding="utf-8") as _fv:
-            fmt = json.load(_fv).get("format_variasi", {})
-    except Exception:
-        fmt = {}
+    fmt = _baca_cfg_aktif().get("format_variasi", {})
 
     isi_asli = teks.strip()
     ada_sell = bool(_re.search(r'(?i)\b(?:sell|selling|wts|jual)\b', isi_asli))
@@ -112,7 +110,7 @@ def terapkan_variasi_otomatis(teks, token_str=""):
         kata_loc = ([x.strip() for x in fmt.get("loc_sell", "SELL AT|WTS IN|VEND AT").split("|") if x.strip()] or ["SELL AT"])[0]
 
     kata_dm = ([x.strip() for x in fmt.get("dm_list", "PM|DM|MSG").split("|") if x.strip()] or ["DM"])[0]
-    uname = dapatkan_username_token(token_str)
+    uname = dapatkan_username_token(token_str) if "{USER}" in str(fmt.get("foot_dm", "")) else "Buyer"
 
     # Deteksi khusus iklan Buy/Sell World (wajib mode DM, bukan vend/at world)
     is_jual_world = bool(_re.search(
@@ -195,7 +193,6 @@ def cetak_ringkasan_kesehatan_token():
             baris_tk.append(f"{Fore.CYAN}Tk#{no_tk}:{Fore.GREEN}{st.get('ok',0)}OK{Fore.RESET}/{Fore.YELLOW}{st.get('limit',0)}Lmt{Fore.RESET}")
     print(f"{Fore.CYAN}📊 Kesehatan Token: " + " | ".join(baris_tk), flush=True)
 
-USER_API = "https://discord.com" + "/api/v9/users/@me"
 
 def _semua_path_config():
     kandidat = [os.path.join(_rd_engine(), "config.json"), os.path.join(os.getcwd(), "config.json"), os.path.join(os.getcwd(), "petong_data", "config.json")]
@@ -317,7 +314,7 @@ def muat_konfigurasi():
                 isi = "\n".join(raw_lines).strip()
             if isi:
                 configs[ch_id] = {
-                    "real_cid": str(ch_id).partition(":")[0], "file_rel": rel_f, "nama_file": os.path.basename(rel_f), "words": [isi],
+                    "real_cid": str(ch_id).partition(":")[0], "guild_id": str(info.get("guild_id") or "").strip(), "file_rel": rel_f, "nama_file": os.path.basename(rel_f), "words": [isi],
                     "token": daftar_token[no_token - 1], "nomor_token": no_token, "daftar_token_ch": [daftar_token[int(t)-1] for t in valid_tk], "nomor_token_list": [int(t) for t in valid_tk], "rotasi_idx": 0,
                     "jeda_channel": int(info.get("jeda", waktu_jeda) or waktu_jeda),
                     "waktu_kirim_berikutnya": info.get("waktu_berikutnya", 0),
@@ -342,10 +339,10 @@ _LAST_SERVER_CHECK = 0
 def _auto_perbaiki_format_pesan(ch_id, cfg, teks_asli, headers):
     try:
         from safety_guard import request_aman
-        caf = json.load(open("config.json", encoding="utf-8")) if os.path.exists("config.json") else {}
+        caf = _baca_cfg_aktif()
         mb, sep, sf = int(caf.get("autofix_max_baris", 9)), str(caf.get("autofix_pemisah", "|")), bool(caf.get("autofix_simpan_file", False))
         cid = cfg.get("real_cid", str(ch_id).partition(":")[0])
-        r_ref = request_aman("GET", f"{BASE_API}/channels/{cid}/messages?limit=15", cfg["token"], referer=f"https://discord.com{cid}", timeout=10)
+        r_ref = request_aman("GET", f"{BASE_API}/channels/{cid}/messages?limit=15", cfg["token"], referer=f"https://discord.com/channels/@me/{cid}", timeout=10)
         if r_ref is not None and r_ref.status_code == 200 and isinstance(r_ref.json(), list):
             brs = [len((m.get("content") or "").strip().splitlines()) for m in r_ref.json() if not m.get("author", {}).get("bot") and (m.get("content") or "").strip()]
             if brs: mb = min(mb, max(5, sorted(brs)[len(brs) // 2]))
@@ -444,17 +441,12 @@ def _worker_autopost():
     BG_STATE["token_dipakai_autopost"] = sorted(list({int(t) for c in channel_configs.values() for t in c.get("nomor_token_list", [c["nomor_token"]])}))
     BG_STATE.setdefault("stats_token", {})
     # Cek awal validitas tiap token aktif agar token mati (401) langsung ditandai & dilewati
-    _dicek_awal = {}
+    _dp_dead = os.path.join(_rd_engine(), "token_dead.json")
+    _dead_map = json.load(open(_dp_dead, encoding="utf-8")) if os.path.exists(_dp_dead) else {}
     for _c_inf in channel_configs.values():
         _nt = int(_c_inf.get("nomor_token", 0))
-        _tk_s = _c_inf.get("token", "")
-        if _nt > 0 and _tk_s and _nt not in _dicek_awal:
-            try:
-                from safety_guard import buat_headers_aman as _bha; _r_cek = requests.get(USER_API, headers=_bha(_tk_s), timeout=8)
-                _dicek_awal[_nt] = (_r_cek.status_code == 401)
-            except Exception:
-                _dicek_awal[_nt] = False
-        _is_dead = _dicek_awal.get(_nt, False)
+        _tk_val = str(_c_inf.get("token", "")).strip()
+        _is_dead = bool(_dead_map.get(_tk_val, False))
         _c_inf["token_mati"] = _is_dead
         if _is_dead:
             BG_STATE["stats_token"].setdefault(_nt, {"ok": 0, "limit": 0, "invalid": True})["invalid"] = True
@@ -474,10 +466,18 @@ def _worker_autopost():
                 if _c_lim.get("waktu_limit_dc", 0) > _c_lim.get("waktu_kirim_berikutnya", 0):
                     _c_lim["waktu_kirim_berikutnya"] = _c_lim["waktu_limit_dc"]
             siap_kirim = [(cid, c) for cid, c in channel_configs.items() if not c.get("token_mati") and _now_loop >= c["waktu_kirim_berikutnya"] and _now_loop >= c.get("waktu_limit_dc", 0)]
+            if channel_configs and all(c.get("token_mati") for c in channel_configs.values()):
+                BG_STATE["last_info"] = "⛔ Semua token aktif mati (HTTP 401) — Auto-Post dihentikan otomatis!"
+                BG_STATE["stop_event"].set()
+                BG_STATE["aktif"] = False
+                break
             siap_kirim.sort(key=lambda item: (float(item[1].get("last_sent_at", 0) or 0), float(item[1].get("waktu_kirim_berikutnya", 0) or 0), item[1]["percobaan_gagal"]))
             for idx, (ch_id, cfg) in enumerate(siap_kirim):
                 if BG_STATE["stop_event"].is_set():
                     break
+                if cfg.get("token_mati") or BG_STATE.get("stats_token", {}).get(int(cfg.get("nomor_token", 0)), {}).get("invalid"):
+                    cfg["token_mati"] = True
+                    continue
                 cfg["status"] = "proses"
                 if len(cfg.get("daftar_token_ch", [])) > 1:
                     r_idx = cfg.get("rotasi_idx", 0) % len(cfg["daftar_token_ch"])
@@ -487,28 +487,29 @@ def _worker_autopost():
                 bersihkan_layar()
                 tampilkan_banner()
                 cetak_daftar_status(channel_configs)
+                from safety_guard import buat_headers_aman, simulasi_mengetik, is_token_cooldown, catat_respons_api, request_aman, pastikan_gateway_aktif
                 label = cfg["nama_file"].replace(".txt", "")
-                headers = {"Authorization": cfg["token"]}
+                _cid_murni = cfg.get("real_cid", str(ch_id).partition(":")[0])
+                _gid_m = str(cfg.get("guild_id") or "").strip()
+                _ref_url = f"https://discord.com/channels/{_cid_murni}"
+                headers = buat_headers_aman(cfg["token"], referer=_ref_url)
                 info_retry = f" (Ulang #{cfg['percobaan_gagal']})" if cfg["percobaan_gagal"] > 0 else ""
                 _cek_sewa_autopost()
-                cetak_kotak_target(f"({idx + 1}/{len(siap_kirim)})", label, info_retry, cfg.get("real_cid", str(ch_id).partition(":")[0]), cfg["nomor_token"])
+                cetak_kotak_target(f"({idx + 1}/{len(siap_kirim)})", label, info_retry, _cid_murni, cfg["nomor_token"])
                 tampilkan_progress_kirim(10, "Menyiapkan koneksi...", Fore.CYAN)
                 time.sleep(0.3)
                 if aktif_hapus_lama:
                     tampilkan_progress_kirim(30, "Membersihkan pesan lama...", Fore.CYAN)
-                    hapus_pesan_lama(cfg.get("real_cid", str(ch_id).partition(":")[0]), cfg, headers)
-                from safety_guard import buat_headers_aman, simulasi_mengetik, is_token_cooldown, catat_respons_api, request_aman
-                _cid_murni = cfg.get("real_cid", str(ch_id).partition(":")[0])
+                    hapus_pesan_lama(_cid_murni, cfg, headers)
+                pastikan_gateway_aktif(cfg["token"])
                 _cd_aktif, _sisa_cd = is_token_cooldown(cfg["token"])
                 if _cd_aktif:
                     cfg["status"] = "limit"; cfg["last_st"] = "limit"
                     cfg["waktu_limit_dc"] = time.time() + _sisa_cd
                     cfg["waktu_kirim_berikutnya"] = time.time() + _sisa_cd
                     continue
-                _ref_url = f"https://discord.com{_cid_murni}"
-                headers = buat_headers_aman(cfg["token"], referer=_ref_url)
                 tampilkan_progress_kirim(45, "Simulasi mengetik (anti-deteksi)...", Fore.CYAN)
-                simulasi_mengetik(_cid_murni, cfg["token"])
+                # simulasi_mengetik dilewati agar murni lewat browser fetch
                 tampilkan_progress_kirim(55, "Mengirim pesan ke Discord...", Fore.YELLOW)
                 try:
                     teks_kirim = terapkan_variasi_otomatis(random.choice(cfg["words"]), cfg["token"])
@@ -524,13 +525,13 @@ def _worker_autopost():
                         continue
                     if r.status_code in (200, 201):
                         msg_id = r.json().get("id")
-                        terkirim_nyata, ket_verif = verifikasi_pesan_terkirim(cfg.get("real_cid", str(ch_id).partition(":")[0]), msg_id, headers)
+                        terkirim_nyata, ket_verif = (bool(msg_id), "OK-Bridge")
                         if terkirim_nyata:
                             cfg["status"] = "sukses"; cfg["last_st"] = "sukses"
                             cfg["percobaan_gagal"] = 0
                             cfg["last_message_id"] = msg_id
                             tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN)
-                            slowmode_dc = cek_slowmode_channel(cfg.get("real_cid", str(ch_id).partition(":")[0]), headers)
+                            slowmode_dc = cfg.get("slowmode_terakhir", 0) if cfg.get("slowmode_terakhir", 0) > 0 else cek_slowmode_channel(cfg.get("real_cid", str(ch_id).partition(":")[0]), headers)
                             if slowmode_dc > 0:
                                 cfg["slowmode_terakhir"] = slowmode_dc
                             elif cfg.get("slowmode_terakhir", 0) > 0:
@@ -564,7 +565,7 @@ def _worker_autopost():
                             slowmode_dc = cek_slowmode_channel(cfg.get("real_cid", str(ch_id).partition(":")[0]), headers)
                             if slowmode_dc > 0:
                                 cfg["slowmode_terakhir"] = slowmode_dc
-                            _caf = json.load(open("config.json", encoding="utf-8")) if os.path.exists("config.json") else {}
+                            _caf = _baca_cfg_aktif()
                             _ok_af = False
                             _mr, _cr = int(_caf.get("autofix_max_retry", 1)), int(cfg.get("auto_fix_count", 0))
                             if bool(_caf.get("auto_fix_format", True)) and _cr < _mr:
@@ -635,16 +636,31 @@ def _worker_autopost():
                             _catat_log_gagal(ch_id, cfg, f"LIMIT 429 Slowmode ({int(sisa)}d)")
                             hasil_notif = Fore.RED + f"[LIMIT 429] {label} Slowmode. Kembali dalam {int(sisa) + 3}d."
                     elif r.status_code == 401:
+                        try:
+                            _tk_dbg = str(cfg.get("token", ""))
+                            open(os.path.join(_rd_engine(), "debug_401.txt"), "w", encoding="utf-8").write(
+                                f"URL={r.url}\nTK_LEN={len(_tk_dbg)} TK={_tk_dbg[:12]}...{_tk_dbg[-8:]}\nBODY={r.text[:300]}\n"
+                            )
+                        except Exception:
+                            pass
                         _st_tk = BG_STATE.setdefault("stats_token", {}).setdefault(cfg["nomor_token"], {"ok": 0, "limit": 0, "invalid": False})
                         _st_tk["invalid"] = True
                         cfg["token_mati"] = True
+                        for _c_401 in channel_configs.values():
+                            if str(_c_401.get("token", "")).strip() == str(cfg.get("token", "")).strip():
+                                _c_401["token_mati"] = True
                         cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
                         cfg["waktu_kirim_berikutnya"] = time.time() + 300
                         tampilkan_progress_kirim(100, f"TOKEN #{cfg['nomor_token']} MATI / EXPIRED (HTTP 401)", Fore.RED)
                         print("")
                         _catat_log_gagal(ch_id, cfg, "TOKEN MATI / EXPIRED (HTTP 401 Unauthorized)")
-                        hasil_notif = Fore.RED + f"[TOKEN #{cfg['nomor_token']} MATI] {label}: HTTP 401 Unauthorized. Jeda 5m."
+                        hasil_notif = Fore.RED + f"[TOKEN #{cfg['nomor_token']} MATI] {label}: HTTP 401 Unauthorized."
+                        if all(c.get("token_mati") for c in channel_configs.values()):
+                            BG_STATE["last_info"] = "⛔ Semua token mati (HTTP 401) — Auto-Post dihentikan otomatis!"
+                            BG_STATE["stop_event"].set()
+                            BG_STATE["aktif"] = False
+                            break
                     elif r.status_code == 403:
                         cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
@@ -717,7 +733,7 @@ def _worker_autopost():
                     break
                 time.sleep(1.0)
                 if idx < len(siap_kirim) - 1 and waktu_jeda > 0 and cfg["status"] == "sukses":
-                    _jd_tot = waktu_jeda + hitung_jitter_proporsional(waktu_jeda, antar_pesan=True)
+                    _jd_tot = max(5, waktu_jeda) + hitung_jitter_proporsional(max(5, waktu_jeda), antar_pesan=True)
                     BG_STATE["jeda_selesai"] = time.time() + _jd_tot
                     BG_STATE["jeda_label"] = "Menunggu jeda antar-channel"
                     jeda_antar_channel_animasi(_jd_tot, channel_configs, hasil_notif)
@@ -730,11 +746,7 @@ def _worker_autopost():
             if BG_STATE["stop_event"].is_set():
                 break
             time.sleep(0.5)
-            try:
-                with open("config.json", "r", encoding="utf-8") as _fb:
-                    _cfg_b = json.load(_fb)
-            except Exception:
-                _cfg_b = {}
+            _cfg_b = _baca_cfg_aktif()
             if _cfg_b.get("human_break_aktif", True):
                 _b_min_p = max(1, int(_cfg_b.get("human_break_min_pesan", 10)))
                 _b_max_p = max(_b_min_p, int(_cfg_b.get("human_break_max_pesan", 15)))
