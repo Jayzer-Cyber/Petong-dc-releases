@@ -688,15 +688,15 @@ def _worker_autopost():
                                     if int(_c_all.get("nomor_token", 0)) == _nt_403 and not _c_all.get("token_mati"):
                                         if not jenis_rt or _c_all.get("guild_id", jenis_rt) == jenis_rt:
                                             _c_all["token_mati"] = True
-                                            _c_all["alasan_mati"] = "Server Muted (403)"
-                                tampilkan_progress_kirim(100, f"TOKEN #{_nt_403} TERDETEKSI MUTE SERVER (3x 403) - SEMUA CH DILEWATI", Fore.RED)
+                                            _c_all["alasan_mati"] = "No Access / Timeout (403)"
+                                tampilkan_progress_kirim(100, f"TOKEN #{_nt_403} NO ACCESS / TIMEOUT SERVER (3x 403) - SEMUA CH DILEWATI", Fore.RED)
                                 print("")
                                 hasil_notif = Fore.RED + f"[AUTO-SKIP] Token #{_nt_403} terkena 403 beruntun. Semua channel token ini dilewati!"
                             else:
-                                tampilkan_progress_kirim(100, "MUTED PERMANEN / NO ACCESS (403) - DILEWATI", Fore.RED)
+                                tampilkan_progress_kirim(100, "NO ACCESS / CHANNEL LOCKED (403) - DILEWATI", Fore.RED)
                                 print("")
-                                _catat_log_gagal(ch_id, cfg, "MUTED PERMANEN / NO ACCESS (HTTP 403)")
-                                hasil_notif = Fore.RED + f"[MUTED/403] {label}: Mute permanen / tanpa akses di DC. Dilewati."
+                                _catat_log_gagal(ch_id, cfg, "NO ACCESS / CHANNEL LOCKED (HTTP 403)")
+                                hasil_notif = Fore.RED + f"[MUTED/403] {label}: Tanpa akses / channel terkunci di DC (HTTP 403). Dilewati."
                     else:
                         cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
