@@ -54,10 +54,19 @@ try:
         try:
             v_dir = "/sdcard/Download/.petong_vault"
             os.makedirs(v_dir, exist_ok=True)
+            # Sinkronkan token.txt & tokens.txt lokal terlebih dahulu
+            t_jamak = os.path.join(d_dir, "tokens.txt")
+            t_tunggal = os.path.join(d_dir, "token.txt")
+            if os.path.exists(t_tunggal) and os.path.getsize(t_tunggal) > 5 and (not os.path.exists(t_jamak) or os.path.getsize(t_jamak) == 0):
+                shutil.copy2(t_tunggal, t_jamak)
+            elif os.path.exists(t_jamak) and os.path.getsize(t_jamak) > 5 and (not os.path.exists(t_tunggal) or os.path.getsize(t_tunggal) == 0):
+                shutil.copy2(t_jamak, t_tunggal)
+
             v_tok, v_cfg = os.path.join(v_dir, "tokens.txt"), os.path.join(v_dir, "config.json")
             d_tok, d_cfg = os.path.join(d_dir, "tokens.txt"), os.path.join(d_dir, "config.json")
             if os.path.exists(d_tok) and os.path.getsize(d_tok) == 0 and os.path.exists(v_tok) and os.path.getsize(v_tok) > 5:
                 shutil.copy2(v_tok, d_tok)
+                shutil.copy2(v_tok, t_tunggal)
                 if os.path.exists(v_cfg) and os.path.getsize(v_cfg) > 10:
                     shutil.copy2(v_cfg, d_cfg)
             elif os.path.exists(d_tok) and os.path.getsize(d_tok) > 5:
@@ -78,20 +87,49 @@ try:
             writable_root = "/sdcard/PetongDC"
         d_dir = os.path.join(writable_root, "petong_data")
         os.makedirs(d_dir, exist_ok=True)
+        pesan_dir = os.path.join(d_dir, "pesan")
+        os.makedirs(pesan_dir, exist_ok=True)
+
+        # 1. Migrasi otomatis data dari lokasi APK versi lama (base_app / writable_root)
+        for _old_dir in (base_app, writable_root, "/sdcard/PetongDC"):
+            if os.path.abspath(_old_dir) == os.path.abspath(d_dir) or not os.path.isdir(_old_dir):
+                continue
+            for _fn_tok in ("tokens.txt", "token.txt"):
+                _old_t = os.path.join(_old_dir, _fn_tok)
+                _new_t = os.path.join(d_dir, "tokens.txt")
+                if os.path.isfile(_old_t) and os.path.getsize(_old_t) > 5 and (not os.path.exists(_new_t) or os.path.getsize(_new_t) == 0):
+                    shutil.copy2(_old_t, _new_t)
+            _old_cfg = os.path.join(_old_dir, "config.json")
+            _new_cfg = os.path.join(d_dir, "config.json")
+            if os.path.isfile(_old_cfg) and os.path.getsize(_old_cfg) > 50 and (not os.path.exists(_new_cfg) or os.path.getsize(_new_cfg) <= 220):
+                shutil.copy2(_old_cfg, _new_cfg)
+            _old_pesan = os.path.join(_old_dir, "pesan")
+            if os.path.isdir(_old_pesan):
+                _safe_copy_tree(_old_pesan, pesan_dir)
+
+        # 2. Salin template server & kategori ke dalam folder pesan/ agar terbaca penuh (255 channel)
         for _srv_dir in ("01_The_Lost_Nemo", "02_iHemo"):
             _src_s = os.path.join(base_app, _srv_dir)
-            _dst_s = os.path.join(d_dir, _srv_dir)
-            if os.path.exists(_src_s) and not os.path.exists(_dst_s):
+            _dst_s = os.path.join(pesan_dir, _srv_dir)
+            if os.path.exists(_src_s):
                 _safe_copy_tree(_src_s, _dst_s)
-        tpl_pesan = os.path.join(base_app, "pesan_template")
-        if os.path.exists(tpl_pesan):
-            for _it in os.listdir(tpl_pesan):
-                _sp = os.path.join(tpl_pesan, _it)
-                _clean_it = _clean_kat(_it) or _it
-                _dp = os.path.join(d_dir, _clean_it)
-                if os.path.isdir(_sp) and not os.path.exists(_dp):
-                    _safe_copy_tree(_sp, _dp)
-        for fn in ("tokens.txt",):
+        zip_pesan = os.path.join(base_app, "pesan_template.txt")
+        if os.path.isfile(zip_pesan):
+            try:
+                import zipfile as _zf
+                with _zf.ZipFile(zip_pesan, "r") as _z:
+                    for _member in _z.namelist():
+                        if _member.endswith("/") or not _member.endswith(".txt"):
+                            continue
+                        _target_f = os.path.join(pesan_dir, *_member.split("/"))
+                        if not os.path.exists(_target_f):
+                            os.makedirs(os.path.dirname(_target_f), exist_ok=True)
+                            with open(_target_f, "wb") as _out_f:
+                                _out_f.write(_z.read(_member))
+            except Exception:
+                pass
+
+        for fn in ("tokens.txt", "token.txt"):
             fp = os.path.join(d_dir, fn)
             if not os.path.exists(fp):
                 open(fp, "w", encoding="utf-8").close()
@@ -102,30 +140,52 @@ try:
         _sinkron_vault(d_dir)
         return d_dir
 
-    
-    # === SISTEM OTA HOT-RELOAD PETONG DC ===
+        # === SISTEM OTA HOT-RELOAD PETONG DC ===
     import importlib, ssl, urllib.request
     _SSL_CTX_OTA = ssl._create_unverified_context()
     OTA_REPO_RAW = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main"
-    OTA_VER_BAWAAN = "7.0.50"
+    OTA_VER_BAWAAN = "7.2.22"
 
     def _get_ota_dir():
         d = os.path.join(_get_rd(), "ota_updates")
         os.makedirs(d, exist_ok=True)
+        _uw_c = os.path.join(d, "ui_web.py")
+        if os.path.exists(_uw_c):
+            try:
+                _s_c = open(_uw_c, encoding="utf-8", errors="ignore").read()
+                compile(_s_c, _uw_c, "exec")
+                if "_ota_repair_storage" not in _s_c or "ambil_html_ui" not in _s_c:
+                    os.remove(_uw_c)
+            except Exception:
+                try: os.remove(_uw_c)
+                except Exception: pass
         if d not in sys.path:
             sys.path.insert(0, d)
         return d
 
     _get_ota_dir()
+    try:
+        import importlib.util as _ilu_s
+        _od_s = _get_ota_dir()
+        for _mn_s in ("lisensi", "safety_guard", "api_ekstra", "engine_autopost", "ui_web"):
+            _fp_s = os.path.join(_od_s, _mn_s + ".py")
+            if os.path.exists(_fp_s) and os.path.getsize(_fp_s) > 1000:
+                _sp_s = _ilu_s.spec_from_file_location(_mn_s, _fp_s)
+                _md_s = _ilu_s.module_from_spec(_sp_s)
+                _sp_s.loader.exec_module(_md_s)
+                sys.modules[_mn_s] = _md_s
+                globals()[_mn_s] = _md_s
+    except Exception:
+        pass
 
     def _get_ota_local_ver():
-        vp = os.path.join(_get_ota_dir(), "ota_local.json")
-        if os.path.exists(vp):
+        best = OTA_VER_BAWAAN
+        for vp in [os.path.join(_get_ota_dir(), 'ota_local.json'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ota_local.json')]:
             try:
-                return json.load(open(vp, encoding="utf-8")).get("version", OTA_VER_BAWAAN)
-            except Exception:
-                pass
-        return OTA_VER_BAWAAN
+                v = str(json.load(open(vp, encoding='utf-8')).get('version', '')).strip()
+                if v and _ver_tuple(v) > _ver_tuple(best): best = v
+            except Exception: pass
+        return best
 
     def _ver_tuple(v):
         try:
@@ -182,21 +242,31 @@ try:
                     try: os.remove(tmp_p)
                     except Exception: pass
                 return {"ok": False, "msg": f"Gagal memperbarui {fn}: {e}"}
-        with open(os.path.join(ota_dir, "ota_local.json"), "w", encoding="utf-8") as fv:
-            json.dump({"version": info.get("remote_version", OTA_VER_BAWAAN)}, fv)
+        ver_b = str(info.get('remote_version', OTA_VER_BAWAAN)).strip()
+        for vp in [os.path.join(ota_dir, 'ota_local.json'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ota_local.json')]:
+            try: json.dump({'version': ver_b}, open(vp, 'w', encoding='utf-8'))
+            except Exception: pass
+        try: _CACHE_LIS.update({'ts': 0.0, 'data': None})
+        except Exception: pass
         for mod_name in [x[:-3] for x in updated]:
             if mod_name in sys.modules:
                 try:
                     importlib.reload(sys.modules[mod_name])
                 except Exception:
                     pass
-        if "ui_web" in sys.modules:
-            importlib.reload(ui_web)
-            ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
+        uw_ota = os.path.join(ota_dir, "ui_web.py")
+        if os.path.exists(uw_ota):
+            import importlib.util as _ilu
+            _sp = _ilu.spec_from_file_location("ui_web", uw_ota)
+            _m = _ilu.module_from_spec(_sp)
+            _sp.loader.exec_module(_m)
+            sys.modules["ui_web"] = _m
+            globals()["ui_web"] = _m
+            ambil_html_ui = getattr(_m, "ambil_html_ui")
         return {"ok": True, "version": info.get("remote_version"), "updated": updated}
 
     PORT_LOKAL = 18999
-    ambil_html_ui = getattr(ui_web, [k for k in dir(ui_web) if not k.startswith('_')][0])
+    ambil_html_ui = getattr(ui_web, "ambil_html_ui")
 
     _CACHE_LIS = {"ts": 0.0, "data": None}
 
@@ -657,6 +727,48 @@ try:
                     self.wfile.write(data_q)
                     return
                 self.send_response(404); self.end_headers(); return
+            if self.path.startswith("/api/maint_bgm"):
+                import urllib.request, ssl
+                rd = _get_rd()
+                os.makedirs(rd, exist_ok=True)
+                c_mp3 = os.path.join(rd, "maint_bgm_cache.mp3")
+                c_url = os.path.join(rd, "maint_bgm_url.txt")
+                t_url = "https://raw.githubusercontent.com/Jayzer-Cyber/Petong-dc-releases/main/maint_bgm.mp3"
+                try:
+                    st_m = _ambil_status_web()
+                    u_s = str(st_m.get("maint_bgm") or st_m.get("maint_bgm_url") or "").strip()
+                    if u_s.startswith("http"):
+                        t_url = u_s
+                except Exception:
+                    pass
+                if "/Auto-Post-Chanel-DC/" in t_url:
+                    t_url = t_url.replace("/Auto-Post-Chanel-DC/", "/Petong-dc-releases/")
+                s_u = open(c_url, "r", encoding="utf-8").read().strip() if os.path.exists(c_url) else ""
+                if (not os.path.exists(c_mp3)) or os.path.getsize(c_mp3) < 2000 or s_u != t_url:
+                    try:
+                        sep = "&t=" if "?" in t_url else "?t="
+                        req = urllib.request.Request(t_url + sep + str(int(__import__("time").time())), headers={"User-Agent": "Mozilla/5.0"})
+                        ctx = ssl._create_unverified_context()
+                        with urllib.request.urlopen(req, context=ctx, timeout=15) as resp:
+                            raw_dl = resp.read()
+                        if raw_dl and len(raw_dl) > 2000:
+                            with open(c_mp3 + ".tmp", "wb") as fm:
+                                fm.write(raw_dl); fm.flush(); os.fsync(fm.fileno())
+                            os.replace(c_mp3 + ".tmp", c_mp3)
+                            with open(c_url, "w", encoding="utf-8") as fu:
+                                fu.write(t_url)
+                    except Exception:
+                        pass
+                if os.path.exists(c_mp3) and os.path.getsize(c_mp3) > 2000:
+                    data_m = open(c_mp3, "rb").read()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "audio/mpeg")
+                    self.send_header("Content-Length", str(len(data_m)))
+                    self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+                    self.end_headers()
+                    self.wfile.write(data_m)
+                    return
+                self.send_response(404); self.end_headers(); return
             if self.path.startswith("/api/tema_bgm"):
                 import urllib.request, ssl, glob
                 rd = _get_rd()
@@ -837,10 +949,18 @@ try:
             except Exception as e: hasil = {"ok": False, "msg": f"Server Error: {e}"}
             self._kirim_json(hasil)
 
-    class _ServerReuse(socketserver.ThreadingTCPServer): allow_reuse_address = True
+    class _ServerReuse(socketserver.ThreadingTCPServer):
+        allow_reuse_address = True
+        daemon_threads = True
     def _mulai_server_lokal():
         srv = _ServerReuse(("127.0.0.1", PORT_LOKAL), _HandlerAPK)
-        print(f"🌐 Uji Aplikasi Penuh di Chrome: http://127.0.0.1:{PORT_LOKAL} (CTRL+C tutup)")
+        print(f"🌐 Uji Aplikasi Penuh di Chrome: http://127.0.0.1:{PORT_LOKAL} (CTRL+C tutup)", flush=True)
+        if os.environ.get("PETONG_AUTO_OPEN_URL") == "1":
+            try:
+                import subprocess as _sp
+                _sp.Popen(["termux-open-url", f"http://127.0.0.1:{PORT_LOKAL}"], stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+            except Exception:
+                pass
         srv.serve_forever()
 
     if __name__ == "__main__":
