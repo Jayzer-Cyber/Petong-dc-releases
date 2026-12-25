@@ -256,7 +256,7 @@ def _proses_remote_command(tok, cid, sender_id, konten):
         try:
             from sniper_core import muat_watchlist, simpan_watchlist
             bagian = teks_asli.split()
-            if len(bagian) >= 2 and bagian.lower() == "list":
+            if len(bagian) >= 2 and bagian[1].lower() == "list":
                 wl = muat_watchlist()
                 if not wl: balas = "📭 Watchlist kosong."
                 elif isinstance(wl, dict):
@@ -265,14 +265,14 @@ def _proses_remote_command(tok, cid, sender_id, konten):
                 else:
                     _salin_clipboard_aman(", ".join([str(x.get('item', x)) if isinstance(x, dict) else str(x) for x in wl]))
                     balas = "🎯 **WATCHLIST** *(disalin ke clipboard)*:\n" + "\n".join([f"• **{x.get('item', x)}**: `{x.get('max_price', x.get('harga', '-'))}` WL" if isinstance(x, dict) else f"• **{x}**" for x in wl])
-            elif len(bagian) >= 4 and bagian.lower() == "add":
+            elif len(bagian) >= 4 and bagian[1].lower() == "add":
                 item, harga = " ".join(bagian[2:-1]).strip(), int(bagian[-1])
                 wl = muat_watchlist()
                 if isinstance(wl, dict): wl[item] = harga
                 else: wl.append({"item": item, "max_price": harga})
                 simpan_watchlist(wl); _salin_clipboard_aman(item)
                 balas = f"✅ Ditambah: **{item}** (`{harga}` WL)\n📋 *{item}* otomatis disalin ke clipboard!"
-            elif len(bagian) >= 3 and bagian.lower() == "del":
+            elif len(bagian) >= 3 and bagian[1].lower() == "del":
                 ih = " ".join(bagian[2:]).strip().lower()
                 wl = muat_watchlist()
                 if isinstance(wl, dict):
@@ -374,8 +374,8 @@ def _proses_remote_command(tok, cid, sender_id, konten):
             isi = _baca_clipboard_sistem()
             balas = f"📋 **Isi Clipboard:**\n```\n{isi[:1800]}\n```" if isi else "⚠️ Clipboard kosong / `termux-api` belum aktif."
         else:
-            ok = _salin_clipboard_aman(bagian.strip())
-            balas = f"✅ {'Tersalin ke clipboard!' if ok else 'Gagal akses clipboard.'}:\n`{bagian.strip()[:250]}`"
+            ok = _salin_clipboard_aman(bagian[1].strip())
+            balas = f"✅ {'Tersalin ke clipboard!' if ok else 'Gagal akses clipboard.'}:\n`{bagian[1].strip()[:250]}`"
     else:
         return False
 
@@ -406,7 +406,24 @@ def _auto_reply_dm(tok, cid, konten):
     r = request_aman("POST", f"{BASE_API}/channels/{cid}/messages", tok, referer=f"{WEB_CH}/@me/{cid}", json={"content": teks_balas}, timeout=12)
     return r is not None and r.status_code in (200, 201)
 
+
+def _is_token_dead(tok):
+    try:
+        dp = os.path.join(_CATCHER_RD, "token_dead.json")
+        if not os.path.exists(dp):
+            return False
+        data = json.load(open(dp, encoding="utf-8"))
+        if isinstance(data, dict):
+            return bool(data.get(tok) or data.get(str(tok).strip()))
+        if isinstance(data, list):
+            return str(tok).strip() in {str(x).strip() for x in data}
+    except Exception:
+        return False
+    return False
+
 def _cek_dm(idx, tok, uid, uname, wh, hp):
+    if _is_token_dead(tok):
+        return
     r = request_aman("GET", f"{BASE_API}/users/@me/channels", tok, timeout=10)
     if r is None or r.status_code != 200 or not isinstance(r.json(), list):
         return
@@ -457,7 +474,7 @@ def _cek_dm(idx, tok, uid, uname, wh, hp):
             pengirim, konten = auth.get("username", "User"), msg.get("content") or "[Lampiran / Embed]"
             if _proses_remote_command(tok, cid, str(auth.get("id", "")), konten):
                 continue
-            CATCHER_STATE["total_tertangkap"] += 1; CATCHER_STATE.setdefault("riwayat", []).insert(0, f"[{time.strftime('%H:%M')}] {tipe} ({pengirim}): {isi[:55]}"); del CATCHER_STATE["riwayat"][20:]
+            CATCHER_STATE["total_tertangkap"] += 1; CATCHER_STATE.setdefault("riwayat", []).insert(0, f"[{time.strftime('%H:%M')}] DM ({pengirim}): {konten[:55]}"); del CATCHER_STATE["riwayat"][20:]
             _dibalas = _auto_reply_dm(tok, cid, konten)
             _asal_dm = "Direct Message (DM • Auto-Replied)" if _dibalas else "Direct Message (DM)"
             _kirim_webhook(wh, "DM MASUK", f"Token #{idx} ({uname})", pengirim, konten, f"{WEB_CH}/@me/{cid}/{lmid}", _asal_dm)
@@ -465,6 +482,8 @@ def _cek_dm(idx, tok, uid, uname, wh, hp):
                 _kirim_notif_hp(f"DM Masuk ({uname})", f"{pengirim}: {konten[:80]}")
 
 def _cek_mention(idx, tok, uid, uname, wh, hp):
+    if _is_token_dead(tok):
+        return
     r = request_aman("GET", f"{BASE_API}/users/@me/mentions?limit=5", tok, timeout=10)
     if r is None or r.status_code != 200 or not isinstance(r.json(), list) or not r.json():
         return
@@ -488,7 +507,7 @@ def _cek_mention(idx, tok, uid, uname, wh, hp):
             continue
         pengirim, konten = auth.get("username", "User"), msg.get("content") or "[Mention / Reply]"
         gid, cid = msg.get("guild_id", "@me"), msg.get("channel_id", "")
-        CATCHER_STATE["total_tertangkap"] += 1; CATCHER_STATE.setdefault("riwayat", []).insert(0, f"[{time.strftime('%H:%M')}] {tipe} ({pengirim}): {isi[:55]}"); del CATCHER_STATE["riwayat"][20:]
+        CATCHER_STATE["total_tertangkap"] += 1; CATCHER_STATE.setdefault("riwayat", []).insert(0, f"[{time.strftime('%H:%M')}] MENTION ({pengirim}): {konten[:55]}"); del CATCHER_STATE["riwayat"][20:]
         _kirim_webhook(wh, "MENTION / REPLY", f"Token #{idx} ({uname})", pengirim, konten, f"{WEB_CH}/{gid}/{cid}/{mid}", f"Channel ID: `{cid}`")
         if hp:
             _kirim_notif_hp(f"Mention ({uname})", f"{pengirim}: {konten[:80]}")
@@ -499,13 +518,17 @@ def _worker_catcher():
             cfg = _baca_config()
             if not cfg.get("catcher_aktif", False):
                 break
-            wh, hp, iv = cfg.get("webhook_catcher", "").strip(), cfg.get("notif_hp_catcher", True), max(15, int(cfg.get("interval_catcher", 25)))
+            wh, hp, iv = cfg.get("webhook_catcher", "").strip(), cfg.get("notif_hp_catcher", True), max(35, int(cfg.get("interval_catcher", 40)))
             semua_tok = _baca_tokens()
             pilih_tok_cfg = cfg.get("catcher_token_nums", [])
+            _dp_dead = os.path.join(_CATCHER_RD, "token_dead.json")
+            _dead_map = json.load(open(_dp_dead, encoding="utf-8")) if os.path.exists(_dp_dead) else {}
             for idx, tok in enumerate(semua_tok, 1):
                 if CATCHER_STATE["stop_event"].is_set():
                     break
                 if pilih_tok_cfg and idx not in pilih_tok_cfg:
+                    continue
+                if _dead_map.get(tok.strip(), False):
                     continue
                 if is_token_terkunci(tok)[0] or is_token_cooldown(tok)[0]:
                     continue
@@ -522,7 +545,7 @@ def _worker_catcher():
                 if CATCHER_STATE["stop_event"].wait(1.8):
                     break
             bersihkan_memori_ringan()
-            CATCHER_STATE["stop_event"].wait(iv)
+            CATCHER_STATE["stop_event"].wait(iv + __import__("random").uniform(3.0, 8.0))
     finally:
         CATCHER_STATE["aktif"] = False
 
@@ -545,7 +568,7 @@ def menu_catcher():
     from menu import garis_atas, garis_tengah, garis_bawah, cetak_baris
     while True:
         cfg = _baca_config()
-        aktif, wh, hp, iv = cfg.get("catcher_aktif", False), cfg.get("webhook_catcher", ""), cfg.get("notif_hp_catcher", True), cfg.get("interval_catcher", 25)
+        aktif, wh, hp, iv = cfg.get("catcher_aktif", False), cfg.get("webhook_catcher", ""), cfg.get("notif_hp_catcher", True), max(35, int(cfg.get("interval_catcher", 40)))
         bersihkan_layar()
         tampilkan_banner()
         garis_atas("📩 DM & MENTION CATCHER (NOTIFIKASI PEMBELI)")
