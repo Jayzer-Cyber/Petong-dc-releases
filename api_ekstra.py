@@ -1462,6 +1462,13 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": False, "msg": "Key tidak valid"}
 
     elif path == "/api/hapus_log":
+        _rd_lg = (globals().get("_ambil_dir_kerja") or (lambda: os.getcwd()))()
+        for _d_lg in {_rd_lg, os.getcwd(), os.path.join(_rd_lg, "petong_data"), os.path.join(os.getcwd(), "petong_data")}:
+            for _f_lg in ("log_gagal.txt", "gagal.log", "error.log", "autopost.log"):
+                _p_lg = os.path.join(_d_lg, _f_lg)
+                if os.path.exists(_p_lg):
+                    try: open(_p_lg, "w", encoding="utf-8").close()
+                    except Exception: pass
         try:
             from bg_state import BG_STATE as _BGS
             for _k in ("log", "riwayat", "log_aktif", "gagal_list", "log_gagal"):
