@@ -559,7 +559,7 @@ function applyVideoTema(v){
     }else if(/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(v)){
       inner.innerHTML=`<img src="/api/tema_video?v=${encodeURIComponent(v)}" style="width:100%;height:205px;aspect-ratio:16/9;object-fit:cover;border-radius:11px;display:block;background:#000">`;
     }else{
-      inner.innerHTML=`<video id="vidTema" src="/api/tema_video?v=${encodeURIComponent(v)}" controls autoplay loop muted playsinline onseeking="if(this.currentTime>0.5)this.dataset.targetSeek=this.currentTime;" onplay="if(this.dataset.targetSeek){let t=parseFloat(this.dataset.targetSeek);this.dataset.targetSeek=\"\";if(Math.abs(this.currentTime-t)>1.5)this.currentTime=t;}if(!this.muted&&this.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();" onvolumechange="if(!this.muted&&this.volume>0){if(window._pauseBgmForVid)window._pauseBgmForVid();}else{if(window._resumeBgmFromVid)window._resumeBgmFromVid();}" onclick="if(this.muted){this.muted=false;this.volume=1;}" style="width:100%;height:205px;aspect-ratio:16/9;object-fit:cover;border-radius:11px;display:block;background:#000"></video>`;
+      inner.innerHTML=`<video id="vidTema" controls autoplay loop muted playsinline preload="auto" onseeking="if(this.currentTime>0.5)this.dataset.targetSeek=this.currentTime;" onplay="if(this.dataset.targetSeek){let t=parseFloat(this.dataset.targetSeek);this.dataset.targetSeek=\"\";if(Math.abs(this.currentTime-t)>1.5)this.currentTime=t;}if(!this.muted&&this.volume>0&&window._pauseBgmForVid)window._pauseBgmForVid();" onvolumechange="if(!this.muted&&this.volume>0){if(window._pauseBgmForVid)window._pauseBgmForVid();}else{if(window._resumeBgmFromVid)window._resumeBgmFromVid();}" onclick="if(this.muted){this.muted=false;this.volume=1;}" style="width:100%;height:205px;aspect-ratio:16/9;object-fit:cover;border-radius:11px;display:block;background:#000"></video>`;let _vEl=document.getElementById("vidTema");if(_vEl){fetch("/api/tema_video?v="+encodeURIComponent(v)).then(r=>r.ok?r.blob():null).then(b=>{if(b&&_vEl){if(_vEl.dataset.blobUrl)try{URL.revokeObjectURL(_vEl.dataset.blobUrl)}catch(e){}let u=URL.createObjectURL(b);_vEl.dataset.blobUrl=u;_vEl.src=u;_vEl.play().catch(()=>{});}}).catch(()=>{if(_vEl)_vEl.src="/api/tema_video?v="+encodeURIComponent(v);});}
     }
   }
   let _showV=(!window._activeTab||window._activeTab==='post');
@@ -1466,7 +1466,7 @@ async function cekOtaOtomatis(){
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
     if(window._IS_MAINT_MODE)return;
-    const _modVer='7.2.41';
+    const _modVer='7.2.42';
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
     const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
