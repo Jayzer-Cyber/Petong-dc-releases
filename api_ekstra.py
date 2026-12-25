@@ -1723,7 +1723,7 @@ if "_get_uid_token" in globals():
 # === END_HYBRID_UID_BOT_HOOK ===
 
 _BR_Q, _BR_R, _BR_L = None, None, __import__("threading").Lock()
-def bridge_http_browser(method, url, token, body=None, w=2.5):
+def bridge_http_browser(method, url, token, body=None, w=8.0):
     import time, uuid; global _BR_Q, _BR_R
     if not token or str(token).startswith("Bot "): return None
     j = str(uuid.uuid4())
@@ -1741,7 +1741,7 @@ def handle_bridge_api(p, d):
     if p == "/api/bridge_push": open(os.path.join(os.path.dirname(__file__),"bridge_debug.log"),"a").write("PUSH: "+str(d)+"\n")
     import time; global _BR_Q, _BR_R
     if p == "/api/bridge_pull":
-        with _BR_L: return {"ok": True, "job": _BR_Q if (_BR_Q and time.time()-_BR_Q["ts"]<3.5) else None}
+        with _BR_L: return {"ok": True, "job": _BR_Q if (_BR_Q and time.time()-_BR_Q["ts"]<9.0) else None}
     if p == "/api/bridge_push":
         with _BR_L:
             if _BR_Q and str(d.get("id"))==str(_BR_Q.get("id")): _BR_R = d
