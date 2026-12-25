@@ -1,3 +1,4 @@
+import random
 from ui_input import input_menyatu as input_frame_vf, reset_frame_input
 from ui_input import input_menyatu as input_frame_vf, reset_frame_input
 from ui_input import input_menyatu, reset_frame_input
@@ -87,12 +88,16 @@ def load_cfg():
     except Exception: return {"channels": {}}
 
 def load_tokens():
-    if not os.path.exists(TOKEN_PATH): return []
-    return [l.strip() for l in open(TOKEN_PATH, encoding="utf-8") if l.strip()]
+    for fn in ("tokens.txt", "token.txt"):
+        p = os.path.join(POST_DC_DIR, fn)
+        if os.path.exists(p) and os.path.getsize(p) > 5:
+            return [l.strip().strip('"').strip("'") for l in open(p, encoding="utf-8") if l.strip()]
+    return []
 
 def get_headers(tokens, token_ke=1):
-    idx = max(0, min(int(token_ke) - 1, len(tokens) - 1))
-    return {"Authorization": tokens[idx], "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    raw_k = token_ke[0] if isinstance(token_ke, list) and token_ke else token_ke
+    idx = max(0, min(int(raw_k) - 1, len(tokens) - 1))
+    return __import__("safety_guard").buat_headers_aman(tokens[idx])
 
 def get_kategori_list():
     cfg = load_cfg()
@@ -134,24 +139,90 @@ def buat_min_snowflake(hari_scan=7):
     ms_discord = int(batas.timestamp() * 1000) - 1420070400000
     return str(max(0, ms_discord) << 22)
 
-def deteksi_guild_ids(targets, tokens):
+_VF_GUILD_CACHE = {}
+def _load_vf_cache_disk():
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vf_guild_cache.json")
+    try:
+        if os.path.exists(p):
+            return json.load(open(p, encoding="utf-8"))
+    except Exception:
+        pass
+    return {}
+
+def _save_vf_cache_disk(d):
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vf_guild_cache.json")
+    try:
+        with open(p + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(d, f); f.flush(); os.fsync(f.fileno())
+        os.replace(p + ".tmp", p)
+    except Exception:
+        pass
+
+def deteksi_guild_ids(cfg, tokens):
+    sg = __import__("safety_guard")
     guild_map = {}
-    srv_dicek = set()
-    for cid, inf in targets:
-        _raw_tk = inf.get("token_ke", 1); tk = _raw_tk[0] if isinstance(_raw_tk, list) and _raw_tk else _raw_tk
-        srv_key = (tk, str(inf.get("file", "")).split("/")[0])
-        if srv_key in srv_dicek:
+    disk_c = _load_vf_cache_disk()
+    srv_ok = set()
+    srv_coba = {}
+    if isinstance(cfg, list):
+        items_iter = []
+        for x in cfg:
+            if isinstance(x, (tuple, list)) and len(x) >= 2 and isinstance(x[1], dict):
+                items_iter.append((str(x[0]), x[1]))
+            elif isinstance(x, dict):
+                items_iter.append((str(x.get("real_cid") or x.get("cid") or x.get("id") or ""), x))
+    else:
+        items_iter = list((cfg.get("channels", {}) if isinstance(cfg, dict) else {}).items())
+    for ch_key, inf in items_iter:
+        if not isinstance(inf, dict):
             continue
-        srv_dicek.add(srv_key)
+        cid = str(inf.get("real_cid") or str(ch_key).split(":")[0]).strip()
+        if not cid.isdigit():
+            continue
+        raw_tk = inf.get("token_ke") or inf.get("tokens") or 1
+        tk_list = raw_tk if isinstance(raw_tk, list) else [raw_tk]
+        tk = int(tk_list[0]) if tk_list and str(tk_list[0]).isdigit() else 1
+        if tk < 1 or tk > len(tokens):
+            tk = 1
+        srv_name = str(inf.get("file", "")).split("/")[0] or "default"
+        srv_key = (tk, srv_name)
+        disk_key = f"{tk}:{srv_name}"
+        if srv_key in srv_ok:
+            continue
+        if disk_key in disk_c and str(disk_c[disk_key]).isdigit():
+            gid = str(disk_c[disk_key])
+            _VF_GUILD_CACHE[srv_key] = gid
+            guild_map[gid] = tk
+            srv_ok.add(srv_key)
+            continue
+        if srv_key in _VF_GUILD_CACHE:
+            guild_map[_VF_GUILD_CACHE[srv_key]] = tk
+            srv_ok.add(srv_key)
+            continue
+        # Maksimal 2 percobaan per server agar tidak spam endpoint /channels
+        if srv_coba.get(srv_key, 0) >= 2:
+            continue
+        srv_coba[srv_key] = srv_coba.get(srv_key, 0) + 1
         try:
-            r = requests.get(f"{API_V9}/channels/{cid}", headers=get_headers(tokens, tk), timeout=10)
-            if r.status_code == 200:
-                gid = r.json().get("guild_id")
-                if gid and gid not in guild_map:
+            t_str = tokens[tk - 1]
+            time.sleep(1.2)
+            r = sg.get_session(t_str).get(f"{API_V9}/channels/{cid}", headers=sg.buat_headers_aman(t_str), timeout=10)
+            if r.status_code == 401:
+                sg.tandai_token_mati_401(t_str, True)
+                break
+            elif r.status_code == 200:
+                gid = str(r.json().get("guild_id") or "")
+                if gid.isdigit():
+                    _VF_GUILD_CACHE[srv_key] = gid
+                    disk_c[disk_key] = gid
+                    _save_vf_cache_disk(disk_c)
                     guild_map[gid] = tk
+                    srv_ok.add(srv_key)
         except Exception:
             pass
     return guild_map
+
+_VF_PAGE_CACHE = {}
 
 def stream_search_guild(guild_id, keyword, headers, max_hal=3):
     q_enc = urllib.parse.quote(keyword)
@@ -164,7 +235,31 @@ def stream_search_guild(guild_id, keyword, headers, max_hal=3):
         sukses = False
         for _ in range(3):
             try:
-                r = requests.get(url, headers=headers, timeout=12)
+                _sg = __import__("safety_guard")
+                _tk_vf = headers.get("Authorization", "")
+                _sg.tunggu_jeda_lintas_fitur(_tk_vf, fitur_sekarang="vend_finder", min_jeda=1.5)
+                time.sleep(random.uniform(1.1, 2.0))
+                hdr_vf = dict(headers)
+                hdr_vf["Referer"] = "https://discord.com/channels/" + str(guild_id)
+                try:
+                    _ck = (str(guild_id), keyword.lower(), offset)
+                    if _ck in _VF_PAGE_CACHE and (time.time() - _VF_PAGE_CACHE[_ck][0]) < 90:
+                        class _FakeR:
+                            status_code = 200
+                            def json(self): return _VF_PAGE_CACHE[_ck][1]
+                        r = _FakeR()
+                    else:
+                        r = _sg.get_session(_tk_vf).get(url, headers=hdr_vf, timeout=14)
+                        if getattr(r, "status_code", 0) == 200:
+                            try: _VF_PAGE_CACHE[_ck] = (time.time(), r.json())
+                            except Exception: pass
+                except Exception:
+                    if hasattr(_sg, "reset_session"):
+                        _sg.reset_session(_tk_vf)
+                    time.sleep(0.8)
+                    r = _sg.get_session(_tk_vf).get(url, headers=hdr_vf, timeout=14)
+                _sg.catat_aktivitas_fitur(_tk_vf, "vend_finder")
+                _sg.catat_respons_api(_tk_vf, r.status_code, resp=r)
                 if r.status_code == 200:
                     data = r.json()
                     total_res = data.get("total_results", 0)
@@ -206,7 +301,7 @@ def stream_search_guild(guild_id, keyword, headers, max_hal=3):
                 return
         if not sukses:
             break
-        time.sleep(0.3)
+        time.sleep(random.uniform(0.9, 1.8))
     print("")
 
 def _cari_pola_world(sumber, bl):
@@ -583,7 +678,7 @@ def menu_vend_finder():
         if not guild_map: input_frame_vf(Fore.RED + "[!] Gagal deteksi server. Enter..."); continue
         hasil, seen, kw_words = [], set(), kw.lower().split()
         for gid, tk in guild_map.items():
-            for batch in stream_search_guild(gid, kw, get_headers(tokens, tk), max_hal=hal_pilih):
+            for batch in stream_search_guild(gid, kw, __import__('safety_guard').buat_headers_aman(tokens[max(0, min(len(tokens)-1, (tk[0] if isinstance(tk,list) and tk else tk)-1))]), max_hal=hal_pilih):
                 for m in batch:
                     mid, cid = m.get("id"), str(m.get("channel_id", ""))
                     if mid in seen or (nama != "Semua Kategori (Global)" and cid not in target_map): continue
@@ -810,3 +905,17 @@ if __name__ == "__main__": menu_vend_finder()
 
 if __name__ == "__main__":
     menu_vend_finder()
+
+
+# === HYBRID_VF_HOOK ===
+try:
+    from bot_official_adapter import headers_bot as _vf_hbot
+    _gh_orig = get_headers
+    def get_headers(token, *a, **kw):
+        t = (token or "").strip()
+        if t.startswith("Bot "):
+            return _vf_hbot(t)
+        return _gh_orig(token, *a, **kw)
+except Exception:
+    pass
+# === END_HYBRID_VF_HOOK ===
