@@ -69,8 +69,8 @@ def dapatkan_username_token(token_str):
             pass
     try:
         sg = __import__("safety_guard")
-        r = sg.get_session(tk).get("https://discord.com" + "/api/v9/users/" + uid, headers=sg.buat_headers_aman(tk), timeout=8)
-        if r.status_code == 200:
+        r = sg.request_aman("GET", "https://discord.com" + "/api/v9/users/" + uid, tk, referer="https://discord.com", timeout=10)
+        if r is not None and r.status_code == 200:
             nm = str(r.json().get("username", "")).strip()
             if nm:
                 np = os.path.join(os.path.dirname(os.path.abspath(__file__)), "token_names.json")
