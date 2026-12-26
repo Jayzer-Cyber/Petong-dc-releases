@@ -495,7 +495,7 @@ html:not(.lock-scroll) body {
     <div id="temaVideoWrap" style="display:none;grid-column:1 / -1;margin-top:12px;padding:8px;background:var(--card);border:1px solid var(--bdr);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)"><div id="temaVideoInner"></div></div>
   </div></div>
   <div id="m_preset" class="sub"><button class="btn btn-sec" style="margin-top:0;margin-bottom:8px;width:auto;padding:5px 12px;font-size:12px" onclick="bukaSub('m0')">← Kembali ke Menu Utama</button><div class="card" style="margin-bottom:10px"><b>🎛️ PRESET KONFIGURASI INSTAN</b><div style="font-size:11px;color:#94a3b8;margin-top:3px;line-height:1.4">Simpan paket <b>teks iklan + target channel</b> agar bisa ganti profil jualan dalam 1 klik.</div><div style="display:flex;gap:6px;align-items:center;margin-top:7px"><button class="btn btn-sec" id="btnPilihChPreset" style="margin:0;flex:1;font-size:12px" onclick="bukaModalChPreset()">📋 Pilih Target Channel (Default: Semua Terisi)</button></div><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="text" id="namaPresetBaru" placeholder="Nama preset (mis: Jualan_Pagi)..." style="margin:0;flex:1;min-width:0"><button class="btn btn-go" style="margin:0;width:auto;padding:0 12px;white-space:nowrap" onclick="simpanPreset()">💾 Simpan</button></div><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><select id="pilihPreset" style="margin:0;flex:1;min-width:0"><option value="">-- Pilih Preset Tersimpan --</option></select><button class="btn btn-sec" style="margin:0;width:auto;padding:0 10px;white-space:nowrap" onclick="muatPreset()">⚡ Muat</button><button class="btn btn-stop" style="margin:0;width:auto;padding:0 10px;white-space:nowrap" onclick="hapusPreset()">🗑️</button></div></div><div id="modalChPreset" style="display:none;position:fixed;inset:0;z-index:9997;background:rgba(2,6,23,.94);padding:10px 12px 74px;overflow:hidden"><div class="card" style="max-width:520px;margin:0 auto;height:calc(100dvh - 88px)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important"><div id="viewListChPreset" style="display:flex;flex-direction:column;flex:1;min-height:0"><div style="display:flex;justify-content:space-between;align-items:center"><b>📋 PILIH CHANNEL UNTUK PRESET</b><button onclick="document.getElementById('modalChPreset').style.display='none'" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px">✖</button></div><div style="font-size:11px;color:#94a3b8;margin-top:4px">Centang channel aktif untuk preset, atau <b>klik nama channel</b> untuk ubah isi pesan & jedanya.</div><div style="display:flex;gap:6px;margin-top:8px"><input type="text" id="cariChPreset" placeholder="Cari nama channel..." oninput="renderChPreset()" style="margin:0;flex:1"><select id="srvChPreset" onchange="renderChPreset()" style="margin:0;width:auto"><option value="">Semua</option><option value="Nemo">Nemo</option><option value="iHemo">iHemo</option></select></div><div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-sec" style="margin:0;padding:5px;font-size:11px" onclick="setSemuaChPreset(true)">✔ Pilih Semua Tampil</button><button class="btn btn-stop" style="margin:0;padding:5px;font-size:11px" onclick="setSemuaChPreset(false)">✖ Kosongkan</button></div><div id="listChPreset" style="flex:1 1 auto;min-height:120px;max-height:calc(100dvh - 305px)!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;margin-top:8px;border:1px solid #1e293b;border-radius:8px;padding:6px"></div><button class="btn btn-go" style="margin-top:8px;flex-shrink:0" onclick="konfirmasiChPreset()">✅ Gunakan Pilihan Channel</button></div><div id="viewEditChPreset" style="display:none;flex-direction:column;flex:1;min-height:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button class="btn btn-sec" style="margin:0;width:auto;padding:5px 10px;font-size:12px" onclick="kembaliKeListChPreset()">← Kembali ke Daftar Channel</button><button onclick="document.getElementById('modalChPreset').style.display='none'" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px">✖</button></div><div style="font-size:12px;color:#38bdf8;font-weight:bold;margin-bottom:6px" id="lblEditChPreset">✏️ Edit Channel</div><textarea id="teksChPreset" rows="15" style="margin-top:2px;font-size:12px;flex:1;min-height:280px;resize:none" placeholder="Tulis atau tempel teks iklan khusus untuk channel ini..." ></textarea><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span style="font-size:12px;color:#cbd5e1;white-space:nowrap">⏱️ Jeda Channel Ini (detik):</span><input type="number" id="jedaChPreset" min="0" placeholder="0" style="margin:0;flex:1"></div><button class="btn btn-go" style="margin-top:10px" onclick="konfirmasiSimpanChAktif()">💾 Simpan Pesan & Jeda Channel Ini</button></div></div></div></div>
-  <div id="m1" class="sub"><div class="card"><b>🚀 PANEL PROSES AUTO-POST</b><div class="row"><div><span class="lbl">Server:</span><select id="srvFilter"><option value="">🌐 Keduanya</option><option value="01_">🦖 Nemo</option><option value="02_">🦉 iHemo</option></select></div><div><span class="lbl">Token:</span><input type="text" id="tkFilter" placeholder="cth: 1,2"></div></div><button id="btnRun" class="btn btn-go" onclick="toggleRun()">▶ MULAI AUTO-POST</button><div class="row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><button class="btn btn-sec" style="padding:10px 6px;font-size:12px" onclick="lihatGagal()">📋 Gagal</button><button class="btn btn-warn" style="padding:10px 6px;font-size:12px" onclick="resetJadwal()">⏱️ Reset</button><button class="btn btn-sec" style="padding:10px 6px;font-size:12px;border-color:#ef4444;color:#fca5a5" onclick="hapusLogAuto()">🗑️ Hapus Log</button></div><div class="row"><button id="btnSrvNemo" class="btn btn-go" onclick="togSrvPerm('01_')">🟢 Nemo: ON</button><button id="btnSrvIhemo" class="btn btn-go" onclick="togSrvPerm('02_')">🟢 iHemo: ON</button></div><div class="log" id="logBox" style="height:auto;min-height:170px;max-height:none;overflow-y:visible;border:1.5px solid #22d3ee;background:#060b14;box-shadow:0 0 12px rgba(34,211,238,.18)">[READY]</div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
+  <div id="m1" class="sub"><div class="card"><b>🚀 PANEL PROSES AUTO-POST</b><div class="row"><div><span class="lbl">Server:</span><select id="srvFilter"><option value="">🌐 Keduanya</option><option value="01_">🦖 Nemo</option><option value="02_">🦉 iHemo</option></select></div><div><span class="lbl">Token:</span><select id="tkFilter" onchange="onUbahDropdownTk()"><option value="">🌐 Semua Token</option></select><input type="text" id="tkFilterManual" placeholder="cth: 1,2" oninput="document.getElementById('tkFilter').options[document.getElementById('tkFilter').selectedIndex].value=this.value" style="display:none;margin-top:5px"></div></div><button id="btnRun" class="btn btn-go" onclick="toggleRun()">▶ MULAI AUTO-POST</button><div class="row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><button class="btn btn-sec" style="padding:10px 6px;font-size:12px" onclick="lihatGagal()">📋 Gagal</button><button class="btn btn-warn" style="padding:10px 6px;font-size:12px" onclick="resetJadwal()">⏱️ Reset</button><button class="btn btn-sec" style="padding:10px 6px;font-size:12px;border-color:#ef4444;color:#fca5a5" onclick="hapusLogAuto()">🗑️ Hapus Log</button></div><div class="row"><button id="btnSrvNemo" class="btn btn-go" onclick="togSrvPerm('01_')">🟢 Nemo: ON</button><button id="btnSrvIhemo" class="btn btn-go" onclick="togSrvPerm('02_')">🟢 iHemo: ON</button></div><div class="log" id="logBox" style="height:auto;min-height:170px;max-height:none;overflow-y:visible;border:1.5px solid #22d3ee;background:#060b14;box-shadow:0 0 12px rgba(34,211,238,.18)">[READY]</div><hr style="border-color:#334155;margin:12px 0"><button class="btn btn-back" style="margin-bottom:0" onclick="bukaSub('m0')">🔙 Kembali ke Menu Utama</button></div></div>
   <div id="m2" class="sub"><div class="card"><b>🔑 TOKEN & PEMETAAN</b>
     <div style="background:rgba(15,23,42,.55);border:1px solid #334155;border-radius:10px;padding:10px;margin-top:8px">
       <span class="lbl" style="margin-top:0">Tambah Token Discord Baru:</span>
@@ -595,7 +595,7 @@ const _PTG_TEMAS={
 };
 function applyTema(t,bg){t=(t||'default').toLowerCase();if(_curTema!==t){_curTema=t;document.body.classList.remove('theme-natal','theme-lebaran','theme-custom-dyn');let cfg=_PTG_TEMAS[t];let sw=document.getElementById('snowWrap');if(cfg){if(t==='natal'||t==='lebaran'){document.body.classList.add('theme-'+t);}else{document.body.classList.add('theme-custom-dyn');document.body.style.setProperty('--bg',cfg.bg);document.body.style.setProperty('--hdr-grad',cfg.hdr);document.body.style.setProperty('--card',cfg.card);document.body.style.setProperty('--bdr',cfg.bdr);}if(sw){let h='';for(let i=0;i<18;i++){let l=Math.round(Math.random()*98),d=(5+Math.random()*6).toFixed(1),dl=(Math.random()*5).toFixed(1),sz=11+Math.round(Math.random()*7),em=cfg.ico[i%cfg.ico.length];h+=`<span class='snowflake' style='left:${l}%;animation-duration:${d}s;animation-delay:-${dl}s;font-size:${sz}px'>${em}</span>`;}sw.innerHTML=h;}}else{document.body.style.removeProperty('--bg');document.body.style.removeProperty('--hdr-grad');document.body.style.removeProperty('--card');document.body.style.removeProperty('--bdr');if(sw)sw.innerHTML='';}let tb=document.getElementById('temaBannerBox');let tc=document.getElementById('temaBannerCard');if(tb){if(cfg){tb.style.display='block';if(tc){tc.style.background=cfg.hdr;tc.innerHTML=`<div><div style="font-size:13px;font-weight:800;color:#fde047">${cfg.tt}</div><div style="font-size:11px;color:#f8fafc;margin-top:3px;opacity:.95">${cfg.sub}</div></div><div style="font-size:32px;margin-left:10px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))">${cfg.ch}</div>`;}}else{tb.style.display='none';}}}if(bg&&bg.startsWith('http')&&window._curBgUrl!==bg){window._curBgUrl=bg;document.body.style.backgroundImage=`linear-gradient(rgba(10,14,24,.78),rgba(10,14,24,.88)),url('${bg}')`;document.body.style.backgroundSize='cover';document.body.style.backgroundAttachment='fixed';let bi=document.getElementById('temaBannerImg');if(bi){bi.src=bg;bi.style.display='block';}}}let gagalText="", firstLoad=true, _stP={}, _modeGagal=false;
 async function api(p, d={}){let r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); return await r.json();}
-function bukaSub(id){document.querySelectorAll('.sub').forEach(s=>s.classList.remove('act'));document.getElementById(id).classList.add('act');let lock=(id==='m_preset');document.documentElement.style.overflow=lock?'hidden':'';document.body.style.overflow=lock?'hidden':'';document.body.style.touchAction=lock?'none':'';if(lock)window.scrollTo(0,0);if(id==='m1'){cekSaklarSrv();}if(id==='m2'){isiDropdownTokenAktif();muatStatusToken();muatPemetaan();if(!_allFiles.length)muatDaftarFile().then(isiKatMassal);else isiKatMassal();}if(id==='m3'){isiDropdownTokenAktif();segarkanPesan();setTimeout(segarkanPesan,300);}if(id==='m9'){muatRiwayatVF();}if(id==='m12'){isiDropdownTokenAktif();muatSniper();muatRadarLog();}}
+function bukaSub(id){if(id==='m1' && window.muatChipTkAuto)muatChipTkAuto();document.querySelectorAll('.sub').forEach(s=>s.classList.remove('act'));document.getElementById(id).classList.add('act');let lock=(id==='m_preset');document.documentElement.style.overflow=lock?'hidden':'';document.body.style.overflow=lock?'hidden':'';document.body.style.touchAction=lock?'none':'';if(lock)window.scrollTo(0,0);if(id==='m1'){cekSaklarSrv();}if(id==='m2'){isiDropdownTokenAktif();muatStatusToken();muatPemetaan();if(!_allFiles.length)muatDaftarFile().then(isiKatMassal);else isiKatMassal();}if(id==='m3'){isiDropdownTokenAktif();segarkanPesan();setTimeout(segarkanPesan,300);}if(id==='m9'){muatRiwayatVF();}if(id==='m12'){isiDropdownTokenAktif();muatSniper();muatRadarLog();}}
 function setBadge(id, on){let el=document.getElementById(id);if(!el)return;el.innerText=on?'ON':'OFF';el.className='m-st '+(on?'st-on':'st-off');}
 window._ldProg = window._ldProg || 0;
 window._ldTry = window._ldTry || 0;
@@ -649,7 +649,7 @@ async function refresh(){
     let br=document.getElementById('btnRun');
     if(br){br.className=s.aktif?'btn btn-stop':'btn btn-go';br.innerText=s.aktif?'⏹ HENTIKAN AUTO-POST':'▶ MULAI AUTO-POST';}
     let lb=document.getElementById('logBox');
-    if(lb && !_modeGagal){
+    if(s.gagal)window._lastGagalTxt=s.gagal;if(lb && _modeGagal){let gb=document.getElementById('isiGagalBox');if(gb)gb.innerText=s.gagal||'Tidak ada catatan gagal saat ini.';}if(lb && !_modeGagal){
       if(s.log_data && s.log_data.items && s.log_data.items.length){
         let ld=s.log_data;
         let fmtT=(d)=>`<span class="cd-item" data-end="${Date.now()+d*1000}">${[Math.floor(d/3600),Math.floor((d%3600)/60),d%60].map(v=>String(v).padStart(2,'0')).join(':')}</span>`;
@@ -719,7 +719,7 @@ async function isiDropdownTokenAktif(){
     let bebasAuto=aktif.filter(x=>!x.dipakai_sniper);
     let optsAuto=bebasAuto.map(x=>`<option value="${parseInt(x.no,10)}">[#${x.no}] ${x.ket.replace('AKTIF ','')}</option>`).join('');
     if(!optsAuto) optsAuto='<option value="0">-- Semua Token Dipakai Sniper / Kosong --</option>';
-    document.querySelectorAll('.sel-tk-aktif').forEach(el=>{let cur=el.value;el.innerHTML=optsAuto;if(cur && Array.from(el.options).some(o=>o.value===cur))el.value=cur;});
+    document.querySelectorAll('.sel-tk-aktif').forEach(el=>{let cur=el.value;el.innerHTML=optsAuto;if(cur && Array.from(el.options).some(o=>o.value===cur))el.value=cur;});window._itemsTkCache=r.items||[];if(window.renderChipTkAuto)renderChipTkAuto();
     let sn=document.getElementById('snToken');
     if(sn){
       let curSn=sn.value;
@@ -1177,6 +1177,44 @@ async function muatRadarLog(){let el=document.getElementById('boxRadarLog');if(!
 async function simpanHB(){let r=await api('/api/simpan_hb',{min_p:document.getElementById('hbMinP').value,max_p:document.getElementById('hbMaxP').value,min_d:document.getElementById('hbMinD').value,max_d:document.getElementById('hbMaxD').value});tampilPopupModern(r.ok,'Info',r.msg);}
 async function simpanAutofix(){let r=await api('/api/simpan_autofix',{max_baris:document.getElementById('fixMaxB').value,pemisah:document.getElementById('fixPem').value,simpan_file:document.getElementById('chkFixFile').checked});tampilPopupModern(r.ok,'Info',r.msg);}
 async function setDefaultAman(){let ok=await tanyaPopupModern('Reset Default Aman', 'Terapkan setelan Prioritas Keamanan Akun (Delay 45d, Jeda Nemo +75m, Human Break 8-12 pesan)?', '🛡️ Terapkan Aman', '🛡️');if(!ok)return;let r=await api('/api/default_aman');tampilPopupModern(r.ok, 'Default Aman', r.msg);firstLoad=true;refresh();}
+
+
+async function muatChipTkAuto(){
+  if(!window._itemsTkCache || !window._itemsTkCache.length){
+    try{let r=await api('/api/info_tokens');if(r&&r.items)window._itemsTkCache=r.items;}catch(e){}
+  }
+  if(window.renderChipTkAuto)renderChipTkAuto();
+}
+setTimeout(muatChipTkAuto, 400);
+
+function renderChipTkAuto(){
+  let sel=document.getElementById('tkFilter');if(!sel)return;
+  let items=window._itemsTkCache||[];
+  let cur=sel.value;
+  let aktifCnt=items.filter(x=>x.aktif).length;
+  let opts=`<option value="">🌐 Semua (${aktifCnt} Aktif)</option>`;
+  opts+=items.map(x=>{
+    let no=parseInt(x.no,10);
+    let nm=String(x.ket||'').replace(/^AKTIF\s*/i,'').replace(/^MATI.*/i,'MATI').trim();
+    return `<option value="${no}">${x.aktif?'🟢':'🔴'} #${String(no).padStart(2,'0')} ${escH(nm||('Token '+no))}</option>`;
+  }).join('');
+  opts+=`<option value="__manual__">✏️ Pilih Beberapa (cth: 1,2)</option>`;
+  sel.innerHTML=opts;
+  if(cur && Array.from(sel.options).some(o=>o.value===cur))sel.value=cur;
+}
+function onUbahDropdownTk(){
+  let sel=document.getElementById('tkFilter');
+  let man=document.getElementById('tkFilterManual');
+  if(!sel||!man)return;
+  if(sel.value==='__manual__'){
+    man.style.display='block';
+    sel.options[sel.selectedIndex].value=man.value.trim();
+    man.focus();
+  }else{
+    man.style.display='none';
+  }
+}
+
 async function toggleRun(){
   let btn = document.getElementById("btnRun");
   let isStop = btn && btn.innerText.includes("HENTIKAN");
@@ -1466,7 +1504,7 @@ async function cekOtaOtomatis(){
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
     if(window._IS_MAINT_MODE)return;
-    const _modVer='7.2.48';
+    const _modVer='7.2.49';
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
     const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
