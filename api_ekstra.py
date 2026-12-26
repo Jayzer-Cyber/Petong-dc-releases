@@ -762,7 +762,28 @@ def proses_api_ekstra_v2(path, body_str):
         st_tk2 = BG_STATE.get("stats_token") or {}
         tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
         log_data = {"total": len(items_l), "done": done_cnt, "aktif_msg": aktif_msg, "last_info": BG_STATE.get("last_info", ""), "kirim_prog": BG_STATE.get("kirim_prog", 0), "kirim_ket": BG_STATE.get("kirim_ket", ""), "kirim_ok": BG_STATE.get("kirim_ok", True), "tokens": tk_badges, "items": items_l}
-        return {"ok": True, "aktif": bool(BG_STATE.get("aktif", False)), "jml_token": len(tkns), "jml_ch": ch_aktif_cnt, "log_data": log_data, "logs": BG_STATE.get("last_info", ""), "gagal": "\n".join(gagal_list[-40:]) if gagal_list else "Tidak ada catatan gagal saat ini.", "dev_id": cfg.get("device_id", ""), "tema_app": cfg.get("tema_app", "default"), "tema_bg_url": cfg.get("tema_bg_url", ""), "tema_video_url": cfg.get("tema_video_url", ""), "tema_bgm_url": cfg.get("tema_bgm_url", "")}
+        return {"ok": True, "aktif": bool(BG_STATE.get("aktif", False)), "jml_token": len(tkns), "jml_ch": ch_aktif_cnt, "log_data": log_data, "logs": BG_STATE.get("last_info", ""), "gagal": "\n".join(gagal_list[-40:]) if gagal_list else "Tidak ada catatan gagal saat ini.", "waktu_jeda": int(cfg.get("waktu_jeda", 30) or 30), "jeda_channel_global": int(cfg.get("jeda_channel_global", 30) or 30), "dev_id": cfg.get("device_id", ""), "tema_app": cfg.get("tema_app", "default"), "tema_bg_url": cfg.get("tema_bg_url", ""), "tema_video_url": cfg.get("tema_video_url", ""), "tema_bgm_url": cfg.get("tema_bgm_url", "")}
+    if path == "/api/set_jeda_global":
+        wj = max(1, int(data.get("waktu_jeda", 30) or 30))
+        rd = globals()["_ambil_dir_kerja"]()
+        updated = 0
+        for d_cfg in {rd, os.getcwd(), os.path.join(rd, "petong_data"), os.path.join(os.getcwd(), "petong_data")}:
+            cp_g = os.path.join(d_cfg, "config.json")
+            if os.path.isdir(d_cfg):
+                cfg_g = json.load(open(cp_g, encoding="utf-8")) if os.path.exists(cp_g) else {}
+                cfg_g["jeda_channel_global"] = wj
+                if isinstance(cfg_g.get("channels"), dict):
+                    for _k_ch, _v_ch in cfg_g["channels"].items():
+                        if isinstance(_v_ch, dict):
+                            _v_ch["jeda"] = wj
+                tmp_g = cp_g + ".tmp"
+                with open(tmp_g, "w", encoding="utf-8") as fg:
+                    json.dump(cfg_g, fg, indent=2)
+                    fg.flush()
+                    os.fsync(fg.fileno())
+                os.replace(tmp_g, cp_g)
+                updated += 1
+        return {"ok": True, "jeda_channel_global": wj, "msg": f"⏱️ Jeda seluruh channel berhasil diatur ke {wj} detik (jeda antar-pesan tetap aman)."}
     if path == "/api/daftar_pemetaan":
         rd = globals()["_ambil_dir_kerja"]()
         cp = os.path.join(rd, "config.json")
