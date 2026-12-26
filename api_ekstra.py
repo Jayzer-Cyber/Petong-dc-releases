@@ -155,6 +155,22 @@ def _simpan_status_saklar(st):
     json.dump(st, open(p, "w", encoding="utf-8"), indent=2)
 
 
+def _reset_semua_token_mati_memori():
+    try:
+        BG_STATE["stats_token"] = {}
+        BG_STATE["last_info"] = ""
+        import safety_guard as _sg_r
+        if hasattr(_sg_r, "bersihkan_status_token_mati"):
+            _sg_r.bersihkan_status_token_mati()
+        rd_r = (globals().get("_ambil_dir_kerja") or (lambda: os.getcwd()))()
+        for d_r in {rd_r, os.getcwd(), os.path.join(rd_r, "petong_data"), os.path.join(os.getcwd(), "petong_data")}:
+            for fn_r in ("token_dead.json", "token_cooldown.json"):
+                fp_r = os.path.join(d_r, fn_r)
+                if os.path.exists(fp_r):
+                    open(fp_r, "w", encoding="utf-8").write("{}")
+    except Exception:
+        pass
+
 def proses_api_submenu(path, body_str):
     data = json.loads(body_str) if isinstance(body_str, str) and body_str.strip() else (body_str if isinstance(body_str, dict) else {})
     if path == "/api/preset":
@@ -733,7 +749,7 @@ def proses_api_ekstra_v2(path, body_str):
         items_l, aktif_msg, done_cnt, gagal_list = [], "", 0, list(BG_STATE.get("gagal_log") or [])
         if ch_l:
             now_2 = _tm_st.time()
-            urut_2 = sorted(ch_l.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
+            urut_2 = sorted(ch_l.items(), key=lambda x: (max(0, int(max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)) - now_2)), float(x[1].get("last_sent_at", 0) or 0), float(x[1].get("waktu_kirim_berikutnya", 0) or 0)))
             for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
                 nm2 = _i2.get("nama_file", "").replace(".txt", "")
                 frel2 = str(_i2.get("file_rel", ""))
@@ -751,7 +767,7 @@ def proses_api_ekstra_v2(path, body_str):
                     aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
                 items_l.append({"tk": f"T#{tk2:02d}", "srv": srv2, "nama": nm2, "st": st2, "last_st": lst2, "sisa": sisa2, "err": err2})
             if not aktif_msg:
-                siap_2 = [c for _, c in ch_l.items() if not c.get("token_mati") and max(c.get("waktu_kirim_berikutnya", 0), c.get("waktu_limit_dc", 0)) <= now_2]
+                siap_2 = [c for _, c in urut_2 if not c.get("token_mati") and max(c.get("waktu_kirim_berikutnya", 0), c.get("waktu_limit_dc", 0)) <= now_2]
                 aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Menunggu jeda..."
         for d_lg in {rd, os.getcwd(), os.path.join(rd, "petong_data")}:
             fp_g = os.path.join(d_lg, "log_gagal.txt")
@@ -1271,6 +1287,7 @@ def proses_api_ekstra_v2(path, body_str):
             BG_STATE["filter_token_autopost"] = [int(x.strip()) for x in tk_f.split(",") if x.strip().isdigit()] if tk_f else None
             if st_baru:
                 os.chdir(rd_a)
+                _reset_semua_token_mati_memori()
                 BG_STATE["last_error"] = ""
                 engine_autopost.mulai_background_autopost()
                 import time as _t_wait
@@ -1288,6 +1305,7 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": True, "aktif": st_baru, "msg": "▶ Auto-Post DIAKTIFKAN!" if st_baru else "⏹ Auto-Post DIHENTIKAN!"}
 
     elif path == "/api/reset_jadwal":
+        _reset_semua_token_mati_memori()
         _ambil_dir_kerja = globals().get('_ambil_dir_kerja') or (lambda: os.getcwd())
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
         if os.path.exists(cp):
@@ -1812,15 +1830,12 @@ def bridge_http_browser(method, url, token, body=None, w=8.0):
     with _BR_L: _BR_Q, _BR_R = {"id": j, "method": method.upper(), "url": url, "token": token, "body": body, "ts": time.time()}, None
     t0 = time.time()
     while time.time() - t0 < w:
-        time.sleep(0.12)
         with _BR_L:
-            if _BR_R and _BR_R.get("id") == j:
-                r = dict(_BR_R); _BR_Q = _BR_R = None; return r
-    with _BR_L:
-        if _BR_Q and _BR_Q.get("id") == j: _BR_Q = None
+            if _BR_R and str(_BR_R.get("id")) == j:
+                res = _BR_R; _BR_Q = _BR_R = None; return res
+        time.sleep(0.15)
     return None
 def handle_bridge_api(p, d):
-    if p == "/api/bridge_push": open(os.path.join(os.path.dirname(__file__),"bridge_debug.log"),"a").write("PUSH: "+str(d)+"\n")
     import time; global _BR_Q, _BR_R
     if p == "/api/bridge_pull":
         with _BR_L: return {"ok": True, "job": _BR_Q if (_BR_Q and time.time()-_BR_Q["ts"]<9.0) else None}
