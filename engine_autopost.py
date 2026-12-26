@@ -786,6 +786,7 @@ def _worker_autopost():
         pulihkan_mode_terminal()
 
 def mulai_background_autopost():
+    BG_STATE["stats_token"] = {}
     pasang_smart_stdout()
     BG_STATE["layar_auto"] = True
     if BG_STATE["aktif"] and BG_STATE.get("thread") and BG_STATE["thread"].is_alive():
