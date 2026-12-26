@@ -1526,7 +1526,7 @@ async function cekOtaOtomatis(){
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
     if(window._IS_MAINT_MODE)return;
-    const _modVer='7.2.50';
+    const _modVer='7.2.51';
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
     const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
@@ -1601,7 +1601,7 @@ async function simpanPreset(){let inp=document.getElementById("namaPresetBaru");
 async function muatPreset(){let nm=document.getElementById("pilihPreset").value;if(!nm){tampilPopupModern(false,"Preset","Pilih preset terlebih dahulu!");return;}let ok=await tanyaPopupModern("Muat Preset","Terapkan preset "+nm+"? Teks iklan & target channel akan diganti.","⚡ Terapkan");if(!ok)return;let r=await api("/api/preset",{aksi:"load",nama:nm});tampilPopupModern(r.ok,"Muat Preset",r.msg);if(r.ok){_allChPreset=[];_ovChPreset={};_sudahPilihCh=false;firstLoad=true;await refresh();}}
 async function hapusPreset(){let nm=document.getElementById("pilihPreset").value;if(!nm)return;let ok=await tanyaPopupModern("Hapus Preset","Hapus preset "+nm+"?","🗑️ Hapus");if(!ok)return;let r=await api("/api/preset",{aksi:"delete",nama:nm});tampilPopupModern(r.ok,"Hapus Preset",r.msg);await muatDaftarPreset();}
 setTimeout(muatDaftarPreset,1200);
-</script><script>setInterval(async function(){if(window._brB)return;window._brB=true;try{let p=await fetch('/api/bridge_pull',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(x=>x.json());if(p&&p.job&&p.job.id){let j=p.job,st=0,dt={};try{let opt={method:j.method||'POST',headers:{'Authorization':j.token}};if(j.body!==null&&j.body!==undefined){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(j.body);}let dr=await fetch(j.url,opt);st=dr.status;try{dt=await dr.json();}catch(e){}}catch(e){}await fetch('/api/bridge_push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id,status:st,data:dt})});}}catch(e){}finally{window._brB=false;}},350);</script></body></html>"""
+</script><script>setInterval(async function(){if(window._brB)return;window._brB=true;try{let p=await fetch('/api/bridge_pull',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(x=>x.json());if(p&&p.job&&p.job.id){let j=p.job,st=0,dt={};try{let opt={method:j.method||'POST',headers:{'Authorization':j.token}};if(j.body!==null&&j.body!==undefined){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(j.body);}let dr=await fetch(j.url,opt);st=dr.status;try{dt=await dr.json();}catch(e){}}catch(e){}await fetch('/api/bridge_push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id,status:st,data:dt})});}}catch(e){}finally{window._brB=false;}},700);</script></body></html>"""
 
 
 def ambil_html_ui_orig(*args, **kwargs):
