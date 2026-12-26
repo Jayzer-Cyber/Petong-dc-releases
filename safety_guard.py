@@ -1,4 +1,3 @@
-import os
 import base64, gc, json, random, threading, time, requests
 from requests.adapters import HTTPAdapter
 
@@ -45,7 +44,7 @@ def buat_headers_aman(token, referer="https://discord.com"):
     tk_clean = token.strip()
     if tk_clean not in _HEADERS_CACHE:
         props = {
-            "os": "Android",
+            "os": "Linux",
             "browser": "Chrome",
             "device": "",
             "system_locale": "id-ID",
@@ -75,12 +74,28 @@ def buat_headers_aman(token, referer="https://discord.com"):
     hdrs["Referer"] = referer
     return hdrs
 
+def _load_cd_disk():
+    try:
+        if os.path.exists("token_cooldown.json"):
+            return json.load(open("token_cooldown.json", encoding="utf-8"))
+    except Exception:
+        pass
+    return {}
+
+def _save_cd_disk(data):
+    try:
+        json.dump(data, open("token_cooldown.json", "w", encoding="utf-8"))
+    except Exception:
+        pass
+
 def is_token_cooldown(token):
     terkunci, alasan = is_token_terkunci(token)
     if terkunci:
         return True, 86400
-    until = _COOLDOWN_UNTIL.get(token, 0)
+    tk_k = token[-16:] if len(token) >= 16 else token
+    until = max(_COOLDOWN_UNTIL.get(token, 0), float(_load_cd_disk().get(tk_k, 0)))
     if time.time() < until:
+        _COOLDOWN_UNTIL[token] = until
         return True, int(until - time.time())
     return False, 0
 
@@ -95,8 +110,6 @@ def catat_respons_api(token, status_code, resp=None):
         except Exception:
             pass
 
-        if status_code == 401:
-            tandai_token_mati_401(token, True)
         if status_code in (400, 401, 403):
             try:
                 ctype = resp.headers.get("Content-Type", "")
@@ -113,14 +126,32 @@ def catat_respons_api(token, status_code, resp=None):
         return
     if status_code == 429:
         _WARN_COUNT[token] = _WARN_COUNT.get(token, 0) + 1
-        if _WARN_COUNT[token] >= 3:
-            _COOLDOWN_UNTIL[token] = time.time() + 900
+        if _WARN_COUNT[token] >= 1:
+            _t_end = time.time() + 15
+            _COOLDOWN_UNTIL[token] = _t_end
+            _d_cd = _load_cd_disk()
+            _d_cd[token[-16:] if len(token) >= 16 else token] = _t_end
+            _save_cd_disk(_d_cd)
             _WARN_COUNT[token] = 0
 
 def request_aman(method, url, token, referer="https://discord.com", **kwargs):
     cd, _ = is_token_cooldown(token)
     if cd:
         return None
+    if not url.endswith("/typing") and "/api/v9/" in url:
+        try:
+            _br = __import__("api_ekstra").bridge_http_browser(method, url, token, kwargs.get("json"), w=8.0)
+            if _br and isinstance(_br.get("status"), int) and _br["status"] > 0:
+                _st_b = int(_br["status"])
+                _dt_b = _br.get("data") if isinstance(_br.get("data"), dict) else {}
+                _hdr_b = {"Content-Type": "application/json"}
+                if _st_b == 429 and _dt_b.get("retry_after"):
+                    _hdr_b["Retry-After"] = str(_dt_b.get("retry_after"))
+                resp_b = type("R", (), {"status_code": _st_b, "text": str(_dt_b), "headers": _hdr_b, "json": lambda s, x=_dt_b: x})()
+                catat_respons_api(token, _st_b, resp=resp_b)
+                return resp_b
+        except Exception:
+            pass
     lock = _get_lock(token)
     with lock:
         sess = get_session(token)
@@ -133,18 +164,8 @@ def request_aman(method, url, token, referer="https://discord.com", **kwargs):
         if method.upper() in ("POST", "PUT", "PATCH"):
             hdrs.setdefault("Content-Type", "application/json")
         kwargs.setdefault("timeout", 15)
-        time.sleep(random.uniform(0.4, 0.9))
-        resp = None
-        if not url.endswith("/typing") and "https://discord.com" in url:
-            try:
-                _br = __import__("api_ekstra").bridge_http_browser(method, url, token, kwargs.get("json"))
-                if _br and isinstance(_br.get("status"), int) and _br["status"] > 0:
-                    resp = type("R", (), {"status_code": _br["status"], "text": str(_br.get("data", {})), "headers": {"Content-Type": "application/json"}, "json": lambda s, x=_br.get("data", {}): x})()
-            except Exception:
-                resp = None
-        if resp is None:
-            open(os.path.join(os.path.dirname(__file__),"bridge_debug.log"),"a").write("TIMEOUT_NO_BROWSER: "+str(url)+"\n")
-            return None
+        time.sleep(random.uniform(0.5, 1.2))
+        resp = sess.request(method, url, **kwargs)
         if not url.endswith("/typing"):
             catat_respons_api(token, resp.status_code, resp=resp)
         return resp
@@ -160,108 +181,25 @@ def simulasi_mengetik(ch_id, token, durasi=None):
     except Exception:
         pass
 
+def pastikan_gateway_aktif(*a, **kw):
+    return True
 
-def _norm_tk(token):
-    return (token or "").strip().strip('"').strip("'")
-
-def tandai_token_mati_401(token, mati=True):
-    import json
-    tk = _norm_tk(token)
-    if not tk: return
-    for b in (os.path.dirname(os.path.abspath(__file__)), os.getcwd()):
-        dp = os.path.join(b, "token_dead.json")
-        try:
-            d = json.load(open(dp, encoding="utf-8")) if os.path.exists(dp) else {}
-            if mati: d[tk] = True
-            else: d.pop(tk, None)
-            with open(dp + ".tmp", "w", encoding="utf-8") as f:
-                json.dump(d, f); f.flush(); os.fsync(f.fileno())
-            os.replace(dp + ".tmp", dp)
-        except Exception: pass
-
-def pastikan_gateway_aktif(token):
-    return
-
-_DOH_DC = {}
-_orig_u3 = None
-def _res_doh(host):
-    if host in _DOH_DC and time.time() - _DOH_DC[host][1] < 300:
-        return _DOH_DC[host][0]
-    try:
-        import urllib.request
-        req = urllib.request.Request(f"https://dns.google/resolve?name={host}&type=A", headers={"Accept": "application/dns-json"})
-        with urllib.request.urlopen(req, timeout=5) as r:
-            for a in json.loads(r.read().decode()).get("Answer", []):
-                if a.get("type") == 1 and a.get("data"):
-                    _DOH_DC[host] = (a["data"].strip(), time.time())
-                    return _DOH_DC[host][0]
-    except Exception:
-        pass
-    return None
-
-def _pasang_doh_dc():
-    global _orig_u3
-    if _orig_u3 is not None:
-        return
-    try:
-        import urllib3.util.connection as u3c
-        _orig_u3 = u3c.create_connection
-        def _pconn(addr, *a, **kw):
-            h, p = addr
-            if isinstance(h, str) and (h == "discord.com" or h.endswith(".discord.com") or h.endswith(".discord.gg")):
-                try:
-                    return _orig_u3(addr, *a, **kw)
-                except Exception:
-                    ip = _res_doh(h)
-                    if ip:
-                        return _orig_u3((ip, p), *a, **kw)
-                    raise
-            return _orig_u3(addr, *a, **kw)
-        u3c.create_connection = _pconn
-    except Exception:
-        pass
-_pasang_doh_dc()
-
-
-def reset_session(token):
-    tk = (token or "").strip().strip('"').strip("'")
-    with _GLOBAL_LOCK:
-        s = _SESSIONS.pop(tk, None)
-        if s is not None:
-            try:
-                s.close()
-            except Exception:
-                pass
-
-
-# === HYBRID_BOT_USER_HOOK ===
-try:
-    from bot_official_adapter import BOT_UA as _BOT_UA
-    _bh_orig = buat_headers_aman
-    def buat_headers_aman(token, *a, **kw):
-        h = _bh_orig(token, *a, **kw)
-        t = (token or "").strip()
-        if isinstance(h, dict) and t.startswith("Bot "):
-            h["Authorization"] = t
-            h["User-Agent"] = _BOT_UA
-            for k in ["X-Super-Properties", "X-Debug-Options", "X-Discord-Locale", "X-Discord-Timezone"]:
-                h.pop(k, None)
-        return h
-except Exception:
-    pass
-# === END_HYBRID_HOOK ===
-
-def bersihkan_status_mati_token(token):
-    tandai_token_mati_401(token, False)
+def catat_aktivitas_fitur(*a, **kw):
+    return True
 
 def tunggu_jeda_lintas_fitur(*a, **kw):
-    import random, time
-    time.sleep(random.uniform(0.35, 0.85))
-    return 0
+    return True
 
-def py(*a, **kw):
-    return None
+def tandai_token_mati_401(*a, **kw):
+    return True
 
-# === AUTO_STUB_SAFE ===
-def catat_aktivitas_fitur(*a, **kw):
-    return None
+def bersihkan_status_token_mati(token=None):
+    try:
+        if token is None:
+            _LOCKED_TOKENS.clear()
+            _COOLDOWN_UNTIL.clear()
+        else:
+            _LOCKED_TOKENS.pop(token, None)
+            _COOLDOWN_UNTIL.pop(token, None)
+    except Exception:
+        pass
