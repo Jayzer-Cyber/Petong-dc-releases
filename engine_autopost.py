@@ -379,13 +379,22 @@ def _catat_log_gagal(ch_id, cfg, alasan):
         from datetime import datetime, timezone, timedelta
         wib = datetime.now(timezone(timedelta(hours=7))).strftime("%d-%m-%Y %H:%M:%S WIB")
         srv_tag = "iHemo" if "ihemo" in str(ch_id).lower() or "ihemo" in str(cfg.get("file_rel", "")).lower() else "Nemo"
-        nm_f = cfg.get("nama_file", str(ch_id))
-        tk_no = cfg.get("nomor_token", "?")
-        baris = f"[{wib}] [T#{int(tk_no):02d}] {nm_f} -> {alasan}\n"
-        lama = open("log_gagal.txt", encoding="utf-8").readlines() if os.path.exists("log_gagal.txt") else []
-        lama.append(baris)
-        with open("log_gagal.txt", "w", encoding="utf-8") as fw:
-            fw.writelines(lama[-200:])
+        tk_no = int(cfg.get("nomor_token", 1))
+        nm_f = str(cfg.get("nama_file", "")).replace(".txt", "")
+        cfg["pesan_error"] = str(alasan)
+        baris = f"[{wib}] [{srv_tag}] [T#{tk_no:02d}] {nm_f} -> {alasan}"
+        gl = BG_STATE.setdefault("gagal_log", [])
+        if not gl or gl[-1] != baris:
+            gl.append(baris)
+        if len(gl) > 100:
+            del gl[:-100]
+        rd_now = _rd_engine() if "_rd_engine" in globals() else os.getcwd()
+        for d_out in {rd_now, os.getcwd()}:
+            fp_lg = os.path.join(d_out, "log_gagal.txt")
+            lama = open(fp_lg, encoding="utf-8", errors="ignore").read().splitlines() if os.path.exists(fp_lg) else []
+            lama.append(baris)
+            with open(fp_lg, "w", encoding="utf-8") as fw:
+                fw.write(chr(10).join(lama[-200:]) + chr(10))
     except Exception:
         pass
 
@@ -504,9 +513,11 @@ def _worker_autopost():
                 pastikan_gateway_aktif(cfg["token"])
                 _cd_aktif, _sisa_cd = is_token_cooldown(cfg["token"])
                 if _cd_aktif:
-                    cfg["status"] = "limit"; cfg["last_st"] = "limit"
-                    cfg["waktu_limit_dc"] = time.time() + _sisa_cd
-                    cfg["waktu_kirim_berikutnya"] = time.time() + _sisa_cd
+                    cfg["status"] = "jeda"
+                    if cfg.get("last_st") != "sukses":
+                        cfg["last_st"] = "jeda"
+                    cfg["waktu_kirim_berikutnya"] = time.time() + max(2, _sisa_cd)
+                    time.sleep(min(max(1.0, float(_sisa_cd)), 4.0))
                     continue
                 tampilkan_progress_kirim(45, "Simulasi mengetik (anti-deteksi)...", Fore.CYAN)
                 # simulasi_mengetik dilewati agar murni lewat browser fetch
@@ -516,12 +527,14 @@ def _worker_autopost():
                     r = request_aman("POST", f"{BASE_API}/channels/{_cid_murni}/messages", cfg["token"], referer=_ref_url, json={"content": teks_kirim}, timeout=15)
                     if r is None:
                         _, _sisa_cd2 = is_token_cooldown(cfg["token"])
-                        _jeda_cd2 = max(3, _sisa_cd2 + 1)
-                        cfg["status"] = "limit"; cfg["last_st"] = "limit"
-                        cfg["waktu_limit_dc"] = time.time() + _jeda_cd2
+                        _jeda_cd2 = max(4, _sisa_cd2 + 2)
+                        cfg["status"] = "jeda"
+                        if cfg.get("last_st") != "sukses":
+                            cfg["last_st"] = "jeda"
                         cfg["waktu_kirim_berikutnya"] = time.time() + _jeda_cd2
-                        tampilkan_progress_kirim(100, f"MENUNGGU COOLDOWN API ({_jeda_cd2}d)", Fore.YELLOW)
-                        hasil_notif = Fore.YELLOW + f"[COOLDOWN] {label} menunggu batas API {_jeda_cd2}d."
+                        tampilkan_progress_kirim(100, f"JEDA KONEKSI / COOLDOWN ({_jeda_cd2}d)", Fore.YELLOW)
+                        hasil_notif = Fore.YELLOW + f"[JEDA] {label} menunggu koneksi/API {_jeda_cd2}d."
+                        time.sleep(1.5)
                         continue
                     if r.status_code in (200, 201):
                         msg_id = r.json().get("id")
