@@ -720,6 +720,49 @@ def proses_api_submenu(path, body_str):
 def proses_api_ekstra_v2(path, body_str):
     data = json.loads(body_str) if isinstance(body_str, str) and body_str.strip() else (body_str if isinstance(body_str, dict) else {})
     data = json.loads(body_str) if body_str else {}
+    if path == "/api/status":
+        import time as _tm_st
+        rd = globals()["_ambil_dir_kerja"]()
+        cp = os.path.join(rd, "config.json")
+        tp = os.path.join(rd, "tokens.txt") if os.path.exists(os.path.join(rd, "tokens.txt")) else os.path.join(rd, "token.txt")
+        cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
+        tkns = [x.strip() for x in open(tp, encoding="utf-8").read().splitlines() if x.strip() and not x.strip().startswith("#")] if os.path.exists(tp) else []
+        chs_cfg = cfg.get("channels") or {}
+        ch_aktif_cnt = sum(1 for v in chs_cfg.values() if isinstance(v, dict) and v.get("file"))
+        ch_l = BG_STATE.get("channel_configs") or {}
+        items_l, aktif_msg, done_cnt, gagal_list = [], "", 0, list(BG_STATE.get("gagal_log") or [])
+        if ch_l:
+            now_2 = _tm_st.time()
+            urut_2 = sorted(ch_l.items(), key=lambda x: max(x[1].get("waktu_kirim_berikutnya", 0), x[1].get("waktu_limit_dc", 0)))
+            for idx_2, (_c2, _i2) in enumerate(urut_2, 1):
+                nm2 = _i2.get("nama_file", "").replace(".txt", "")
+                frel2 = str(_i2.get("file_rel", ""))
+                srv2 = "01_" if "01_" in frel2 else ("02_" if "02_" in frel2 else "")
+                tk2 = int(_i2.get("nomor_token", 1))
+                st2 = _i2.get("status", "siap"); lst2 = _i2.get("last_st", "")
+                err2 = _i2.get("pesan_error") or _i2.get("error") or _i2.get("ket_gagal") or ""
+                sisa2 = max(0, int(max(_i2.get("waktu_kirim_berikutnya", 0), _i2.get("waktu_limit_dc", 0)) - now_2))
+                if sisa2 > 0 and st2 != "gagal": done_cnt += 1
+                if st2 == "gagal" or err2:
+                    item_g = f"❌ [T#{tk2:02d}] {nm2} — {err2 or 'Gagal kirim'}"
+                    if not any(nm2 in x and (err2 or "Gagal") in x for x in gagal_list):
+                        gagal_list.append(item_g)
+                if st2 == "proses":
+                    aktif_msg = f"🎯 ({idx_2}/{len(urut_2)}) {nm2} [T#{tk2:02d}] • Sedang mengirim..."
+                items_l.append({"tk": f"T#{tk2:02d}", "srv": srv2, "nama": nm2, "st": st2, "last_st": lst2, "sisa": sisa2, "err": err2})
+            if not aktif_msg:
+                siap_2 = [c for _, c in ch_l.items() if not c.get("token_mati") and max(c.get("waktu_kirim_berikutnya", 0), c.get("waktu_limit_dc", 0)) <= now_2]
+                aktif_msg = f"🎯 ({done_cnt}/{len(urut_2)}) Berikutnya: {siap_2[0].get('nama_file','').replace('.txt','')}" if siap_2 else f"⏳ ({done_cnt}/{len(urut_2)}) Menunggu jeda..."
+        for d_lg in {rd, os.getcwd(), os.path.join(rd, "petong_data")}:
+            fp_g = os.path.join(d_lg, "log_gagal.txt")
+            if os.path.exists(fp_g):
+                for ln_g in open(fp_g, encoding="utf-8", errors="ignore").read().splitlines()[-50:]:
+                    if ln_g.strip() and ln_g.strip() not in gagal_list:
+                        gagal_list.append(ln_g.strip())
+        st_tk2 = BG_STATE.get("stats_token") or {}
+        tk_badges = [{"tk": f"T#{k:02d}", "ok": v.get("ok", 0), "lmt": v.get("limit", 0), "mati": bool(v.get("invalid"))} for k, v in sorted(st_tk2.items())]
+        log_data = {"total": len(items_l), "done": done_cnt, "aktif_msg": aktif_msg, "last_info": BG_STATE.get("last_info", ""), "kirim_prog": BG_STATE.get("kirim_prog", 0), "kirim_ket": BG_STATE.get("kirim_ket", ""), "kirim_ok": BG_STATE.get("kirim_ok", True), "tokens": tk_badges, "items": items_l}
+        return {"ok": True, "aktif": bool(BG_STATE.get("aktif", False)), "jml_token": len(tkns), "jml_ch": ch_aktif_cnt, "log_data": log_data, "logs": BG_STATE.get("last_info", ""), "gagal": "\n".join(gagal_list[-40:]) if gagal_list else "Tidak ada catatan gagal saat ini.", "dev_id": cfg.get("device_id", ""), "tema_app": cfg.get("tema_app", "default"), "tema_bg_url": cfg.get("tema_bg_url", ""), "tema_video_url": cfg.get("tema_video_url", ""), "tema_bgm_url": cfg.get("tema_bgm_url", "")}
     if path == "/api/daftar_pemetaan":
         rd = globals()["_ambil_dir_kerja"]()
         cp = os.path.join(rd, "config.json")
@@ -1462,6 +1505,7 @@ def proses_api_ekstra_v2(path, body_str):
         return {"ok": False, "msg": "Key tidak valid"}
 
     elif path == "/api/hapus_log":
+        BG_STATE.pop("gagal_log", None)
         _rd_lg = (globals().get("_ambil_dir_kerja") or (lambda: os.getcwd()))()
         for _d_lg in {_rd_lg, os.getcwd(), os.path.join(_rd_lg, "petong_data"), os.path.join(os.getcwd(), "petong_data")}:
             for _f_lg in ("log_gagal.txt", "gagal.log", "error.log", "autopost.log"):
