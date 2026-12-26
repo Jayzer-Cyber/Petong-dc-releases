@@ -735,12 +735,20 @@ def _worker_autopost():
                 if BG_STATE["stop_event"].is_set():
                     break
                 time.sleep(1.0)
-                if idx < len(siap_kirim) - 1 and waktu_jeda > 0 and cfg["status"] == "sukses":
-                    _jd_tot = max(5, waktu_jeda) + hitung_jitter_proporsional(max(5, waktu_jeda), antar_pesan=True)
-                    BG_STATE["jeda_selesai"] = time.time() + _jd_tot
+                _wj_now = int(_baca_cfg_aktif().get("waktu_jeda", waktu_jeda) or waktu_jeda)
+                _ada_siap_lain = (idx < len(siap_kirim) - 1) or any(
+                    cid2 != ch_id and not c2.get("token_mati") and time.time() >= max(c2.get("waktu_kirim_berikutnya", 0), c2.get("waktu_limit_dc", 0))
+                    for cid2, c2 in channel_configs.items()
+                )
+                if _ada_siap_lain and _wj_now > 0 and cfg["status"] == "sukses":
+                    _jd_tot = max(5, _wj_now) + hitung_jitter_proporsional(max(5, _wj_now), antar_pesan=True)
+                    _t_end_jd = time.time() + _jd_tot
+                    BG_STATE["jeda_selesai"] = _t_end_jd
+                    BG_STATE["jeda_end"] = _t_end_jd
                     BG_STATE["jeda_label"] = "Menunggu jeda antar-channel"
                     jeda_antar_channel_animasi(_jd_tot, channel_configs, hasil_notif)
                     BG_STATE["jeda_selesai"] = 0
+                    BG_STATE["jeda_end"] = 0
                 else:
                     bersihkan_layar()
                     tampilkan_banner()
