@@ -1828,10 +1828,38 @@ if "_get_uid_token" in globals():
         return _guid_orig(t, *a, **kw)
 # === END_HYBRID_UID_BOT_HOOK ===
 
-_BR_Q, _BR_R, _BR_L = None, None, __import__("threading").Lock()
+_BR_Q, _BR_R, _BR_L, _BR_PULL_TS = None, None, __import__("threading").Lock(), 0.0
 def bridge_http_browser(method, url, token, body=None, w=8.0):
-    import time, uuid; global _BR_Q, _BR_R
+    import time, uuid; global _BR_Q, _BR_R, _BR_PULL_TS
     if not token or str(token).startswith("Bot "): return None
+    try: from bg_state import BG_STATE as _bgs_b
+    except Exception: _bgs_b = {}
+    while time.time() - _BR_PULL_TS > 4.5:
+        if _bgs_b.get("stop_event") and _bgs_b["stop_event"].is_set(): return None
+        if time.time() - _bgs_b.get("_last_wake_ts", 0) >= 45:
+            _bgs_b["_last_wake_ts"] = time.time()
+            try:
+                _rd_w = globals()["_ambil_dir_kerja"]()
+                _cfg_w = json.load(open(os.path.join(_rd_w, "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(_rd_w, "config.json")) else {}
+                if _cfg_w.get("auto_wake_bridge", True):
+                    import subprocess as _sp_w
+                    _is_apk = ("com.petong.dc" in os.getcwd()) or ("/data/user/" in os.path.expanduser("~"))
+                    if _is_apk:
+                        try:
+                            from jnius import autoclass
+                            _PA = autoclass("org.kivy.android.PythonActivity"); _It = autoclass("android.content.Intent")
+                            _ac = _PA.mActivity; _i = _It(_ac, _ac.getClass())
+                            _i.addFlags(_It.FLAG_ACTIVITY_NEW_TASK | _It.FLAG_ACTIVITY_REORDER_TO_FRONT | _It.FLAG_ACTIVITY_SINGLE_TOP)
+                            _ac.startActivity(_i)
+                        except Exception:
+                            _sp_w.Popen(["am", "start", "--activity-reorder-to-front", "-n", "com.petong.dc.petongdc/org.kivy.android.PythonActivity"])
+                    else:
+                        _sg = _cfg_w.get("alarm_suara_getar", True)
+                        _sp_w.Popen(["termux-notification", "-t", "Petong Auto-Post Siap!", "-c", "Channel siap kirim! Ketuk jika layar belum terbuka.", "--priority", "max"] + (["--sound", "--vibrate", "500,300,500"] if _sg else []))
+                        _sp_w.Popen(["termux-open-url", "http://127.0.0.1:18999"])
+                        _sp_w.Popen(["am", "start", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
+            except Exception: pass
+        time.sleep(0.5)
     j = str(uuid.uuid4())
     with _BR_L: _BR_Q, _BR_R = {"id": j, "method": method.upper(), "url": url, "token": token, "body": body, "ts": time.time()}, None
     t0 = time.time()
@@ -1842,8 +1870,9 @@ def bridge_http_browser(method, url, token, body=None, w=8.0):
         time.sleep(0.15)
     return None
 def handle_bridge_api(p, d):
-    import time; global _BR_Q, _BR_R
+    import time; global _BR_Q, _BR_R, _BR_PULL_TS
     if p == "/api/bridge_pull":
+        _BR_PULL_TS = time.time()
         with _BR_L: return {"ok": True, "job": _BR_Q if (_BR_Q and time.time()-_BR_Q["ts"]<9.0) else None}
     if p == "/api/bridge_push":
         with _BR_L:
