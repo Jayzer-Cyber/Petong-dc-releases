@@ -775,11 +775,13 @@ def _worker_autopost():
             _aktif_j = [c["waktu_kirim_berikutnya"] for c in channel_configs.values() if not c.get("token_mati")]
             jadwal_terdekat = min(_aktif_j) if _aktif_j else (time.time() + 15)
             if jadwal_terdekat > time.time():
+                _dur_tunggu = jadwal_terdekat - time.time()
                 BG_STATE["jeda_selesai"] = jadwal_terdekat
                 BG_STATE["jeda_label"] = "Menunggu jadwal channel berikutnya"
                 tampilkan_antrean_dan_tunggu(channel_configs, jadwal_terdekat)
                 BG_STATE["jeda_selesai"] = 0
-                if not BG_STATE["stop_event"].is_set() and _baca_cfg_aktif().get("auto_wake_bridge", True):
+                if not BG_STATE["stop_event"].is_set() and _baca_cfg_aktif().get("auto_wake_bridge", True) and _dur_tunggu >= 25 and (time.time() - BG_STATE.get("_last_wake_ts", 0)) >= 60:
+                    BG_STATE["_last_wake_ts"] = time.time()
                     BG_STATE["_wake_ping"] = time.time()
                     try:
                         import subprocess as _sp
@@ -800,6 +802,7 @@ def _worker_autopost():
                             _sp.Popen(["termux-notification", "-t", "Petong Auto-Post Siap!", "-c", "Jeda selesai. Membuka browser...", "--priority", "max"] + (["--sound", "--vibrate", "500,300,500"] if _sg_on else []))
                             _sp.Popen(["am", "start", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
                     except Exception: pass
+                    time.sleep(1.5)
     finally:
         BG_STATE["aktif"] = False
         BG_STATE["token_dipakai_autopost"] = []
