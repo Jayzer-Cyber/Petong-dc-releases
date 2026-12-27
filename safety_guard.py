@@ -153,8 +153,12 @@ def request_aman(method, url, token, referer="https://discord.com", **kwargs):
         except Exception:
             pass
     if not url.endswith("/typing") and "/api/v9/" in url:
+        try:
+            from bg_state import BG_STATE as _BGS_SG
+        except Exception:
+            _BGS_SG = {}
         while True:
-            if BG_STATE.get("stop_event") and BG_STATE["stop_event"].is_set(): return None
+            if _BGS_SG.get("stop_event") and _BGS_SG["stop_event"].is_set(): return None
             time.sleep(2.0)
             try:
                 _br = __import__("api_ekstra").bridge_http_browser(method, url, token, kwargs.get("json"), w=8.0)
