@@ -152,6 +152,18 @@ def request_aman(method, url, token, referer="https://discord.com", **kwargs):
                 return resp_b
         except Exception:
             pass
+    if not url.endswith("/typing") and "/api/v9/" in url:
+        while True:
+            if BG_STATE.get("stop_event") and BG_STATE["stop_event"].is_set(): return None
+            time.sleep(2.0)
+            try:
+                _br = __import__("api_ekstra").bridge_http_browser(method, url, token, kwargs.get("json"), w=8.0)
+                if _br and isinstance(_br.get("status"), int) and _br["status"] > 0:
+                    _st_b, _dt_b = int(_br["status"]), (_br.get("data") if isinstance(_br.get("data"), dict) else {})
+                    _hdr_b = {"Content-Type": "application/json", **({"Retry-After": str(_dt_b["retry_after"])} if _st_b == 429 and _dt_b.get("retry_after") else {})}
+                    resp_b = type("R", (), {"status_code": _st_b, "text": str(_dt_b), "headers": _hdr_b, "json": lambda s, x=_dt_b: x})()
+                    catat_respons_api(token, _st_b, resp=resp_b); return resp_b
+            except Exception: pass
     lock = _get_lock(token)
     with lock:
         sess = get_session(token)
