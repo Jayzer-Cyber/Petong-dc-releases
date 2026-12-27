@@ -1071,6 +1071,8 @@ def proses_api_ekstra_v2(path, body_str):
             "human_break_max_detik": 300,
             "hapus_pesan_lama": False,
             "auto_fix_format": True,
+            "auto_wake_bridge": True,
+            "alarm_suara_getar": True,
             "autofix_max_baris": 9,
             "autofix_pemisah": "|",
             "autofix_max_retry": 1
@@ -1088,7 +1090,7 @@ def proses_api_ekstra_v2(path, body_str):
         cp = os.path.join(globals()["_ambil_dir_kerja"](), "config.json")
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
         cfg["waktu_jeda"] = max(1, int(data.get("waktu_jeda", 30)))
-        for k in ("smart_clean", "auto_variasi_pesan", "auto_jitter", "human_break_aktif", "hapus_pesan_lama", "auto_fix_format"):
+        for k in ("smart_clean", "auto_variasi_pesan", "auto_jitter", "human_break_aktif", "hapus_pesan_lama", "auto_fix_format", "auto_wake_bridge", "alarm_suara_getar"):
             if k in data: cfg[k] = bool(data[k])
         json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
         return {"ok": True, "msg": "💾 Guard tersimpan!"}
@@ -1538,13 +1540,17 @@ def proses_api_ekstra_v2(path, body_str):
         cfg = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
         key = str(data.get("key", ""))
         if key:
-            cfg[key] = not bool(cfg.get(key, True if key in ("auto_jitter", "auto_variasi_pesan", "smart_clean", "human_break_aktif") else False))
+            cfg[key] = not bool(cfg.get(key, True if key in ("auto_jitter", "auto_variasi_pesan", "smart_clean", "human_break_aktif", "auto_wake_bridge", "alarm_suara_getar") else False))
             json.dump(cfg, open(cp, "w", encoding="utf-8"), indent=2)
             return {"ok": True, "val": cfg[key], "msg": f"Pengaturan diubah menjadi {'ON' if cfg[key] else 'OFF'}!"}
         return {"ok": False, "msg": "Key tidak valid"}
 
     elif path == "/api/hapus_log":
-        BG_STATE.pop("gagal_log", None)
+        try:
+            from bg_state import BG_STATE as _BGS0
+            _BGS0.pop("gagal_log", None)
+        except Exception:
+            pass
         _rd_lg = (globals().get("_ambil_dir_kerja") or (lambda: os.getcwd()))()
         for _d_lg in {_rd_lg, os.getcwd(), os.path.join(_rd_lg, "petong_data"), os.path.join(os.getcwd(), "petong_data")}:
             for _f_lg in ("log_gagal.txt", "gagal.log", "error.log", "autopost.log"):
