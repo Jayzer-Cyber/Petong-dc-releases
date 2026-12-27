@@ -715,7 +715,7 @@ async function togCepat(k){await api('/api/toggle_opsi',{key:k});refresh();}
 
 async function konfirmSuaraGetar(){let isOn=document.getElementById('bdAlSg')?.innerText==='ON';let ok=await tanyaPopupModern('📳 Suara & Getar Alarm','Yakin ingin '+(isOn?'MEMATIKAN (Mode Senyap)':'MENGAKTIFKAN')+' Nada Suara & Getaran HP saat jadwal Auto-Post tiba?',isOn?'Ya, Senyapkan':'Ya, Aktifkan');if(ok)await togCepat('alarm_suara_getar');}
 async function konfirmWakeBridge(){let isOn=document.getElementById('bdWake')?.innerText==='ON';let ok=await tanyaPopupModern('🔔 Alarm & Auto-Buka Layar','Yakin ingin '+(isOn?'MEMATIKAN':'MENGAKTIFKAN')+' Alarm & Auto-Buka Browser saat jadwal selesai?\n\n• Jalur Python murni sudah dikunci (100% wajib lewat Browser Bridge).\n• Aktifkan izin "Tampilkan di atas aplikasi lain" untuk Termux.',isOn?'Ya, Matikan':'Ya, Aktifkan');if(ok)await togCepat('auto_wake_bridge');}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.getElementById('bdWake')?.innerText==='ON'&&document.getElementById('bdAlSg')?.innerText==='ON'){try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(0.08,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.35);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.36);}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.getElementById('bdWake')?.innerText==='ON'&&document.getElementById('bdAlSg')?.innerText==='ON'){try{if(navigator.vibrate)navigator.vibrate([450,200,450,200,600]);let c=new(window.AudioContext||window.webkitAudioContext)();[880,1174].forEach((hz,ix)=>{let o=c.createOscillator(),g=c.createGain();o.frequency.value=hz;g.gain.setValueAtTime(0.18,c.currentTime+ix*0.28);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+ix*0.28+0.35);o.connect(g);g.connect(c.destination);o.start(c.currentTime+ix*0.28);o.stop(c.currentTime+ix*0.28+0.36);});}catch(e){}}});
 async function isiDropdownTokenAktif(){
   try{
     let r=await api('/api/info_tokens');
@@ -1530,7 +1530,7 @@ async function cekOtaOtomatis(){
     let r=await fetch('/api/ota_cek');
     let d=await r.json();
     if(window._IS_MAINT_MODE)return;
-    const _modVer='7.2.52';
+    const _modVer='7.2.53';
     const _vt=(x)=>String(x||'0').replace(/^v/i,'').split('.').map(n=>parseInt(n)||0);
     const _remV=_vt(d.remote_version), _curV=_vt(_modVer);
     const _perluUpd=(_remV[0]>_curV[0])||(_remV[0]===_curV[0]&&_remV[1]>_curV[1])||(_remV[0]===_curV[0]&&_remV[1]===_curV[1]&&(_remV[2]||0)>(_curV[2]||0));
