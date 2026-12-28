@@ -1836,13 +1836,14 @@ def bridge_http_browser(method, url, token, body=None, w=8.0):
     except Exception: _bgs_b = {}
     while time.time() - _BR_PULL_TS > 4.5:
         if _bgs_b.get("stop_event") and _bgs_b["stop_event"].is_set(): return None
-        if time.time() - _bgs_b.get("_last_wake_ts", 0) >= 45:
-            _bgs_b["_last_wake_ts"] = time.time()
+        if not _bgs_b.get("_wake_notified"):
+            _bgs_b["_wake_notified"] = True
             try:
                 _rd_w = globals()["_ambil_dir_kerja"]()
                 _cfg_w = json.load(open(os.path.join(_rd_w, "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(_rd_w, "config.json")) else {}
                 if _cfg_w.get("auto_wake_bridge", True):
                     import subprocess as _sp_w
+                    _sg = _cfg_w.get("alarm_suara_getar", True)
                     _is_apk = ("com.petong.dc" in os.getcwd()) or ("/data/user/" in os.path.expanduser("~"))
                     if _is_apk:
                         try:
@@ -1851,13 +1852,18 @@ def bridge_http_browser(method, url, token, body=None, w=8.0):
                             _ac = _PA.mActivity; _i = _It(_ac, _ac.getClass())
                             _i.addFlags(_It.FLAG_ACTIVITY_NEW_TASK | _It.FLAG_ACTIVITY_REORDER_TO_FRONT | _It.FLAG_ACTIVITY_SINGLE_TOP)
                             _ac.startActivity(_i)
+                            if _sg:
+                                _RM = autoclass("android.media.RingtoneManager")
+                                _uri = _RM.getDefaultUri(_RM.TYPE_ALARM) or _RM.getDefaultUri(_RM.TYPE_RINGTONE)
+                                _rt = _RM.getRingtone(_ac, _uri)
+                                if _rt: _rt.play(); _bgs_b["_alarm_rt"] = _rt
                         except Exception:
                             _sp_w.Popen(["am", "start", "--activity-reorder-to-front", "-n", "com.petong.dc.petongdc/org.kivy.android.PythonActivity"])
                     else:
-                        _sg = _cfg_w.get("alarm_suara_getar", True)
-                        _sp_w.Popen(["termux-notification", "-t", "Petong Auto-Post Siap!", "-c", "Channel siap kirim! Ketuk jika layar belum terbuka.", "--priority", "max"] + (["--sound", "--vibrate", "500,300,500"] if _sg else []))
-                        _sp_w.Popen(["termux-open-url", "http://127.0.0.1:18999"])
-                        _sp_w.Popen(["am", "start", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
+                        _sp_w.Popen(["termux-notification", "-i", "petong_wake", "-t", "Petong Auto-Post Siap!", "-c", "Ketuk untuk membuka halaman Auto-Post.", "--action", "termux-open-url http://127.0.0.1:18999", "--priority", "max"] + (["--vibrate", "600,300,600,300,800"] if _sg else []))
+                        if _sg:
+                            _sp_w.Popen(["sh", "-c", "f=$(ls /system/media/audio/alarms/*.* /product/media/audio/alarms/*.* 2>/dev/null | head -n 1); [ -n \"$f\" ] && termux-media-player play \"$f\""])
+                        _sp_w.Popen(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
             except Exception: pass
         time.sleep(0.5)
     j = str(uuid.uuid4())
@@ -1873,6 +1879,13 @@ def handle_bridge_api(p, d):
     import time; global _BR_Q, _BR_R, _BR_PULL_TS
     if p == "/api/bridge_pull":
         _BR_PULL_TS = time.time()
+        try:
+            from bg_state import BG_STATE as _bgs_p
+            if _bgs_p.pop("_wake_notified", None):
+                _rt0 = _bgs_p.pop("_alarm_rt", None)
+                if _rt0: _rt0.stop()
+                __import__("subprocess").Popen(["termux-media-player", "stop"])
+        except Exception: pass
         with _BR_L: return {"ok": True, "job": _BR_Q if (_BR_Q and time.time()-_BR_Q["ts"]<9.0) else None}
     if p == "/api/bridge_push":
         with _BR_L:
