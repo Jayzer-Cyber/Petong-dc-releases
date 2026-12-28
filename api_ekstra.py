@@ -1828,8 +1828,11 @@ if "_get_uid_token" in globals():
         return _guid_orig(t, *a, **kw)
 # === END_HYBRID_UID_BOT_HOOK ===
 
-_BR_Q, _BR_R, _BR_L, _BR_PULL_TS = None, None, __import__("threading").Lock(), 0.0
+_BR_Q, _BR_R, _BR_L, _BR_PULL_TS, _BR_CALL_LOCK = None, None, __import__("threading").Lock(), 0.0, __import__("threading").Lock()
 def bridge_http_browser(method, url, token, body=None, w=8.0):
+    with _BR_CALL_LOCK:
+        return _bridge_http_browser_inner(method, url, token, body, w)
+def _bridge_http_browser_inner(method, url, token, body=None, w=8.0):
     import time, uuid; global _BR_Q, _BR_R, _BR_PULL_TS
     if not token or str(token).startswith("Bot "): return None
     try: from bg_state import BG_STATE as _bgs_b
@@ -1860,9 +1863,9 @@ def bridge_http_browser(method, url, token, body=None, w=8.0):
                         except Exception:
                             _sp_w.Popen(["am", "start", "--activity-reorder-to-front", "-n", "com.petong.dc.petongdc/org.kivy.android.PythonActivity"])
                     else:
-                        _sp_w.Popen(["termux-notification", "-i", "petong_wake", "-t", "Petong Auto-Post Siap!", "-c", "Ketuk untuk membuka halaman Auto-Post.", "--action", "termux-open-url http://127.0.0.1:18999", "--priority", "max"] + (["--vibrate", "600,300,600,300,800"] if _sg else []))
+                        _sp_w.Popen(["termux-notification", "-i", "petong_wake", "-t", "Petong Auto-Post Siap!", "-c", "Ketuk untuk membuka halaman Auto-Post.", "--action", "termux-open-url http://127.0.0.1:18999", "--priority", "max", "--alert-once"] + (["--sound", "none", "--vibrate", "600,300,600,300,800"] if _sg else ["--sound", "none"]))
                         if _sg:
-                            _sp_w.Popen(["sh", "-c", "f=$(ls /system/media/audio/alarms/*.* /product/media/audio/alarms/*.* 2>/dev/null | head -n 1); [ -n \"$f\" ] && termux-media-player play \"$f\""])
+                            _sp_w.Popen(["termux-media-player", "play", "content://settings/system/alarm_alert"])
                         _sp_w.Popen(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
             except Exception: pass
         time.sleep(0.5)
