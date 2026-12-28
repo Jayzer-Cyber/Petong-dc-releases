@@ -677,29 +677,16 @@ def _worker_autopost():
                             _catat_log_gagal(ch_id, cfg, f"{jenis_rt} REAL-TIME (Sisa {format_waktu(sisa_rt)})")
                             hasil_notif = Fore.RED + f"[{jenis_rt}] {label}: Sisa waktu real-time DC {format_waktu(sisa_rt)}."
                         else:
-                            cfg["token_mati"] = True
-                            cfg["alasan_mati"] = "Channel Muted (403)"
-                            cfg["waktu_limit_dc"] = 0
-                            cfg["waktu_kirim_berikutnya"] = 0
-                            _403_cnt = BG_STATE.setdefault("_403_streak", {})
-                            _nt_403 = int(cfg["nomor_token"])
-                            _403_cnt[_nt_403] = _403_cnt.get(_nt_403, 0) + 1
-                            if jenis_rt:
-                                cfg["guild_id"] = jenis_rt
-                            if _403_cnt[_nt_403] >= 3:
-                                for _c_all in channel_configs.values():
-                                    if int(_c_all.get("nomor_token", 0)) == _nt_403 and not _c_all.get("token_mati"):
-                                        if not jenis_rt or _c_all.get("guild_id", jenis_rt) == jenis_rt:
-                                            _c_all["token_mati"] = True
-                                            _c_all["alasan_mati"] = "No Access / Timeout (403)"
-                                tampilkan_progress_kirim(100, f"TOKEN #{_nt_403} NO ACCESS / TIMEOUT SERVER (3x 403) - SEMUA CH DILEWATI", Fore.RED)
-                                print("")
-                                hasil_notif = Fore.RED + f"[AUTO-SKIP] Token #{_nt_403} terkena 403 beruntun. Semua channel token ini dilewati!"
-                            else:
-                                tampilkan_progress_kirim(100, "NO ACCESS / CHANNEL LOCKED (403) - DILEWATI", Fore.RED)
-                                print("")
-                                _catat_log_gagal(ch_id, cfg, "NO ACCESS / CHANNEL LOCKED (HTTP 403)")
-                                hasil_notif = Fore.RED + f"[MUTED/403] {label}: Tanpa akses / channel terkunci di DC (HTTP 403). Dilewati."
+                            _cd_403 = time.time() + 7200
+                            cfg["status"] = "limit"; cfg["last_st"] = "limit"
+                            cfg["alasan_mati"] = "Channel Muted/Locked (403)"
+                            cfg["waktu_limit_dc"] = _cd_403
+                            cfg["waktu_kirim_berikutnya"] = _cd_403 + cfg["jeda_channel"]
+                            simpan_jadwal_config(channel_configs)
+                            tampilkan_progress_kirim(100, "NO ACCESS / CHANNEL LOCKED (403) - COOLDOWN 2 JAM", Fore.RED)
+                            print("")
+                            _catat_log_gagal(ch_id, cfg, "NO ACCESS / CHANNEL LOCKED (HTTP 403 - Cooldown 2 Jam)")
+                            hasil_notif = Fore.RED + f"[MUTED/403] {label}: Tanpa akses / channel terkunci di DC (Cooldown 2 Jam)."
                     else:
                         cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
