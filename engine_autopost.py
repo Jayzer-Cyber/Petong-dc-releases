@@ -548,35 +548,35 @@ def _worker_autopost():
                         msg_id = r.json().get("id")
                         terkirim_nyata, ket_verif = (bool(msg_id), "OK-Bridge")
                         if terkirim_nyata:
-                            cfg["status"] = "sukses"; cfg["last_st"] = "sukses"
-                            cfg["percobaan_gagal"] = 0; ikut_limit = 0
-                            cfg["last_message_id"] = msg_id
                             tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN)
                             slowmode_dc = cfg.get("slowmode_terakhir", 0) if cfg.get("slowmode_terakhir", 0) > 0 else cek_slowmode_channel(cfg.get("real_cid", str(ch_id).partition(":")[0]), headers)
                             if slowmode_dc > 0:
                                 cfg["slowmode_terakhir"] = slowmode_dc
                             elif cfg.get("slowmode_terakhir", 0) > 0:
                                 slowmode_dc = cfg["slowmode_terakhir"]
-                            _st_tk = BG_STATE.setdefault("stats_token", {}).setdefault(cfg["nomor_token"], {"ok": 0, "limit": 0, "invalid": False})
-                            _st_tk["ok"] += 1
-                            _st_tk["invalid"] = False
-                            BG_STATE.setdefault("_403_streak", {})[int(cfg["nomor_token"])] = 0
                             jitter_detik = hitung_jitter_proporsional(slowmode_dc + cfg["jeda_channel"], antar_pesan=False)
                             sekarang_ok = time.time()
                             jeda_aman_min = 60 if (slowmode_dc == 0 and cfg["jeda_channel"] == 0) else cfg["jeda_channel"]
                             total_jeda = slowmode_dc + jeda_aman_min + jitter_detik
+                            rincian = f"DC {format_waktu(slowmode_dc)} + Extra {format_waktu(cfg['jeda_channel'])}" + (f" + Jitter {jitter_detik}d" if jitter_detik > 0 else "")
+                            tampilkan_progress_kirim(100, f"SUKSES! Total Jeda {format_waktu(total_jeda)} ({rincian})", Fore.GREEN)
+                            cfg["status"] = "sukses"; cfg["last_st"] = "sukses"
+                            cfg["percobaan_gagal"] = 0; ikut_limit = 0
+                            cfg["last_message_id"] = msg_id
+                            _st_tk = BG_STATE.setdefault("stats_token", {}).setdefault(cfg["nomor_token"], {"ok": 0, "limit": 0, "invalid": False})
+                            _st_tk["ok"] += 1
+                            _st_tk["invalid"] = False
+                            BG_STATE.setdefault("_403_streak", {})[int(cfg["nomor_token"])] = 0
                             cfg["waktu_limit_dc"] = (sekarang_ok + slowmode_dc) if slowmode_dc > 0 else 0
                             cfg["waktu_kirim_berikutnya"] = sekarang_ok + total_jeda
                             cfg["last_sent_at"] = sekarang_ok
                             simpan_jadwal_config(channel_configs)
-                            rincian = f"DC {format_waktu(slowmode_dc)} + Extra {format_waktu(cfg['jeda_channel'])}" + (f" + Jitter {jitter_detik}d" if jitter_detik > 0 else "")
                             bersihkan_layar()
                             tampilkan_banner()
                             cetak_daftar_status(channel_configs)
                             cetak_kotak_target(f"({idx + 1}/{len(siap_kirim)})", label, info_retry, cfg.get("real_cid", str(ch_id).partition(":")[0]), cfg["nomor_token"])
                             BG_STATE["last_info"] = f"✅ Terakhir: {label} Sukses ({rincian})"
                             BG_STATE["jeda_label"] = f"Jeda Channel ({rincian})"
-                            tampilkan_progress_kirim(100, f"SUKSES! Total Jeda {format_waktu(total_jeda)} ({rincian})", Fore.GREEN)
                             time.sleep(1.4)
                             _esc = chr(27)
                             sys.stdout.write(f"\r{_esc}[4A{_esc}[3G{Fore.CYAN}Menunggu jeda antar-channel...{_esc}[52G{Fore.CYAN}║{_esc}[4B{_esc}[34G")
