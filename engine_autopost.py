@@ -548,7 +548,7 @@ def _worker_autopost():
                         msg_id = r.json().get("id")
                         terkirim_nyata, ket_verif = (bool(msg_id), "OK-Bridge")
                         if terkirim_nyata:
-                            tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN)
+                            tampilkan_progress_kirim(95, "Mengecek waktu slowmode channel...", Fore.CYAN); time.sleep(0.9)
                             slowmode_dc = cfg.get("slowmode_terakhir", 0) if cfg.get("slowmode_terakhir", 0) > 0 else cek_slowmode_channel(cfg.get("real_cid", str(ch_id).partition(":")[0]), headers)
                             if slowmode_dc > 0:
                                 cfg["slowmode_terakhir"] = slowmode_dc
