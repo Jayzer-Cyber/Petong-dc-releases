@@ -448,6 +448,14 @@ def _worker_autopost():
         return
     BG_STATE["channel_configs"] = channel_configs
     BG_STATE["token_dipakai_autopost"] = sorted(list({int(t) for c in channel_configs.values() for t in c.get("nomor_token_list", [c["nomor_token"]])}))
+    try:
+        import catcher as _ct_auto
+        if not _ct_auto.CATCHER_STATE.get("aktif"):
+            _ct_auto.set_dir_catcher(_rd_engine())
+            _ct_auto.mulai_background_catcher()
+            BG_STATE["_auto_catcher_run"] = True
+    except Exception:
+        pass
     BG_STATE.setdefault("stats_token", {})
     # Cek awal validitas tiap token aktif agar token mati (401) langsung ditandai & dilewati
     _dp_dead = os.path.join(_rd_engine(), "token_dead.json")
@@ -791,6 +799,12 @@ def _worker_autopost():
                     except Exception: pass
                     time.sleep(1.5)
     finally:
+        if BG_STATE.pop("_auto_catcher_run", False):
+            try:
+                import catcher as _ct_auto
+                _ct_auto.hentikan_background_catcher()
+            except Exception:
+                pass
         BG_STATE["aktif"] = False
         BG_STATE["token_dipakai_autopost"] = []
         BG_STATE["layar_auto"] = False
