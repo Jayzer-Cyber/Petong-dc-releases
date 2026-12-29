@@ -1,5 +1,5 @@
 {
-  "version": "7.2.59",
+  "version": "7.2.60",
   "changelog": "Pembaruan modul & peningkatan stabilitas APK",
   "files": [
     "ui_web.py",
@@ -11,6 +11,7 @@
     "preset_manager.py",
     "catcher.py",
     "vend_finder.py",
-    "discord_api.py"
+    "discord_api.py",
+    "gt_items.py"
   ]
 }
