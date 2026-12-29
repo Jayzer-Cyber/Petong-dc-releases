@@ -486,7 +486,60 @@ def _cek_dm(idx, tok, uid, uname, wh, hp):
                                     json.dump(_d_c, _fc, indent=2); _fc.flush(); os.fsync(_fc.fileno())
                                 os.replace(_cp_m + ".tmp", _cp_m)
                             except Exception: pass
-                    _ringkas = re.sub(r"\s+", " ", (msg.get("content") or _emb_txt)).strip()[:240] or "Peringatan Moderasi Server"
+                    _m_ch = re.search(r"#([a-z0-9\-]+)", _full_mod)
+                    _ch_slug = _m_ch.group(1) if _m_ch else ""
+                    _aksi_auto = ""
+                    if _ch_slug:
+                        for _b_ps in (_CATCHER_RD, os.getcwd(), os.path.join(_CATCHER_RD, "petong_data")):
+                            _ps_dir = os.path.join(_b_ps, "pesan")
+                            if not os.path.isdir(_ps_dir): continue
+                            for _r_p, _, _fs_p in os.walk(_ps_dir):
+                                if _srv_mute and _srv_mute not in _r_p: continue
+                                for _fn_p in _fs_p:
+                                    if _fn_p.endswith(".txt") and _ch_slug in _fn_p.lower():
+                                        _fp_t = os.path.join(_r_p, _fn_p)
+                                        try:
+                                            _raw_t = open(_fp_t, encoding="utf-8").read().splitlines()
+                                            _hdr_t = [l for l in _raw_t if l.strip().startswith("CHANNEL_ID=")]
+                                            _isi_t = [l.strip() for l in _raw_t if l.strip() and not l.strip().startswith("CHANNEL_ID=")]
+                                            if "line limit" in _full_mod or "repeated" in _full_mod:
+                                                _satu = re.sub(r"\s+", " ", " | ".join(dict.fromkeys(_isi_t)))[:180]
+                                                open(_fp_t, "w", encoding="utf-8").write("\n".join(_hdr_t + [_satu]) + "\n")
+                                                _aksi_auto = f"[AUTO-FIX 1 BARIS: {_fn_p}] "
+                                            elif "incorrect channel" in _full_mod or "wrong channel" in _full_mod:
+                                                _raw_orig = f"{msg.get('content', '')} {_emb_txt}"
+                                                _chs_all = re.findall(r"#([a-z0-9\-]+)", _raw_orig.lower())
+                                                _ch_tujuan = next((c for c in _chs_all if c != _ch_slug), "")
+                                                _bad_line = ""
+                                                for _ln_m in _raw_orig.splitlines():
+                                                    if any(w in _ln_m.lower() for w in ("sell ", "buy ", "wts ", "wtb ")) and len(_ln_m.strip()) > 5:
+                                                        _bad_line = re.sub(r"^[>*\-\s`]+|[`]+$", "", _ln_m.strip()); break
+                                                _sisa_isi = [l for l in _isi_t if not (_bad_line and _bad_line.lower() in l.lower())] if _bad_line else []
+                                                if _sisa_isi:
+                                                    open(_fp_t, "w", encoding="utf-8").write("\n".join(_hdr_t + _sisa_isi) + "\n")
+                                                    _aksi_auto = f"[AUTO-HAPUS BARIS SALAH DI {_fn_p}] "
+                                                else:
+                                                    open(_fp_t, "w", encoding="utf-8").write("\n".join(_hdr_t) + "\n")
+                                                    _aksi_auto = f"[KOSONGKAN PESAN SALAH KAMAR: {_fn_p}] "
+                                                if _bad_line and _ch_tujuan:
+                                                    for _r2, _, _fs2 in os.walk(_ps_dir):
+                                                        if _srv_mute and _srv_mute not in _r2: continue
+                                                        for _fn2 in _fs2:
+                                                            if _fn2.endswith(".txt") and _ch_tujuan in _fn2.lower():
+                                                                _fp2 = os.path.join(_r2, _fn2); _t2 = open(_fp2, encoding="utf-8").read()
+                                                                if "CHANNEL_ID=" in _t2 and _bad_line.lower() not in _t2.lower():
+                                                                    _lns2 = _t2.splitlines()
+                                                                    _hdr2 = [l for l in _lns2 if l.strip().startswith("CHANNEL_ID=")]
+                                                                    _isi2 = [l.strip() for l in _lns2 if l.strip() and not l.strip().startswith("CHANNEL_ID=")]
+                                                                    _item_fmt = _bad_line.upper() if (_isi2 and _isi2[0].isupper()) else _bad_line
+                                                                    _m_em = re.match(r"^([^A-Za-z0-9\s]+\s*)", _isi2[0]) if _isi2 else None
+                                                                    if _m_em and not re.match(r"^[^A-Za-z0-9\s]", _item_fmt): _item_fmt = _m_em.group(1) + _item_fmt
+                                                                    if _isi2 and ("|" in _isi2[-1] or len(_isi2) >= 2): _isi2[-1] = f"{_isi2[-1]} | {_item_fmt}"
+                                                                    else: _isi2.append(_item_fmt)
+                                                                    open(_fp2, "w", encoding="utf-8").write("\n".join(_hdr2 + _isi2) + "\n")
+                                                                    _aksi_auto += f"[PINDAH & SESUAIKAN KE {_fn2}] "
+                                        except Exception: pass
+                    _ringkas = _aksi_auto + (re.sub(r"\s+", " ", (msg.get("content") or _emb_txt)).strip()[:220] or "Peringatan Moderasi Server")
                     _jam_str = f"{round(_detik_mute/3600, 1)}j" if _detik_mute >= 3600 else f"{int(_detik_mute//60)}m"
                     _msg_log = f"[MUTE {_jam_str}] {_bot_name}: {_ringkas}"
                     CATCHER_STATE["total_tertangkap"] += 1; CATCHER_STATE.setdefault("riwayat", []).insert(0, f"[{time.strftime('%H:%M')}] {_msg_log[:85]}"); del CATCHER_STATE["riwayat"][20:]
