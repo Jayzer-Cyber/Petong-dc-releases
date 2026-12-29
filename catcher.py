@@ -461,15 +461,39 @@ def _cek_dm(idx, tok, uid, uname, wh, hp):
                 _kw_mod = ("muted", "under investigation", "warned", "banned", "moderation system", "ihemo", "punishment", "timeout")
                 if any(k in _full_mod for k in _kw_mod):
                     from bg_state import BG_STATE
-                    from safety_guard import tandai_token_terkunci
-                    tandai_token_terkunci(tok, f"MODERASI: {_bot_name}")
-                    _st = BG_STATE.setdefault("stats_token", {}).setdefault(idx, {"ok": 0, "limit": 0, "invalid": True})
-                    _st["invalid"] = True
-                    _st["muted"] = True
-                    _ringkas = (msg.get("content") or _emb_txt).strip()[:220] or "Peringatan Moderasi Server"
-                    _kirim_webhook(wh, "ALERT MODERASI", f"Token #{idx} ({uname})", _bot_name, f"TOKEN #{idx} DI-PAUSE OTOMATIS! (Token lain tetap jalan)\n{_ringkas}", f"{WEB_CH}/@me/{cid}/{lmid}", "⚠️ Deteksi Bot Moderasi")
+                    _m_dur = re.search(r"(\d+)\s*(hour|hr|jam|minute|min|menit|day|hari)", _full_mod)
+                    _detik_mute = 7200
+                    if _m_dur:
+                        _n_d, _u_d = int(_m_dur.group(1)), _m_dur.group(2)
+                        _detik_mute = _n_d * (86400 if _u_d.startswith(("day", "hari")) else (3600 if _u_d.startswith(("hour", "hr", "jam")) else 60))
+                    _srv_mute = "01_" if ("nemo" in _full_mod or "eye" in _full_mod) else ("02_" if "legacy" in _full_mod else "")
+                    _t_bebas = time.time() + _detik_mute
+                    for _cid_m, _cfg_m in (BG_STATE.get("channel_configs") or {}).items():
+                        if int(_cfg_m.get("nomor_token", 0)) == idx and (not _srv_mute or _srv_mute in str(_cfg_m.get("file_rel", _cid_m))):
+                            _cfg_m["status"] = "limit"; _cfg_m["last_st"] = "limit"
+                            _cfg_m["waktu_limit_dc"] = _t_bebas
+                            _cfg_m["waktu_kirim_berikutnya"] = max(float(_cfg_m.get("waktu_kirim_berikutnya", 0) or 0), _t_bebas)
+                    for _b_cfg in (_CATCHER_RD, os.getcwd(), os.path.join(_CATCHER_RD, "petong_data")):
+                        _cp_m = os.path.join(_b_cfg, "config.json")
+                        if os.path.exists(_cp_m):
+                            try:
+                                _d_c = json.load(open(_cp_m, encoding="utf-8"))
+                                for _k_c, _v_c in (_d_c.get("channels") or {}).items():
+                                    if isinstance(_v_c, dict) and int(_v_c.get("token_ke", 0)) == idx and (not _srv_mute or _srv_mute in str(_k_c)):
+                                        _v_c["waktu_limit_dc"] = _t_bebas
+                                        _v_c["waktu_kirim_berikutnya"] = max(float(_v_c.get("waktu_kirim_berikutnya", 0) or 0), _t_bebas)
+                                with open(_cp_m + ".tmp", "w", encoding="utf-8") as _fc:
+                                    json.dump(_d_c, _fc, indent=2); _fc.flush(); os.fsync(_fc.fileno())
+                                os.replace(_cp_m + ".tmp", _cp_m)
+                            except Exception: pass
+                    _ringkas = re.sub(r"\s+", " ", (msg.get("content") or _emb_txt)).strip()[:240] or "Peringatan Moderasi Server"
+                    _jam_str = f"{round(_detik_mute/3600, 1)}j" if _detik_mute >= 3600 else f"{int(_detik_mute//60)}m"
+                    _msg_log = f"[MUTE {_jam_str}] {_bot_name}: {_ringkas}"
+                    CATCHER_STATE["total_tertangkap"] += 1; CATCHER_STATE.setdefault("riwayat", []).insert(0, f"[{time.strftime('%H:%M')}] {_msg_log[:85]}"); del CATCHER_STATE["riwayat"][20:]
+                    BG_STATE.setdefault("gagal_log", []).insert(0, f"[{time.strftime('%H:%M:%S')}] Token #{idx} {_msg_log}")
+                    _kirim_webhook(wh, "ALERT MUTE SERVER", f"Token #{idx} ({uname})", _bot_name, f"Jeda Global {_jam_str} diterapkan pada server terkait!\n{_ringkas}", f"{WEB_CH}/@me/{cid}/{lmid}", "⚠️ Deteksi Mute Moderator")
                     if hp:
-                        _kirim_notif_hp(f"⚠️ TOKEN #{idx} DI-PAUSE ({uname})", f"{_bot_name}: {_ringkas[:75]}")
+                        _kirim_notif_hp(f"⚠️ MUTE {_jam_str} ({uname})", _ringkas[:90])
                 continue
             pengirim, konten = auth.get("username", "User"), msg.get("content") or "[Lampiran / Embed]"
             if _proses_remote_command(tok, cid, str(auth.get("id", "")), konten):
