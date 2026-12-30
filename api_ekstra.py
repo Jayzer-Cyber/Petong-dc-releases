@@ -1863,7 +1863,7 @@ def _bridge_http_browser_inner(method, url, token, body=None, w=8.0):
                         except Exception:
                             _sp_w.Popen(["am", "start", "--activity-reorder-to-front", "-n", "com.petong.dc.petongdc/org.kivy.android.PythonActivity"])
                     else:
-                        _sp_w.Popen(["termux-notification", "-i", "petong_wake", "-t", "Petong Auto-Post Siap!", "-c", "Ketuk untuk membuka halaman Auto-Post.", "--action", "termux-open-url http://127.0.0.1:18999", "--priority", "max", "--alert-once"] + (["--vibrate", "600,300,600,300,800"] if _sg else []))
+                        _sp_w.run(["termux-notification-remove", "petong_wake"], stdout=_sp_w.DEVNULL, stderr=_sp_w.DEVNULL, timeout=2); _sp_w.Popen(["termux-notification", "-i", "petong_wake", "-t", "Petong Auto-Post Siap!", "-c", "Ketuk untuk membuka halaman Auto-Post.", "--action", "termux-open-url http://127.0.0.1:18999", "--priority", "max"] + (["--sound", "--vibrate", "800,300,800,300,1000"] if _sg else [])); (_sp_w.Popen(["termux-vibrate", "-f", "-d", "1200"]) if _sg else None)
                         if _sg:
                             _sp_w.Popen(["termux-media-player", "play", "/data/data/com.termux/files/home/post-dc/alarm_petong.wav"])
                         _sp_w.Popen(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
