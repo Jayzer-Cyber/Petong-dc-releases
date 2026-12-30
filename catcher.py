@@ -618,12 +618,20 @@ def _worker_catcher():
                 if not uid:
                     continue
                 try:
+                    from bg_state import BG_STATE as _BGS_W
+                    _BGS_W["_bg_silent_req"] = True
                     _cek_dm(idx, tok, uid, uname, wh, hp)
                     if CATCHER_STATE["stop_event"].wait(1.2):
                         break
                     _cek_mention(idx, tok, uid, uname, wh, hp)
                 except Exception:
                     pass
+                finally:
+                    try:
+                        from bg_state import BG_STATE as _BGS_W
+                        _BGS_W["_bg_silent_req"] = False
+                    except Exception:
+                        pass
                 if CATCHER_STATE["stop_event"].wait(1.8):
                     break
             bersihkan_memori_ringan()
