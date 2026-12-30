@@ -1,6 +1,6 @@
 {
-  "version": "7.2.67",
-  "changelog": "Senyapkan pemicu alarm/wake layar saat Catcher polling di latar belakang (_bg_silent_req)",
+  "version": "7.2.68",
+  "changelog": "Alarm khusus layar tertutup (--sound & vibrate -f), layar terbuka senyap, & parser DM mute terbaru iHemo/Nemo",
   "files": [
     "ui_web.py",
     "lisensi.py",
