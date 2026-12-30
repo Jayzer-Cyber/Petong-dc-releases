@@ -438,7 +438,8 @@ def _cek_dm(idx, tok, uid, uname, wh, hp):
         cid, lmid = str(ch.get("id", "")), str(ch.get("last_message_id") or "")
         if not cid or not lmid:
             continue
-        if init or cache.get(cid) is None:
+        _ts_lmid = ((int(lmid) >> 22) + 1420070400000) / 1000.0 if lmid.isdigit() else 0
+        if (init or cache.get(cid) is None) and (time.time() - _ts_lmid > 600):
             cache[cid] = lmid
             continue
         if cache.get(cid) == lmid:
@@ -466,11 +467,13 @@ def _cek_dm(idx, tok, uid, uname, wh, hp):
                     if _m_dur:
                         _n_d, _u_d = int(_m_dur.group(1)), _m_dur.group(2)
                         _detik_mute = _n_d * (86400 if _u_d.startswith(("day", "hari")) else (3600 if _u_d.startswith(("hour", "hr", "jam")) else 60))
-                    _srv_mute = "01_" if ("nemo" in _full_mod or "eye" in _full_mod) else ("02_" if "legacy" in _full_mod else "")
+                    _srv_mute = "02_" if ("legacy" in _full_mod or "ihemo trade" in _full_mod) else ("01_" if ("nemo" in _full_mod or "eye" in _full_mod or "ihemo" in _full_mod) else "")
+                    _m_rsn = re.search(r"(line limit|repeated line|excessive world|incorrect channel|wrong channel|spam|slowmode)", _full_mod)
+                    _alasan_spesifik = f"Muted ({_m_rsn.group(1).title()})" if _m_rsn else "Muted Moderator"
                     _t_bebas = time.time() + _detik_mute
                     for _cid_m, _cfg_m in (BG_STATE.get("channel_configs") or {}).items():
                         if int(_cfg_m.get("nomor_token", 0)) == idx and (not _srv_mute or _srv_mute in str(_cfg_m.get("file_rel", _cid_m))):
-                            _cfg_m["status"] = "limit"; _cfg_m["last_st"] = "limit"; _cfg_m["alasan_mati"] = _msg_log[:70] if "_msg_log" in locals() else "Muted Moderator"
+                            _cfg_m["status"] = "limit"; _cfg_m["last_st"] = "limit"; _cfg_m["alasan_mati"] = _alasan_spesifik
                             _cfg_m["waktu_limit_dc"] = _t_bebas
                             _cfg_m["waktu_kirim_berikutnya"] = max(float(_cfg_m.get("waktu_kirim_berikutnya", 0) or 0), _t_bebas)
                     for _b_cfg in (_CATCHER_RD, os.getcwd(), os.path.join(_CATCHER_RD, "petong_data")):
