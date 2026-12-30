@@ -1844,7 +1844,7 @@ def _bridge_http_browser_inner(method, url, token, body=None, w=8.0):
             try:
                 _rd_w = globals()["_ambil_dir_kerja"]()
                 _cfg_w = json.load(open(os.path.join(_rd_w, "config.json"), encoding="utf-8")) if os.path.exists(os.path.join(_rd_w, "config.json")) else {}
-                if _cfg_w.get("auto_wake_bridge", True):
+                if _cfg_w.get("auto_wake_bridge", True) and not _bgs_b.get("_bg_silent_req"):
                     import subprocess as _sp_w
                     _sg = _cfg_w.get("alarm_suara_getar", True)
                     _is_apk = ("com.petong.dc" in os.getcwd()) or ("/data/user/" in os.path.expanduser("~"))
