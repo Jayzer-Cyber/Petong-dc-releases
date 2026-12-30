@@ -452,7 +452,7 @@ def _worker_autopost():
         import catcher as _ct_auto
         if not _ct_auto.CATCHER_STATE.get("aktif"):
             _ct_auto.set_dir_catcher(_rd_engine())
-            _ct_auto.mulai_background_catcher()
+            _ct_auto.mulai_background_catcher(paksa=True)
             BG_STATE["_auto_catcher_run"] = True
     except Exception:
         pass
@@ -686,15 +686,24 @@ def _worker_autopost():
                             hasil_notif = Fore.RED + f"[{jenis_rt}] {label}: Sisa waktu real-time DC {format_waktu(sisa_rt)}."
                         else:
                             _cd_403 = time.time() + 7200
-                            cfg["status"] = "limit"; cfg["last_st"] = "limit"
-                            cfg["alasan_mati"] = "Channel Muted/Locked (403)"
-                            cfg["waktu_limit_dc"] = _cd_403
-                            cfg["waktu_kirim_berikutnya"] = _cd_403 + cfg["jeda_channel"]
+                            _srv_tag_403 = "01_" if "01_" in str(cfg.get("file_rel", ch_id)) else ("02_" if "02_" in str(cfg.get("file_rel", ch_id)) else "")
+                            for _c4, _v4 in channel_configs.items():
+                                if int(_v4.get("nomor_token", 0)) == int(cfg.get("nomor_token", 0)) and ((_gid_m and str(_v4.get("guild_id") or "") == _gid_m) or (_srv_tag_403 and _srv_tag_403 in str(_v4.get("file_rel", _c4)))):
+                                    _v4["status"] = "limit"; _v4["last_st"] = "limit"
+                                    _v4["alasan_mati"] = "Server Muted/Locked (403)"
+                                    _v4["waktu_limit_dc"] = max(float(_v4.get("waktu_limit_dc", 0) or 0), _cd_403)
+                                    _v4["waktu_kirim_berikutnya"] = max(float(_v4.get("waktu_kirim_berikutnya", 0) or 0), _cd_403 + _v4.get("jeda_channel", 10))
                             simpan_jadwal_config(channel_configs)
-                            tampilkan_progress_kirim(100, "NO ACCESS / CHANNEL LOCKED (403) - COOLDOWN 2 JAM", Fore.RED)
+                            try:
+                                import catcher as _ct4
+                                _u4, _n4 = _ct4._profil_token(cfg["token"])
+                                threading.Thread(target=_ct4._cek_dm, args=(int(cfg["nomor_token"]), cfg["token"], _u4, _n4, _ct4._baca_config().get("webhook_catcher", ""), True), daemon=True).start()
+                            except Exception:
+                                pass
+                            tampilkan_progress_kirim(100, "SERVER MUTED / LOCKED (403) - KUNCI 1 SERVER", Fore.RED)
                             print("")
-                            _catat_log_gagal(ch_id, cfg, "NO ACCESS / CHANNEL LOCKED (HTTP 403 - Cooldown 2 Jam)")
-                            hasil_notif = Fore.RED + f"[MUTED/403] {label}: Tanpa akses / channel terkunci di DC (Cooldown 2 Jam)."
+                            _catat_log_gagal(ch_id, cfg, "SERVER MUTED / LOCKED (HTTP 403 - Kunci 1 Server & Cek DM)")
+                            hasil_notif = Fore.RED + f"[MUTED/403] {label}: 1 Server dikunci otomatis & mengecek durasi mute DM."
                     else:
                         cfg["status"] = "gagal"; cfg["last_st"] = "gagal"
                         cfg["percobaan_gagal"] += 1
