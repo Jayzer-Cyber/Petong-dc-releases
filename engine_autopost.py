@@ -495,6 +495,7 @@ def _worker_autopost():
                 if cfg.get("token_mati") or BG_STATE.get("stats_token", {}).get(int(cfg.get("nomor_token", 0)), {}).get("invalid"):
                     cfg["token_mati"] = True
                     continue
+                ikut_limit = 0
                 cfg["status"] = "proses"
                 if len(cfg.get("daftar_token_ch", [])) > 1:
                     r_idx = cfg.get("rotasi_idx", 0) % len(cfg["daftar_token_ch"])
