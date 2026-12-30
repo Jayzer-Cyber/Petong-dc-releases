@@ -1,6 +1,6 @@
 {
-  "version": "7.2.64",
-  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
+  "version": "7.2.65",
+  "changelog": "Kunci 1 server saat HTTP 403, Auto-On Catcher semua token aktif Auto-Post, & baca durasi mute asli DM moderator",
   "files": [
     "ui_web.py",
     "lisensi.py",
