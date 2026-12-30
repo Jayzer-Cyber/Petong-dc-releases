@@ -470,7 +470,7 @@ def _cek_dm(idx, tok, uid, uname, wh, hp):
                     _t_bebas = time.time() + _detik_mute
                     for _cid_m, _cfg_m in (BG_STATE.get("channel_configs") or {}).items():
                         if int(_cfg_m.get("nomor_token", 0)) == idx and (not _srv_mute or _srv_mute in str(_cfg_m.get("file_rel", _cid_m))):
-                            _cfg_m["status"] = "limit"; _cfg_m["last_st"] = "limit"
+                            _cfg_m["status"] = "limit"; _cfg_m["last_st"] = "limit"; _cfg_m["alasan_mati"] = _msg_log[:70] if "_msg_log" in locals() else "Muted Moderator"
                             _cfg_m["waktu_limit_dc"] = _t_bebas
                             _cfg_m["waktu_kirim_berikutnya"] = max(float(_cfg_m.get("waktu_kirim_berikutnya", 0) or 0), _t_bebas)
                     for _b_cfg in (_CATCHER_RD, os.getcwd(), os.path.join(_CATCHER_RD, "petong_data")):
@@ -593,11 +593,16 @@ def _worker_catcher():
     try:
         while not CATCHER_STATE["stop_event"].is_set():
             cfg = _baca_config()
-            if not cfg.get("catcher_aktif", False):
+            if not cfg.get("catcher_aktif", False) and not CATCHER_STATE.get("paksa_autopost"):
                 break
             wh, hp, iv = cfg.get("webhook_catcher", "").strip(), cfg.get("notif_hp_catcher", True), max(35, int(cfg.get("interval_catcher", 40)))
             semua_tok = _baca_tokens()
-            pilih_tok_cfg = cfg.get("catcher_token_nums", [])
+            pilih_tok_cfg = list(cfg.get("catcher_token_nums", []) or [])
+            if CATCHER_STATE.get("paksa_autopost"):
+                from bg_state import BG_STATE as _BGS_CT
+                _tok_ap = {int(v.get("nomor_token", 0)) for v in (_BGS_CT.get("channel_configs") or {}).values() if int(v.get("nomor_token", 0)) > 0}
+                if _tok_ap:
+                    pilih_tok_cfg = sorted(set(pilih_tok_cfg) | _tok_ap) if pilih_tok_cfg else sorted(_tok_ap)
             _dp_dead = os.path.join(_CATCHER_RD, "token_dead.json")
             _dead_map = json.load(open(_dp_dead, encoding="utf-8")) if os.path.exists(_dp_dead) else {}
             for idx, tok in enumerate(semua_tok, 1):
@@ -626,8 +631,10 @@ def _worker_catcher():
     finally:
         CATCHER_STATE["aktif"] = False
 
-def mulai_background_catcher():
-    if not _baca_config().get("catcher_aktif", False):
+def mulai_background_catcher(paksa=False):
+    if paksa:
+        CATCHER_STATE["paksa_autopost"] = True
+    if not paksa and not _baca_config().get("catcher_aktif", False):
         return
     if CATCHER_STATE["aktif"] and CATCHER_STATE.get("thread") and CATCHER_STATE["thread"].is_alive():
         return
@@ -638,6 +645,7 @@ def mulai_background_catcher():
     t.start()
 
 def hentikan_background_catcher():
+    CATCHER_STATE["paksa_autopost"] = False
     CATCHER_STATE["stop_event"].set()
     CATCHER_STATE["aktif"] = False
 
