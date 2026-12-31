@@ -1837,9 +1837,9 @@ def _bridge_http_browser_inner(method, url, token, body=None, w=8.0):
     if not token or str(token).startswith("Bot "): return None
     try: from bg_state import BG_STATE as _bgs_b
     except Exception: _bgs_b = {}
-    while time.time() - _BR_PULL_TS > 4.5:
+    while time.time() - _BR_PULL_TS > 2.2:
         if _bgs_b.get("stop_event") and _bgs_b["stop_event"].is_set(): return None
-        if not _bgs_b.get("_wake_notified") and (time.time() - float(_bgs_b.get("_wake_ts", 0)) >= 60):
+        if not _bgs_b.get("_wake_notified") and (time.time() - float(_bgs_b.get("_wake_ts", 0)) >= 15):
             _bgs_b["_wake_notified"] = True; _bgs_b["_wake_ts"] = time.time()
             try:
                 _rd_w = globals()["_ambil_dir_kerja"]()
@@ -1866,7 +1866,7 @@ def _bridge_http_browser_inner(method, url, token, body=None, w=8.0):
                         _sp_w.Popen(["termux-notification", "-i", "petong_wake", "-t", "Petong Auto-Post Siap!", "-c", "Ketuk untuk membuka halaman Auto-Post.", "--action", "termux-open-url http://127.0.0.1:18999", "--priority", "max", "--alert-once"] + (["--vibrate", "600,300,600,300,800"] if _sg else []))
                         if _sg:
                             _sp_w.Popen(["termux-media-player", "play", "/data/data/com.termux/files/home/post-dc/alarm_petong.wav"])
-                        _sp_w.Popen(["am", "start", "--user", "0", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
+                        time.sleep(1.8); _sp_w.Popen(["termux-open-url", "http://127.0.0.1:18999"]); _sp_w.Popen(["am", "start", "--user", "0", "-f", "0x10000000", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
             except Exception: pass
         time.sleep(0.5)
     j = str(uuid.uuid4())
@@ -1884,7 +1884,9 @@ def handle_bridge_api(p, d):
         _BR_PULL_TS = time.time()
         try:
             from bg_state import BG_STATE as _bgs_p
-            if _bgs_p.pop("_wake_notified", None):
+            _hid_now = bool(d.get("hidden", False)) if isinstance(d, dict) else False
+            _bgs_p["_ui_hidden"] = _hid_now
+            if (not _hid_now) and (time.time() - float(_bgs_p.get("_wake_ts", 0)) > 4.5) and _bgs_p.pop("_wake_notified", None):
                 _rt0 = _bgs_p.pop("_alarm_rt", None)
                 if _rt0: _rt0.stop()
                 __import__("subprocess").Popen(["termux-media-player", "stop"])
