@@ -804,7 +804,7 @@ def _worker_autopost():
                                 _sp.Popen(["am", "start", "--activity-reorder-to-front", "-n", "com.petong.dc.petongdc/org.kivy.android.PythonActivity"])
                         else:
                             _sg_on = _baca_cfg_aktif().get("alarm_suara_getar", True)
-                            _sp.Popen(["termux-notification", "-i", "petong_wake", "-t", "Petong Auto-Post Siap!", "-c", "Jeda selesai. Membuka browser...", "--priority", "max"] + (["--sound-file", "/data/data/com.termux/files/home/post-dc/alarm_petong.wav", "--vibrate", "800,300,800,300,1000"] if _sg_on else [])); (_sp.Popen(["termux-vibrate", "-f", "-d", "1200"]) if _sg_on else None)
+                            pass
                             _sp.Popen(["am", "start", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
                     except Exception: pass
                     time.sleep(1.5)
