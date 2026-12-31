@@ -1,6 +1,6 @@
 {
-  "version": "7.2.69",
-  "changelog": "Gunakan suara alarm asli alarm_petong.wav (--sound-file) pada notifikasi wake Termux",
+  "version": "7.2.70",
+  "changelog": "Kembalikan alarm tunggal alarm_petong.wav (--alert-once + cooldown 60d) tanpa suara notifikasi ganda",
   "files": [
     "ui_web.py",
     "lisensi.py",
