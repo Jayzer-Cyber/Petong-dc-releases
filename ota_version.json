@@ -1,6 +1,6 @@
 {
-  "version": "7.2.68",
-  "changelog": "Alarm khusus layar tertutup (--sound & vibrate -f), layar terbuka senyap, & parser DM mute terbaru iHemo/Nemo",
+  "version": "7.2.69",
+  "changelog": "Gunakan suara alarm asli alarm_petong.wav (--sound-file) pada notifikasi wake Termux",
   "files": [
     "ui_web.py",
     "lisensi.py",
