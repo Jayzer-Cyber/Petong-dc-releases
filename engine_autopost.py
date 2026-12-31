@@ -785,9 +785,48 @@ def _worker_autopost():
                 BG_STATE["jeda_label"] = "Menunggu jadwal channel berikutnya"
                 tampilkan_antrean_dan_tunggu(channel_configs, jadwal_terdekat)
                 BG_STATE["jeda_selesai"] = 0
-                if not BG_STATE["stop_event"].is_set() and _baca_cfg_aktif().get("auto_wake_bridge", True) and _dur_tunggu >= 25 and (time.time() - BG_STATE.get("_last_wake_ts", 0)) >= 60:
-                    BG_STATE["_last_wake_ts"] = time.time()
-                    BG_STATE["_wake_ping"] = time.time()
+                if not BG_STATE["stop_event"].is_set() and _baca_cfg_aktif().get("auto_wake_bridge", True) and _dur_tunggu >= 3 and (time.time() - float(BG_STATE.get("_wake_ts", 0))) >= 15:
+                    _cfg_al = _baca_cfg_aktif()
+                    _sg = _cfg_al.get("alarm_suara_getar", True)
+                    _ui_hid = bool(BG_STATE.get("_ui_hidden", True))
+                    try:
+                        import api_ekstra as _aek
+                        _pull_age = time.time() - float(getattr(_aek, "_BR_PULL_TS", 0))
+                    except Exception:
+                        _pull_age = 99.0
+                    if _ui_hid or _pull_age > 1.2:
+                        BG_STATE["_wake_ts"] = time.time()
+                        BG_STATE["_last_wake_ts"] = BG_STATE["_wake_ts"]
+                        BG_STATE["_wake_ping"] = BG_STATE["_wake_ts"]
+                        BG_STATE["_wake_notified"] = True
+                        try:
+                            import subprocess as _sp
+                            _is_apk = ("com.petong.dc" in os.getcwd()) or ("/data/user/" in os.path.expanduser("~"))
+                            if _is_apk:
+                                from jnius import autoclass
+                                _PA = autoclass("org.kivy.android.PythonActivity")
+                                _Intent = autoclass("android.content.Intent")
+                                _ac = _PA.mActivity
+                                if _sg:
+                                    _RM = autoclass("android.media.RingtoneManager")
+                                    _uri = _RM.getDefaultUri(_RM.TYPE_ALARM) or _RM.getDefaultUri(_RM.TYPE_RINGTONE)
+                                    _rt = _RM.getRingtone(_ac, _uri)
+                                    if _rt:
+                                        _rt.play()
+                                        BG_STATE["_alarm_rt"] = _rt
+                                time.sleep(1.5)
+                                _i = _Intent(_ac, _PA)
+                                _i.addFlags(_Intent.FLAG_ACTIVITY_NEW_TASK | _Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | _Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                _ac.startActivity(_i)
+                            else:
+                                _sp.Popen(["termux-notification", "-i", "petong_wake", "-t", "Petong Auto-Post Siap!", "-c", "Ketuk untuk membuka halaman Auto-Post.", "--action", "termux-open-url http://127.0.0.1:18999", "--priority", "max", "--alert-once"] + (["--vibrate", "600,300,600,300,800"] if _sg else []))
+                                if _sg:
+                                    _sp.Popen(["termux-media-player", "play", "/data/data/com.termux/files/home/post-dc/alarm_petong.wav"])
+                                    time.sleep(1.8)
+                                _sp.Popen(["termux-open-url", "http://127.0.0.1:18999"])
+                                _sp.Popen(["am", "start", "--user", "0", "-f", "0x10000000", "-a", "android.intent.action.VIEW", "-d", "http://127.0.0.1:18999"])
+                        except Exception:
+                            pass
                     try:
                         import subprocess as _sp
                         _is_apk = ("com.petong.dc" in os.getcwd()) or ("/data/user/" in os.path.expanduser("~"))
