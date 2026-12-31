@@ -1,6 +1,6 @@
 {
-  "version": "7.2.70",
-  "changelog": "Kembalikan alarm tunggal alarm_petong.wav (--alert-once + cooldown 60d) tanpa suara notifikasi ganda",
+  "version": "7.2.71",
+  "changelog": "Pembaruan modul & peningkatan stabilitas APK",
   "files": [
     "ui_web.py",
     "lisensi.py",
