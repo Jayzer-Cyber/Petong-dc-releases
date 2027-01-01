@@ -1880,6 +1880,7 @@ def _bridge_http_browser_inner(method, url, token, body=None, w=8.0):
     return None
 def handle_bridge_api(p, d):
     import time; global _BR_Q, _BR_R, _BR_PULL_TS
+    p = p.split("?")[0]
     if p == "/api/bridge_pull":
         _BR_PULL_TS = time.time()
         try:
