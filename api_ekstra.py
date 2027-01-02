@@ -1837,9 +1837,9 @@ def _bridge_http_browser_inner(method, url, token, body=None, w=8.0):
     if not token or str(token).startswith("Bot "): return None
     try: from bg_state import BG_STATE as _bgs_b
     except Exception: _bgs_b = {}
-    while time.time() - _BR_PULL_TS > 2.2:
+    while time.time() - _BR_PULL_TS > 6.5:
         if _bgs_b.get("stop_event") and _bgs_b["stop_event"].is_set(): return None
-        if not _bgs_b.get("_wake_notified") and (time.time() - float(_bgs_b.get("_wake_ts", 0)) >= 15):
+        if not _bgs_b.get("_wake_notified") and (time.time() - float(_bgs_b.get("_wake_ts", 0)) >= 45):
             _bgs_b["_wake_notified"] = True; _bgs_b["_wake_ts"] = time.time()
             try:
                 _rd_w = globals()["_ambil_dir_kerja"]()
