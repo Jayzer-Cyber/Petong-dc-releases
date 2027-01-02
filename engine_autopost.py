@@ -794,7 +794,7 @@ def _worker_autopost():
                         _pull_age = time.time() - float(getattr(_aek, "_BR_PULL_TS", 0))
                     except Exception:
                         _pull_age = 99.0
-                    if _ui_hid or _pull_age > 1.2:
+                    if (_ui_hid and _pull_age > 1.5) or (_pull_age > 6.0):
                         BG_STATE["_wake_ts"] = time.time()
                         BG_STATE["_last_wake_ts"] = BG_STATE["_wake_ts"]
                         BG_STATE["_wake_ping"] = BG_STATE["_wake_ts"]
